@@ -432,7 +432,7 @@
         .home-actions { display: flex; flex-direction: column; align-items: center; width: 100%; }
         .learn-card { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 335px; margin-top: 15px; padding: 16px 18px; background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.9); border-radius: 24px; box-shadow: var(--shadow-card); cursor: pointer; text-align: left; font-family: var(--font-sans); color: var(--text-dark); transition: transform 0.2s; position: relative; z-index: 10; }
         .learn-card:active { transform: scale(0.98); }
-        .learn-card svg { width: 38px; height: 38px; flex-shrink: 0; }
+        .learn-card svg { width: 46px; height: 46px; flex-shrink: 0; filter: drop-shadow(0 3px 5px rgba(111,148,184,0.25)); }
         .learn-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
         .learn-card p { font-size: 12px; color: var(--text-gray); line-height: 1.4; }
         .learn-card .go { margin-left: auto; font-size: 20px; color: var(--text-gray); }
@@ -451,6 +451,26 @@
         .vol-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1px; }
         .meta-item .size-chip { padding: 5px 10px; font-size: 12px; line-height: 1.2; }
         .meta-item .size-chip:only-child { cursor: default; }
+        /* ===== Learn: tab colours + routine builder ===== */
+        #learn-page { --flow-c: #6f9bc4; }
+        #learn-page[data-tab="mk"] { --flow-c: #ee7fa0; }
+        .learn-title { display: flex; align-items: center; gap: 10px; }
+        .learn-title svg { width: 34px; height: 34px; }
+        .flow-num { background: var(--flow-c); }
+        .flow-arrow, .texture-row .arr { color: var(--flow-c); }
+        .rt-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: -6px 0 14px; padding: 11px 16px; border: 1px solid var(--flow-c); background: transparent; color: var(--text-dark); border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .rt-btn svg { width: 16px; height: 16px; color: var(--flow-c); }
+        .rt-btn.on { background: var(--flow-c); color: #fff; }
+        .rt-btn.on svg { color: #fff; }
+        .rt-panel { background: var(--card-bg); border-radius: 20px; box-shadow: var(--shadow-card); padding: 6px 14px 12px; margin: 0 0 16px; }
+        .rt-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .rt-step { width: 62px; flex-shrink: 0; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--flow-c); font-weight: 600; }
+        .rt-info { flex: 1; min-width: 0; }
+        .rt-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
+        .rt-sub { font-size: 11px; color: var(--text-gray); margin-top: 1px; }
+        .rt-add { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--text-dark); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+        .rt-all { width: 100%; margin-top: 12px; padding: 12px; border: none; border-radius: 30px; background: var(--text-dark); color: #fff; font-family: var(--font-sans); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .rt-empty { padding: 14px 0 4px; font-size: 12px; color: var(--text-gray); }
         /* ===== Learn / layering guide ===== */
         .learn-intro { font-size: 13px; color: var(--text-gray); line-height: 1.6; margin: -8px 0 16px; }
         .seg { display: flex; gap: 6px; background: rgba(0,0,0,0.05); padding: 4px; border-radius: 30px; margin-bottom: 12px; }
@@ -484,6 +504,22 @@
     </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="llA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebf8"/><stop offset="1" stop-color="#9dbfdc"/></linearGradient>
+<linearGradient id="llB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f1dcc7"/></linearGradient>
+<linearGradient id="llC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9d5"/><stop offset="1" stop-color="#ff93ab"/></linearGradient>
+<linearGradient id="llD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f9fe"/><stop offset="1" stop-color="#b7d2ea"/></linearGradient>
+<symbol id="learn-logo" viewBox="0 0 48 48">
+<rect x="5" y="36" width="38" height="7" rx="3.5" fill="url(#llC)"/>
+<rect x="7" y="29" width="34" height="7" rx="3.5" fill="url(#llB)" stroke="#ead8c5" stroke-width=".6"/>
+<rect x="9" y="22" width="30" height="7" rx="3.5" fill="url(#llA)"/>
+<path d="M24 3C24 3 16.5 10.5 16.5 16a7.5 7.5 0 0 0 15 0C31.5 10.5 24 3 24 3Z" fill="url(#llD)" stroke="#8fb1cf" stroke-width=".8"/>
+<circle cx="21.3" cy="15.2" r="1.05" fill="#222"/><circle cx="26.7" cy="15.2" r="1.05" fill="#222"/>
+<path d="M22.3 17.6q1.7 1.6 3.4 0" fill="none" stroke="#222" stroke-width=".9" stroke-linecap="round"/>
+<circle cx="19.4" cy="17.4" r="1.2" fill="#ff8aa3" opacity=".55"/><circle cx="28.6" cy="17.4" r="1.2" fill="#ff8aa3" opacity=".55"/>
+<path d="M38.5 4l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="#ff6b81"/>
+<circle cx="9.5" cy="9" r="1.3" fill="#8fb1cf"/>
+</symbol></defs></svg>
     <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
     <div class="global-bubbles">
@@ -532,7 +568,7 @@
                 </div>
             </div>
                 <div class="learn-card" role="button" tabindex="0" onclick="showPage('learn-page')">
-                    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="3" width="14" height="8" rx="3"/><path d="M20 11v6"/><rect x="13" y="17" width="14" height="8" rx="3"/><path d="M20 25v4"/><rect x="13" y="29" width="14" height="8" rx="3"/></svg>
+                    <svg viewBox="0 0 48 48" class="learn-logo" aria-hidden="true"><use href="#learn-logo"/></svg>
                     <div><h3>Learn &amp; Layer</h3><p>How to use, layer and pick the right product</p></div>
                     <span class="go">›</span>
                 </div>
@@ -986,15 +1022,16 @@
 
     <!-- SEARCH RESULTS (filled by search) -->
     <main id="learn-page" class="page">
-        <h2 class="page-title">Learn &amp; Layer</h2>
+        <h2 class="page-title learn-title"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#learn-logo"/></svg>Learn &amp; Layer</h2>
         <p class="learn-intro">Tap a step to see how to use it. Always go from thinnest texture to thickest.</p>
         <div class="seg" id="learnTabs"></div>
         <div class="skin-pick" id="learnSkin"></div>
+        <div id="learnRoutine"></div>
         <div class="flow" id="learnFlow"></div>
         <p class="flow-rule" id="learnRule"></p>
         <h3 class="learn-sub">Not sure which step a product is?</h3>
         <div id="learnTexture"></div>
-        <p class="size-note"><b>Choosing a size:</b> 30ml is good for trying actives like serums, 50ml suits daily creams and sunscreen, and 100ml or more suits toners, essences and cleansers you use every day. Every product shows its volume on the card. Where a brand sells more than one size, tap the size you prefer and the price updates.</p>
+        <p class="size-note"><b>Choosing a size:</b> 30ml is good for trying actives like serums, 50ml suits daily creams and sunscreen and 100ml or more suits toners, essences and cleansers you use every day. Every product shows its volume on the card. Where a brand sells more than one size, tap the size you prefer and the price updates.</p>
     </main>
 
     <main id="search-results-page" class="page">
@@ -1078,7 +1115,7 @@
         // ========== CART SYSTEM ==========
         let cart = [];
 
-        function addToCart(btn) {
+        function addToCart(btn, sparkEl) {
             const card = btn.closest('.product-display-card');
             const id = card.dataset.id;
             const name = card.dataset.name;
@@ -1094,7 +1131,7 @@
                 cart.push({ id: key, name: vol ? name + ' · ' + vol : name, brand, price, qty: 1 });
             }
 
-            sparkFrom(btn, 'add');
+            sparkFrom(sparkEl === undefined ? btn : sparkEl, 'add');
             // Visual feedback on button
             btn.classList.add('added');
             btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Added';
@@ -1307,23 +1344,23 @@
         })();
 
         // ========== LEARN & LAYER GUIDE ==========
-        const SKIN_TYPES = [['any', 'Any'], ['oily', 'Oily'], ['dry', 'Dry'], ['sensitive', 'Sensitive']];
+        const SKIN_TYPES = [['any', 'All'], ['oily', 'Oily'], ['dry', 'Dry'], ['sensitive', 'Sensitive']];
         const GUIDE = {
             am: { label: 'Skincare AM', rule: 'Morning: keep it light and finish with sunscreen.', steps: [
-                { t: 'Cleanse', tag: 'AM · PM', how: 'Massage a coin-size amount on damp skin for 30–60 seconds, then rinse with lukewarm water. At night, use a cleansing oil first if you wore sunscreen or makeup.', pick: { any: 'A gentle low pH gel or foam.', oily: 'Gel or foam cleanser to remove excess oil.', dry: 'Creamy or milk cleanser that does not leave skin tight.', sensitive: 'Fragrance free, low pH, amino acid cleanser.' }, shop: 'products-type-cleanser', shopL: 'Cleansers' },
-                { t: 'Tone', tag: 'AM · PM', how: 'Pat 1–2 layers into damp skin with clean hands or a cotton pad. Exfoliating AHA/BHA toners are for night only, 2–3 times a week.', pick: { any: 'A hydrating, soothing toner.', oily: 'Light watery or BHA toner.', dry: 'Milky or hydrating toner, layer twice.', sensitive: 'Calming toner with centella or heartleaf. Skip acids.' }, shop: 'products-type-toner', shopL: 'Toners' },
-                { t: 'Serum / Ampoule', tag: 'AM · PM', how: 'Press 2–3 drops of serum or ampoule into skin. Use vitamin C or niacinamide in the morning. Wait about a minute before the next step.', pick: { any: 'Niacinamide, propolis or hyaluronic acid.', oily: 'Niacinamide, centella or pore care serums.', dry: 'Hyaluronic acid, ceramide or propolis.', sensitive: 'Centella or panthenol. Patch test new actives.' }, shop: 'products-type-serum', shopL: 'Serums' },
-                { t: 'Moisturize', tag: 'AM · PM', how: 'Smooth a pea to almond size over face and neck to seal everything in. At night you can use a little more.', pick: { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides, no fragrance.' }, shop: 'products-type-moisturizer', shopL: 'Moisturizers' },
-                { t: 'Sunscreen', tag: 'AM only', how: 'Last step of the morning. Use about two finger lengths, and reapply every 2–3 hours in the sun. Wait a minute before makeup.', pick: { any: 'SPF 50+ PA++++.', oily: 'Watery or fresh finish sunscreen.', dry: 'Hydrating, creamy sunscreen.', sensitive: 'Gentle formula with soothing ingredients.' }, shop: 'products-type-sunscreen', shopL: 'Sunscreens' }
+                { t: 'Cleanse', tag: 'Gentle cleanse', how: 'Massage a coin-size amount on damp skin for 30–60 seconds, then rinse with lukewarm water. At night, use a cleansing oil first if you wore sunscreen or makeup.', pick: { any: 'A gentle low pH gel or foam.', oily: 'Gel or foam cleanser to remove excess oil.', dry: 'Creamy or milk cleanser that does not leave skin tight.', sensitive: 'Fragrance free, low pH, amino acid cleanser.' }, shop: 'products-type-cleanser', type: 'cleanser', shopL: 'Cleansers' },
+                { t: 'Tone', tag: 'Prep & hydrate', how: 'Pat 1–2 layers into damp skin with clean hands or a cotton pad. Exfoliating AHA/BHA toners are for night only, 2–3 times a week.', pick: { any: 'A hydrating, soothing toner.', oily: 'Light watery or BHA toner.', dry: 'Milky or hydrating toner, layer twice.', sensitive: 'Calming toner with centella or heartleaf. Skip acids.' }, shop: 'products-type-toner', type: 'toner', shopL: 'Toners' },
+                { t: 'Serum', tag: 'Brighten', how: 'Press 2–3 drops of serum into skin. Use vitamin C or niacinamide in the morning. Wait about a minute before the next step.', pick: { any: 'Niacinamide, propolis or hyaluronic acid.', oily: 'Niacinamide, centella or pore care serums.', dry: 'Hyaluronic acid, ceramide or propolis.', sensitive: 'Centella or panthenol. Patch test new actives.' }, shop: 'products-type-serum', type: 'serum', shopL: 'Serums' },
+                { t: 'Moisturize', tag: 'Lock in', how: 'Smooth a pea to almond size over face and neck to seal everything in. At night you can use a little more.', pick: { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides, no fragrance.' }, shop: 'products-type-moisturizer', type: 'moisturizer', shopL: 'Moisturizers' },
+                { t: 'Sunscreen', tag: 'Final step · SPF', how: 'Last step of the morning. Use about two finger lengths and reapply every 2–3 hours in the sun. Wait a minute before makeup.', pick: { any: 'SPF 50+ PA++++.', oily: 'Watery or fresh finish sunscreen.', dry: 'Hydrating, creamy sunscreen.', sensitive: 'Gentle formula with soothing ingredients.' }, shop: 'products-type-sunscreen', type: 'sunscreen', shopL: 'Sunscreens' }
             ] },
-            pm: { label: 'Skincare PM', rule: 'Night: cleanse well, apply your serum or ampoule, and lock in moisture. No sunscreen needed.', steps: [
-                { t: 'Cleanse', tag: 'Double cleanse', how: 'First cleansing oil or balm on dry skin to melt sunscreen and makeup, then your normal cleanser on wet skin.', pick: { any: 'Oil cleanser, then gentle gel or foam.', oily: 'Light oil, then foam cleanser.', dry: 'Oil or balm, then creamy cleanser.', sensitive: 'Fragrance free oil, then low pH cleanser.' }, shop: 'products-type-cleanser', shopL: 'Cleansers' },
-                { t: 'Tone', tag: 'Exfoliate 2–3x/week', how: 'Hydrating toner on most nights. On exfoliating nights use an AHA/BHA toner instead, and do not combine it with other strong actives.', pick: { any: 'Hydrating toner, exfoliating 2–3x a week.', oily: 'BHA toner 2–3 nights a week.', dry: 'Hydrating toner. Go easy on acids.', sensitive: 'Calming toner. Skip exfoliating toners.' }, shop: 'products-type-toner', shopL: 'Toners' },
-                { t: 'Serum / Ampoule', tag: 'Treatment', how: 'Apply your treatment serum or ampoule. If you use two, go thinnest to thickest and wait 30–60 seconds between.', pick: { any: 'Ampoule or serum for your main concern.', oily: 'Pore or niacinamide serum.', dry: 'Hydrating or propolis serum.', sensitive: 'Soothing centella serum.' }, shop: 'products-type-serum', shopL: 'Serums' },
-                { t: 'Mask', tag: '1–2x/week', how: 'After serum on mask nights. Sheet masks stay 10–15 minutes, then pat in the rest. Do not rinse a sheet mask.', pick: { any: 'Hydrating sheet mask.', oily: 'Tea tree or clarifying mask.', dry: 'Hydrating gel or collagen mask.', sensitive: 'Madecassoside or calming mask.' }, shop: 'products-type-mask', shopL: 'Masks' },
-                { t: 'Moisturize', tag: 'Last step', how: 'Cream seals in all the layers. A sleeping mask can replace your cream on dry nights.', pick: { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream or sleeping mask.', sensitive: 'Barrier repair cream.' }, shop: 'products-type-moisturizer', shopL: 'Moisturizers' }
+            pm: { label: 'Skincare PM', rule: 'Night: cleanse well, apply your serum and lock in moisture. No sunscreen needed.', steps: [
+                { t: 'Cleanse', tag: 'Double cleanse', how: 'First cleansing oil or balm on dry skin to melt sunscreen and makeup, then your normal cleanser on wet skin.', pick: { any: 'Oil cleanser, then gentle gel or foam.', oily: 'Light oil, then foam cleanser.', dry: 'Oil or balm, then creamy cleanser.', sensitive: 'Fragrance free oil, then low pH cleanser.' }, shop: 'products-type-cleanser', type: 'cleanser', shopL: 'Cleansers' },
+                { t: 'Tone', tag: 'Exfoliate 2–3x/week', how: 'Hydrating toner on most nights. On exfoliating nights use an AHA/BHA toner instead and do not combine it with other strong actives.', pick: { any: 'Hydrating toner, exfoliating 2–3x a week.', oily: 'BHA toner 2–3 nights a week.', dry: 'Hydrating toner. Go easy on acids.', sensitive: 'Calming toner. Skip exfoliating toners.' }, shop: 'products-type-toner', type: 'toner', shopL: 'Toners' },
+                { t: 'Serum', tag: 'Treatment', how: 'Apply your treatment serum. If you use two, go thinnest to thickest and wait 30–60 seconds between.', pick: { any: 'A serum for your main concern.', oily: 'Pore or niacinamide serum.', dry: 'Hydrating or propolis serum.', sensitive: 'Soothing centella serum.' }, shop: 'products-type-serum', type: 'serum', shopL: 'Serums' },
+                { t: 'Mask', tag: '1–2x/week', how: 'After serum on mask nights. Sheet masks stay 10–15 minutes, then pat in the rest. Do not rinse a sheet mask.', pick: { any: 'Hydrating sheet mask.', oily: 'Tea tree or clarifying mask.', dry: 'Hydrating gel or collagen mask.', sensitive: 'Madecassoside or calming mask.' }, shop: 'products-type-mask', type: 'mask', shopL: 'Masks' },
+                { t: 'Moisturize', tag: 'Last step', how: 'Cream seals in all the layers. A sleeping mask can replace your cream on dry nights.', pick: { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream or sleeping mask.', sensitive: 'Barrier repair cream.' }, shop: 'products-type-moisturizer', type: 'moisturizer', shopL: 'Moisturizers' }
             ] },
-            mk: { label: 'Makeup', rule: 'Work from base to details, and set last.', steps: [
+            mk: { label: 'Makeup', rule: 'Work from base to details and set last.', steps: [
                 { t: 'Prep', tag: 'Skincare first', how: 'Finish your skincare with sunscreen, then wait a minute so the base does not pill.', pick: { any: 'Your morning routine plus SPF.' }, shop: 'products-type-sunscreen', shopL: 'Sunscreens' },
                 { t: 'Base', tag: 'Foundation / cushion', how: 'Dot on cheeks, forehead and chin and blend outward with a sponge or brush. Start thin and build only where needed.', pick: { any: 'Pick the closest shade to your jawline.', oily: 'Matte or soft matte finish.', dry: 'Luminous or dewy finish.', sensitive: 'Light coverage, patch test first.' }, shop: 'products-type-foundation', shopL: 'Foundation' },
                 { t: 'Brows', tag: 'Define', how: 'Fill sparse spots with light hair like strokes and brush through.', pick: { any: 'Shade one tone lighter than your hair.' }, shop: 'products-type-eyebrow', shopL: 'Eyebrow' },
@@ -1331,20 +1368,102 @@
                 { t: 'Lips', tag: 'Finish', how: 'Tint or lipstick first. Add gloss in the centre for a fuller look.', pick: { any: 'Matte for lasting wear, tint or gloss for a fresh look.' }, shop: 'products-type-lipstick', shopL: 'Lipstick' }
             ] }
         };
-        const TEXTURES = [['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel, ampoule or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturizer', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']];
+        const TEXTURES = [['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturizer', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']];
         let learnTab = 'am', learnSkin = 'any';
         function renderLearn() {
             const g = GUIDE[learnTab];
+            document.getElementById('learn-page').dataset.tab = learnTab;
             document.getElementById('learnTabs').innerHTML = Object.keys(GUIDE).map(k => '<button class="' + (k === learnTab ? 'on' : '') + '" onclick="learnTab=\'' + k + '\';renderLearn()">' + GUIDE[k].label + '</button>').join('');
             document.getElementById('learnSkin').innerHTML = '<span>My skin:</span>' + SKIN_TYPES.map(a => '<button class="' + (a[0] === learnSkin ? 'on' : '') + '" onclick="learnSkin=\'' + a[0] + '\';renderLearn()">' + a[1] + '</button>').join('');
             const arrow = '<div class="flow-arrow"><svg viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v18M2 14l5 6 5-6"/></svg></div>';
             document.getElementById('learnFlow').innerHTML = g.steps.map((st, i) =>
                 '<div class="flow-node"><button class="flow-head" onclick="this.parentNode.classList.toggle(\'open\')"><span class="flow-num">' + (i + 1) + '</span><span class="flow-title">' + st.t + '</span><span class="flow-tag">' + st.tag + '</span><span class="flow-chev">›</span></button>' +
-                '<div class="flow-body"><p><b>How to use:</b> ' + st.how + '</p><p><b>Look for:</b> ' + (st.pick[learnSkin] || st.pick.any) + '</p><button class="flow-shop" onclick="showPage(\'' + st.shop + '\')">Shop ' + st.shopL + '</button></div></div>' + (i < g.steps.length - 1 ? arrow : '')
+                '<div class="flow-body"><p><b>How to use:</b> ' + st.how + '</p><p><b>Look for:</b> ' + (st.pick[learnSkin] || st.pick.any) + '</p><button class="flow-shop" onclick="' + (st.type ? 'shopStep(\'' + st.type + '\')' : 'showPage(\'' + st.shop + '\')') + '">Shop ' + st.shopL + '</button></div></div>' + (i < g.steps.length - 1 ? arrow : '')
             ).join('');
             document.getElementById('learnRule').textContent = g.rule;
+            renderRoutine();
             document.getElementById('learnTexture').innerHTML = TEXTURES.map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
         }
+
+        // ========== SKIN TYPE x PRODUCT TYPE (powers "Shop ..." and the routine builder) ==========
+        const SKIN_PAGE = { any: 'products-skincare-all', oily: 'products-skincare-oily', dry: 'products-skincare-dry', sensitive: 'products-skincare-sensitive' };
+        const SKIN_LABEL = { any: 'All skin types', oily: 'Oily / acne-prone', dry: 'Dry / dehydrated', sensitive: 'Sensitive' };
+        function typeOfCard(card) {
+            const n = card.dataset.name.replace(/&amp;/g, '&').toLowerCase();
+            if (/\beye\b/.test(n)) return 'other';
+            if (/mask/.test(n)) return 'mask';
+            if (/\bsun\b|spf|sunscreen/.test(n)) return 'sunscreen';
+            if (/cleans|foam/.test(n)) return 'cleanser';
+            if (/toner|pads/.test(n)) return 'toner';
+            if (/serum|ampoule|essence/.test(n)) return 'serum';
+            if (/cream|lotion/.test(n) && !/mist/.test(n)) return 'moisturizer';
+            return 'other';
+        }
+        function cardsOnPage(id) {
+            const pg = document.getElementById(id), seen = new Set(), out = [];
+            if (!pg) return out;
+            pg.querySelectorAll('.product-display-card').forEach(c => {
+                const k = (c.dataset.brand + '|' + c.dataset.name).toLowerCase();
+                if (!seen.has(k)) { seen.add(k); out.push(c); }
+            });
+            return out;
+        }
+        // Products of one type for one skin type. Falls back to "All skin types" products if that skin type has none.
+        function productsFor(type, skin) {
+            let list = cardsOnPage(SKIN_PAGE[skin]).filter(c => typeOfCard(c) === type), fellBack = false;
+            if (!list.length && skin !== 'any') { list = cardsOnPage(SKIN_PAGE.any).filter(c => typeOfCard(c) === type); fellBack = true; }
+            return { list, fellBack };
+        }
+        function shopStep(type) {
+            const r = productsFor(type, learnSkin);
+            const label = { cleanser: 'Cleansers', toner: 'Toners', serum: 'Serums', moisturizer: 'Moisturizers', sunscreen: 'Sunscreens', mask: 'Masks' }[type];
+            const sub = SKIN_LABEL[learnSkin] + ' · ' + label.slice(0, -1) + (r.fellBack ? '. Nothing listed only for this skin type, so these suit all skin types.' : '');
+            showSearchPage(label + ' for ' + SKIN_LABEL[learnSkin].toLowerCase(), sub, r.list.map(c => ({ card: c })), null);
+        }
+
+        // ========== ROUTINE BUILDER ==========
+        let routineOpen = false;
+        const ROUTINE_STEPS = {
+            am: [['Cleanse', 'cleanser'], ['Tone', 'toner'], ['Serum', 'serum'], ['Moisturize', 'moisturizer'], ['Sunscreen', 'sunscreen']],
+            pm: [['Cleanse', 'cleanser'], ['Tone', 'toner'], ['Serum', 'serum'], ['Moisturize', 'moisturizer']]
+        };
+        function buildRoutine() {
+            const rows = [];
+            ROUTINE_STEPS[learnTab].forEach(st => {
+                let list = productsFor(st[1], learnSkin).list;
+                if (st[1] === 'cleanser') {
+                    const oil = list.filter(c => /oil/i.test(c.dataset.name)), water = list.filter(c => !/oil/i.test(c.dataset.name));
+                    if (learnTab === 'pm' && oil.length) rows.push({ label: 'Oil cleanse', card: oil[0] });
+                    const pick = water[0] || (learnTab === 'pm' ? null : list[0]);
+                    if (pick) rows.push({ label: learnTab === 'pm' && oil.length ? 'Cleanse 2' : 'Cleanse', card: pick });
+                    return;
+                }
+                if (list[0]) rows.push({ label: st[0], card: list[0] });
+            });
+            return rows;
+        }
+        function renderRoutine() {
+            const box = document.getElementById('learnRoutine');
+            if (learnTab === 'mk') { box.innerHTML = ''; return; }
+            const name = learnTab === 'am' ? 'AM' : 'PM';
+            const spark = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>';
+            let html = '<button class="rt-btn' + (routineOpen ? ' on' : '') + '" onclick="routineOpen=!routineOpen;renderRoutine()">' + spark + (routineOpen ? 'Hide my ' + name + ' routine' : 'Build my ' + name + ' routine') + '</button>';
+            if (routineOpen) {
+                const rows = buildRoutine();
+                if (!rows.length) html += '<div class="rt-panel"><div class="rt-empty">No products found for this skin type yet.</div></div>';
+                else {
+                    window._rt = rows;
+                    const total = rows.reduce((t, r) => t + parseInt(r.card.dataset.price, 10), 0);
+                    html += '<div class="rt-panel">' + rows.map((r, i) =>
+                        '<div class="rt-row"><span class="rt-step">' + r.label + '</span><div class="rt-info"><div class="rt-name">' + escHtml(r.card.dataset.name.replace(/&amp;/g, '&')) + '</div><div class="rt-sub">' + escHtml(r.card.dataset.brand.replace(/&amp;/g, '&')) + ' · ' + escHtml(r.card.dataset.vol || '') + ' · LKR ' + parseInt(r.card.dataset.price, 10).toLocaleString('en-US') + '</div></div><button class="rt-add" aria-label="Add to cart" onclick="rtAdd(' + i + ', this)">+</button></div>'
+                    ).join('') + '<button class="rt-all" onclick="rtAddAll(this)">Add full routine · LKR ' + total.toLocaleString('en-US') + '</button></div>';
+                }
+            }
+            box.innerHTML = html;
+        }
+        function rtAdd(i, el) { const c = window._rt[i].card; addToCart(c.querySelector('.add-to-cart-btn'), el); }
+        function rtAddAll(el) { window._rt.forEach((r, i) => addToCart(r.card.querySelector('.add-to-cart-btn'), i === 0 ? el : null)); }
+
         renderLearn();
 
         // ========== SEARCH ==========
