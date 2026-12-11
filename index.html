@@ -64,7 +64,58 @@
         .logo .i-container { position: relative; display: inline-block; margin-left: 1px; }
         .logo .i-container::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 35%; background-color: var(--bg-color); z-index: 1; transition: background-color 0.4s; }
         .pink-droplet { position: absolute; top: -2px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 9px; height: 9px; background-color: var(--accent-pink); border-radius: 0 50% 50% 50%; z-index: 2; display: block; box-shadow: 0 2px 4px rgba(255, 179, 193, 0.4); }
-        .contact-btn { background-color: var(--text-dark); color: white; border: none; padding: 12px 24px; border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; letter-spacing: 0.3px; transition: background 0.3s; }
+        .contact-btn { background-color: var(--text-dark); color: white; border: none; padding: 10px 18px; border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; letter-spacing: 0.3px; transition: background 0.3s; }
+
+
+        /* Header actions: compact spacing */
+        .header-actions { display: flex; align-items: center; gap: 0; }
+        .header-actions .cart-icon-btn { padding: 4px; min-width: 0; min-height: 0; justify-content: center; }
+        .header-actions .cart-icon-btn svg { width: 32px; height: 32px; }
+        .header-actions .contact-btn { margin-left: 4px; }
+        .header-actions .cart-badge { top: -2px; right: -4px; }
+        .acct-dot { position: absolute; top: 3px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #3a9d5d; border: 2px solid var(--bg-color); }
+        .acct-dot.hidden { display: none; }
+
+        /* Account screens */
+        .acct-wrap { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+        .acct-sub { color: var(--text-gray); font-size: 14px; line-height: 1.5; margin: -10px 0 4px; }
+        .acct-msg { font-size: 13.5px; line-height: 1.45; padding: 11px 14px; border-radius: 12px; display: none; }
+        .acct-msg.show { display: block; }
+        .acct-msg.err { background: #fdecea; color: #a1241b; }
+        .acct-msg.ok { background: #e6f5ec; color: #1f6b3b; }
+        .acct-check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; user-select: none; }
+        .acct-check input { width: 18px; height: 18px; accent-color: var(--text-dark); flex: none; margin: 0; }
+        .acct-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .acct-link { background: none; border: none; padding: 0; font-family: var(--font-sans); font-size: 13.5px; color: var(--text-dark); text-decoration: underline; cursor: pointer; }
+        .acct-switch { text-align: center; font-size: 14px; color: var(--text-gray); margin-top: 6px; }
+        .acct-switch .acct-link { font-weight: 600; }
+        .acct-forgot { margin-top: -2px; }
+        .acct-forgot .acct-link { font-weight: 600; color: var(--text-dark); }
+        .acct-card { background: rgba(255,255,255,0.75); border: 1px solid rgba(0,0,0,0.08); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 4px; }
+        .acct-card dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-gray); margin-top: 8px; }
+        .acct-card dd { margin: 0; font-size: 15px; word-break: break-word; }
+        .acct-btn-secondary { background: transparent !important; color: var(--text-dark) !important; border: 1px solid rgba(0,0,0,0.25) !important; }
+        .pw-hint { font-size: 12px; color: var(--text-gray); margin-top: -4px; }
+
+
+        /* ===== Account screens: same look as the front page (glass cards, pill inputs, big heading) ===== */
+        .acct-page .page-title { font-family: var(--font-sans); font-size: 40px; line-height: 1.15; font-weight: 500; letter-spacing: -1.5px; margin: 10px 0 12px; position: relative; z-index: 2; }
+        .acct-page .acct-sub { font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 420px; }
+        .acct-page .acct-wrap { max-width: 420px; margin: 0; gap: 14px; background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.9); border-radius: 28px; padding: 24px 20px; box-shadow: var(--shadow-card); }
+        .acct-page .co-field > span { font-size: 11px; letter-spacing: 0.08em; padding-left: 6px; }
+        .acct-page .co-field input { font-size: 15px; background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 16px 22px; box-shadow: var(--shadow-card); transition: all 0.3s; }
+        .acct-page .co-field input:focus { background: var(--card-bg); border-color: var(--accent-pink); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .acct-page .co-field input::placeholder { color: var(--text-gray); }
+        .acct-page .co-btn { margin-top: 6px; padding: 17px; border-radius: 50px; font-size: 15px; }
+        .acct-page .acct-btn-secondary { background: rgba(255,255,255,0.7) !important; border: 1px solid rgba(255,255,255,0.9) !important; box-shadow: var(--shadow-card); }
+        .acct-page .acct-check { padding-left: 6px; font-size: 14px; }
+        .acct-page .acct-check input { accent-color: var(--accent-pink); }
+        .acct-page .acct-link { color: var(--text-dark); }
+        .acct-page .acct-switch { margin-top: 4px; }
+        .acct-page .pw-hint { padding-left: 6px; }
+        .acct-page .acct-msg { border-radius: 18px; }
+        .acct-page .acct-card { background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; padding: 18px 20px; box-shadow: var(--shadow-card); }
+        .acct-page .acct-card dd { font-family: var(--font-serif); font-style: italic; font-size: 19px; }
 
         .page { display: none; padding: 10px 20px 40px 20px; animation: fadeIn 0.4s ease; position: relative; z-index: 2; }
         .page.active { display: block; }
@@ -526,8 +577,7 @@
         .flow-arrow svg { width: 14px; height: 22px; }
         .flow-rule { font-size: 12px; color: var(--text-gray); text-align: center; margin: 14px 0 22px; line-height: 1.6; }
         #learn-page { touch-action: pan-y; overflow-x: clip; }
-        #learnSlide, .learn-ghost { will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(0); }
-        .learn-ghost { position: absolute; z-index: 3; pointer-events: none; }
+        #learnSlide { will-change: transform, opacity; backface-visibility: hidden; }
         .learn-sub { font-size: 16px; font-weight: 600; margin: 8px 0 10px; }
         .texture-row { display: flex; align-items: center; gap: 10px; background: var(--card-bg); border-radius: 16px; padding: 11px 14px; margin-bottom: 8px; font-size: 13px; box-shadow: var(--shadow-card); }
         .texture-row span:first-child { flex: 1; }
@@ -685,7 +735,15 @@
         <div class="logo-container" onclick="resetToHome()">
             <div class="logo"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C6 12 16 3 30 5 C28 9 29 13 33 17 C35 21 35 24 35 27 Z" fill="#d6403a"/><path d="M5 27 C6 12 16 3 30 5 C24 9 20 16 20 27 Z" fill="#b9302c" opacity=".35"/><rect x="2" y="24" width="35" height="8" rx="4" fill="#fff" stroke="#c9d4de" stroke-width=".8"/><circle cx="32" cy="5" r="4.2" fill="#fff" stroke="#c9d4de" stroke-width=".8"/></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">i<span class="pink-droplet"></span></span><span class="lt a">a</span></div>
         </div>
-        <div style="display:flex; align-items:center; gap:14px;">
+        <div class="header-actions">
+            <button class="cart-icon-btn profile-icon-btn" id="profileBtn" onclick="openAccount()" aria-label="Account">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10.2"></circle>
+                    <circle cx="12" cy="9.6" r="3.2"></circle>
+                    <path d="M5.9 19.3c1-3 3.4-4.6 6.1-4.6s5.1 1.6 6.1 4.6"></path>
+                </svg>
+                <span class="acct-dot hidden" id="acctDot"></span>
+            </button>
             <button class="cart-icon-btn" onclick="showPage('cart-page')" aria-label="Open cart">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="9" cy="21" r="1"></circle>
@@ -1198,6 +1256,75 @@
     </main>
 
     <!-- CART PAGE -->
+
+    <main id="account-login" class="page acct-page">
+        <h2 class="page-title">Login account</h2>
+        <p class="acct-sub">Welcome back. Sign in to your account.</p>
+        <form class="acct-wrap" id="loginForm" onsubmit="return acctLogin(event)" novalidate>
+            <div class="acct-msg" id="loginMsg" role="alert"></div>
+            <label class="co-field"><span>Email</span><input id="loginEmail" type="email" autocomplete="username" inputmode="email" required></label>
+            <label class="co-field"><span>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required></label>
+            <label class="acct-check"><input type="checkbox" id="loginRemember"> Save this login information</label>
+            <button type="submit" class="co-btn" id="loginBtn">Login</button>
+            <div class="acct-switch">New here? <button type="button" class="acct-link" onclick="showPage('account-register')">Create an account</button></div>
+            <div class="acct-switch acct-forgot">Can't log in? <button type="button" class="acct-link" onclick="showPage('account-forgot')">Forgot password?</button></div>
+        </form>
+    </main>
+
+    <main id="account-register" class="page acct-page">
+        <h2 class="page-title">Create an account</h2>
+        <p class="acct-sub">Save your details for faster checkout.</p>
+        <form class="acct-wrap" id="registerForm" onsubmit="return acctRegister(event)" novalidate>
+            <div class="acct-msg" id="registerMsg" role="alert"></div>
+            <label class="co-field"><span>Full name</span><input id="regName" type="text" autocomplete="name" required></label>
+            <label class="co-field"><span>Email</span><input id="regEmail" type="email" autocomplete="email" inputmode="email" required></label>
+            <label class="co-field"><span>Phone <em>(optional)</em></span><input id="regPhone" type="tel" autocomplete="tel" inputmode="tel"></label>
+            <label class="co-field"><span>Password</span><input id="regPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+            <div class="pw-hint">At least 8 characters.</div>
+            <label class="co-field"><span>Confirm password</span><input id="regPassword2" type="password" autocomplete="new-password" required></label>
+            <label class="acct-check"><input type="checkbox" id="regRemember"> Save this login information</label>
+            <button type="submit" class="co-btn" id="registerBtn">Create account</button>
+            <div class="acct-switch">Already have an account? <button type="button" class="acct-link" onclick="showPage('account-login')">Login</button></div>
+        </form>
+    </main>
+
+    <main id="account-forgot" class="page acct-page">
+        <h2 class="page-title">Forgot password</h2>
+        <p class="acct-sub">Enter your email and we will send you a link to reset your password.</p>
+        <form class="acct-wrap" id="forgotForm" onsubmit="return acctForgot(event)" novalidate>
+            <div class="acct-msg" id="forgotMsg" role="alert"></div>
+            <label class="co-field"><span>Email</span><input id="forgotEmail" type="email" autocomplete="email" inputmode="email" required></label>
+            <button type="submit" class="co-btn" id="forgotBtn">Send reset link</button>
+            <div class="acct-switch"><button type="button" class="acct-link" onclick="showPage('account-login')">Back to login</button></div>
+        </form>
+    </main>
+
+    <main id="account-reset" class="page acct-page">
+        <h2 class="page-title">Reset password</h2>
+        <p class="acct-sub">Choose a new password for your account.</p>
+        <form class="acct-wrap" id="resetForm" onsubmit="return acctReset(event)" novalidate>
+            <div class="acct-msg" id="resetMsg" role="alert"></div>
+            <label class="co-field"><span>New password</span><input id="resetPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+            <div class="pw-hint">At least 8 characters.</div>
+            <label class="co-field"><span>Confirm new password</span><input id="resetPassword2" type="password" autocomplete="new-password" required></label>
+            <button type="submit" class="co-btn" id="resetBtn">Save new password</button>
+        </form>
+    </main>
+
+    <main id="account-profile" class="page acct-page">
+        <h2 class="page-title">My account</h2>
+        <div class="acct-wrap">
+            <div class="acct-msg" id="profileMsg" role="alert"></div>
+            <dl class="acct-card">
+                <dt>Name</dt><dd id="profName"></dd>
+                <dt>Email</dt><dd id="profEmail"></dd>
+                <dt>Phone</dt><dd id="profPhone"></dd>
+            </dl>
+            <button type="button" class="co-btn acct-btn-secondary" onclick="showPage('home')">Continue shopping</button>
+            <button type="button" class="co-btn" onclick="acctLogout()">Log out</button>
+        </div>
+    </main>
+
     <main id="cart-page" class="page">
         <h2 class="page-title">Your Cart</h2>
         <div id="cartItemsContainer"></div>
@@ -2025,6 +2152,149 @@
             setTheme(theme);
         }
 
+
+        // ========== CUSTOMER ACCOUNTS (talks to server.js) ==========
+        const ACCT_EMAIL_KEY = 'newria_login_email';
+        let currentUser = null;
+
+        async function acctApi(path, body) {
+            let res;
+            try {
+                res = await fetch('/api/' + path, {
+                    method: body === undefined ? 'GET' : 'POST',
+                    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: body === undefined ? undefined : JSON.stringify(body)
+                });
+            } catch (e) {
+                return { ok: false, error: 'Cannot reach the server. Please check your connection and try again.' };
+            }
+            let data = {};
+            try { data = await res.json(); } catch (e) {}
+            return Object.assign({ ok: res.ok }, data, res.ok ? {} : { error: data.error || 'Something went wrong. Please try again.' });
+        }
+        function acctMsg(id, text, kind) {
+            const el = document.getElementById(id); if (!el) return;
+            el.textContent = text || '';
+            el.className = 'acct-msg' + (text ? ' show ' + (kind || 'err') : '');
+        }
+        function acctBusy(btnId, busy, label) {
+            const b = document.getElementById(btnId); if (!b) return;
+            if (busy) { b.dataset.label = b.textContent; b.textContent = label || 'Please wait...'; }
+            else if (b.dataset.label) b.textContent = b.dataset.label;
+            b.disabled = busy;
+        }
+        const ACCT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+        function renderAccountState() {
+            const dot = document.getElementById('acctDot');
+            if (dot) dot.classList.toggle('hidden', !currentUser);
+            if (currentUser) {
+                document.getElementById('profName').textContent = currentUser.name || '-';
+                document.getElementById('profEmail').textContent = currentUser.email || '-';
+                document.getElementById('profPhone').textContent = currentUser.phone || '-';
+            }
+        }
+        function openAccount() {
+            if (currentUser) { renderAccountState(); showPage('account-profile'); }
+            else {
+                try {
+                    const saved = localStorage.getItem(ACCT_EMAIL_KEY);
+                    if (saved && !document.getElementById('loginEmail').value) {
+                        document.getElementById('loginEmail').value = saved;
+                        document.getElementById('loginRemember').checked = true;
+                    }
+                } catch (e) {}
+                showPage('account-login');
+            }
+        }
+        async function acctInit() {
+            const r = await acctApi('me');
+            currentUser = r.ok && r.user ? r.user : null;
+            renderAccountState();
+            // Reset link from email: /?reset=TOKEN
+            const token = new URLSearchParams(location.search).get('reset');
+            if (token) {
+                window.__resetToken = token;
+                history.replaceState(null, '', location.pathname);
+                showPage('account-reset');
+            }
+        }
+        async function acctLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('loginRemember').checked;
+            if (!ACCT_EMAIL_RE.test(email)) return acctMsg('loginMsg', 'Please enter a valid email address.'), false;
+            if (!password) return acctMsg('loginMsg', 'Please enter your password.'), false;
+            acctMsg('loginMsg', ''); acctBusy('loginBtn', true, 'Logging in...');
+            const r = await acctApi('login', { email, password, remember });
+            acctBusy('loginBtn', false);
+            if (!r.ok) return acctMsg('loginMsg', r.error), false;
+            try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
+            document.getElementById('loginPassword').value = '';
+            currentUser = r.user; renderAccountState();
+            showPage('account-profile');
+            return false;
+        }
+        async function acctRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const pw = document.getElementById('regPassword').value;
+            const pw2 = document.getElementById('regPassword2').value;
+            const remember = document.getElementById('regRemember').checked;
+            if (name.length < 2) return acctMsg('registerMsg', 'Please enter your full name.'), false;
+            if (!ACCT_EMAIL_RE.test(email)) return acctMsg('registerMsg', 'Please enter a valid email address.'), false;
+            if (pw.length < 8) return acctMsg('registerMsg', 'Password must be at least 8 characters.'), false;
+            if (pw !== pw2) return acctMsg('registerMsg', 'The two passwords do not match.'), false;
+            acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Creating account...');
+            const r = await acctApi('register', { name, email, phone, password: pw, remember });
+            acctBusy('registerBtn', false);
+            if (!r.ok) return acctMsg('registerMsg', r.error), false;
+            try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
+            document.getElementById('registerForm').reset();
+            currentUser = r.user; renderAccountState();
+            showPage('account-profile');
+            acctMsg('profileMsg', 'Your account has been created. Welcome, ' + (r.user.name || '').split(' ')[0] + '!', 'ok');
+            return false;
+        }
+        async function acctForgot(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgotEmail').value.trim();
+            if (!ACCT_EMAIL_RE.test(email)) return acctMsg('forgotMsg', 'Please enter a valid email address.'), false;
+            acctMsg('forgotMsg', ''); acctBusy('forgotBtn', true, 'Sending...');
+            const r = await acctApi('forgot-password', { email });
+            acctBusy('forgotBtn', false);
+            if (!r.ok) return acctMsg('forgotMsg', r.error), false;
+            acctMsg('forgotMsg', 'If an account exists for ' + email + ', a reset link is on its way. Check your inbox (and spam folder). The link is valid for 1 hour.', 'ok');
+            return false;
+        }
+        async function acctReset(e) {
+            e.preventDefault();
+            const pw = document.getElementById('resetPassword').value;
+            const pw2 = document.getElementById('resetPassword2').value;
+            if (pw.length < 8) return acctMsg('resetMsg', 'Password must be at least 8 characters.'), false;
+            if (pw !== pw2) return acctMsg('resetMsg', 'The two passwords do not match.'), false;
+            if (!window.__resetToken) return acctMsg('resetMsg', 'This reset link is invalid. Please request a new one.'), false;
+            acctMsg('resetMsg', ''); acctBusy('resetBtn', true, 'Saving...');
+            const r = await acctApi('reset-password', { token: window.__resetToken, password: pw });
+            acctBusy('resetBtn', false);
+            if (!r.ok) return acctMsg('resetMsg', r.error), false;
+            window.__resetToken = null;
+            document.getElementById('resetForm').reset();
+            showPage('account-login');
+            acctMsg('loginMsg', 'Your password has been changed. Please log in with your new password.', 'ok');
+            return false;
+        }
+        async function acctLogout() {
+            await acctApi('logout', {});
+            currentUser = null; renderAccountState();
+            showPage('home');
+        }
+        window.addEventListener('DOMContentLoaded', acctInit);
+
         // ========== NAVIGATION ==========
         let pageHistory = ['home'];
 
@@ -2160,80 +2430,70 @@
             ).join('');
             document.getElementById('learnRule').textContent = g.rule;
             renderRoutine();
-            const _tx = document.getElementById('learnTexture'); if (!_tx.firstChild) _tx.innerHTML = TEXTURES.map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
+            document.getElementById('learnTexture').innerHTML = TEXTURES.map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
         }
 
         // Swipe left/right on Learn & Layer: the routine follows the finger, then slides to Skincare AM > Skincare PM > Makeup
         const _learnReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         let _learnBusy = false;
-        function goLearnTab(k, dir, fromX) {
+        function goLearnTab(k, dir) {
             const keys = Object.keys(GUIDE);
             if (k === learnTab || _learnBusy) return;
             if (!dir) dir = keys.indexOf(k) > keys.indexOf(learnTab) ? 1 : -1;
-            const page = document.getElementById('learn-page'), slide = document.getElementById('learnSlide');
-            if (_learnReduce || !slide || !page) { learnTab = k; renderLearn(); return; }
-            _learnBusy = true; window._snowPause = true;          // the falling snow is paused while the page moves so nothing competes with the animation
-            fromX = fromX || 0;
-            const w = Math.max(slide.offsetWidth || 320, 280);
-            // The old page is copied into a "ghost" that slides out while the new page slides in at the same time, like a real carousel.
-            const ghost = slide.cloneNode(true);
-            ghost.removeAttribute('id'); ghost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-            ghost.className = 'learn-ghost';
-            ghost.style.cssText = 'left:' + slide.offsetLeft + 'px;top:' + slide.offsetTop + 'px;width:' + slide.offsetWidth + 'px;transition:none;transform:translate3d(' + fromX + 'px,0,0)';
-            page.appendChild(ghost);
-            learnTab = k; renderLearn();
-            slide.style.transition = 'none';
-            slide.style.opacity = '1';
-            slide.style.transform = 'translate3d(' + (dir * w) + 'px,0,0)';
-            void slide.offsetWidth;
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                const t = 'transform 0.32s cubic-bezier(.25,.8,.25,1)';
-                ghost.style.transition = t; slide.style.transition = t;
-                ghost.style.transform = 'translate3d(' + (-dir * w) + 'px,0,0)';
-                slide.style.transform = 'translate3d(0,0,0)';
-            }));
+            const slide = document.getElementById('learnSlide');
+            document.querySelectorAll('#learnTabs button').forEach((b, i) => b.classList.toggle('on', keys[i] === k));
+            if (_learnReduce || !slide) { learnTab = k; renderLearn(); return; }
+            _learnBusy = true;
+            const w = Math.min(slide.offsetWidth || 320, 420);
+            slide.style.transition = 'transform 0.18s cubic-bezier(.4,0,1,1), opacity 0.18s ease';
+            slide.style.transform = 'translate3d(' + (-dir * w * 0.45) + 'px,0,0)';
+            slide.style.opacity = '0';
             setTimeout(() => {
-                ghost.remove();
-                slide.style.transition = ''; slide.style.transform = ''; slide.style.opacity = '';
-                _learnBusy = false; window._snowPause = false;
-            }, 380);
+                learnTab = k; renderLearn();
+                slide.style.transition = 'none';
+                slide.style.transform = 'translate3d(' + (dir * w * 0.45) + 'px,0,0)';
+                slide.style.opacity = '0';
+                void slide.offsetWidth;
+                slide.style.transition = 'transform 0.28s cubic-bezier(.2,.8,.2,1), opacity 0.28s ease';
+                slide.style.transform = 'translate3d(0,0,0)';
+                slide.style.opacity = '1';
+                setTimeout(() => { slide.style.transition = ''; slide.style.transform = ''; slide.style.opacity = ''; _learnBusy = false; }, 300);
+            }, 180);
         }
         (function initLearnSwipe() {
             const page = document.getElementById('learn-page'), slide = document.getElementById('learnSlide');
-            let sx = 0, sy = 0, t0 = 0, mode = '', dx = 0, raf = 0, shown = 0;
+            let sx = 0, sy = 0, t0 = 0, mode = '', dx = 0;
             const keys = () => Object.keys(GUIDE);
             const hasNext = d => { const j = keys().indexOf(learnTab) + d; return j >= 0 && j < keys().length; };
-            const paint = () => { raf = 0; slide.style.transform = 'translate3d(' + shown + 'px,0,0)'; };
             page.addEventListener('touchstart', e => {
                 if (_learnBusy || e.touches.length !== 1 || e.target.closest('input, textarea, select')) { mode = 'x'; return; }
-                const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); dx = 0; shown = 0; mode = '';
+                const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); dx = 0; mode = '';
             }, { passive: true });
             page.addEventListener('touchmove', e => {
                 if (mode === 'x') return;
                 const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
                 if (!mode) {
-                    if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-                    mode = (Math.abs(mx) > Math.abs(my) * 1.2) ? 'h' : 'x';   // 'h' = horizontal swipe, 'x' = ignore (scrolling)
-                    if (mode === 'h') { slide.style.transition = 'none'; window._snowPause = true; sx = t.clientX; }   // start from the finger's current spot so there is no jump
-                    return;
+                    if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+                    mode = (Math.abs(mx) > Math.abs(my) * 1.3) ? 'h' : 'x';   // 'h' = horizontal swipe, 'x' = ignore (scrolling)
+                    if (mode === 'h') slide.style.transition = 'none';
                 }
                 if (mode !== 'h') return;
-                dx = t.clientX - sx;
+                dx = mx;
                 const edge = !hasNext(dx < 0 ? 1 : -1);
-                shown = edge ? dx * 0.25 : dx;                          // follows the finger 1:1, with a little resistance at the first and last tab
-                if (!raf) raf = requestAnimationFrame(paint);
+                const shown = edge ? dx * 0.18 : dx * 0.85;                    // resist at the first and last tab
+                slide.style.transform = 'translate3d(' + shown + 'px,0,0)';
+                slide.style.opacity = String(Math.max(0.35, 1 - Math.abs(shown) / 420));
             }, { passive: true });
             const end = () => {
-                if (raf) { cancelAnimationFrame(raf); raf = 0; }
                 if (mode !== 'h') { mode = ''; return; }
                 mode = '';
                 const dt = Math.max(1, Date.now() - t0), v = Math.abs(dx) / dt, dir = dx < 0 ? 1 : -1;
-                const go = hasNext(dir) && (Math.abs(dx) > 55 || (Math.abs(dx) > 25 && v > 0.35));
-                if (go) { goLearnTab(keys()[keys().indexOf(learnTab) + dir], dir, shown); }
+                const go = hasNext(dir) && (Math.abs(dx) > 70 || (Math.abs(dx) > 30 && v > 0.45));
+                if (go) { goLearnTab(keys()[keys().indexOf(learnTab) + dir], dir); }
                 else {
-                    slide.style.transition = 'transform 0.3s cubic-bezier(.25,.8,.25,1)';
-                    slide.style.transform = 'translate3d(0,0,0)';
-                    setTimeout(() => { slide.style.transition = ''; slide.style.transform = ''; window._snowPause = false; }, 320);
+                    slide.style.transition = 'transform 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.3s ease';
+                    slide.style.transform = 'translate3d(0,0,0)'; slide.style.opacity = '1';
+                    setTimeout(() => { slide.style.transition = ''; slide.style.transform = ''; slide.style.opacity = ''; }, 320);
                 }
             };
             page.addEventListener('touchend', end, { passive: true });
