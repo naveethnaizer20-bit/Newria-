@@ -265,6 +265,23 @@
             border-radius: 2px;
         }
 
+        /* Policy links under About Us */
+        .policy-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 24px;
+            margin-top: 28px;
+        }
+        .policy-links a {
+            font-size: 13px;
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: opacity 0.2s ease;
+        }
+        .policy-links a:hover { opacity: 0.6; }
+        .policy-links a:focus-visible { outline: 2px solid var(--text-dark); outline-offset: 3px; border-radius: 4px; }
+
         /* Cart styles */
         .cart-icon-btn {
             background: transparent;
@@ -559,6 +576,7 @@
         .co-method b { font-size: 14px; font-weight: 600; display: block; }
         .co-method small { font-size: 11.5px; color: var(--text-gray); }
         .co-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.25); flex-shrink: 0; position: relative; }
+        .co-method.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
         .co-method.active { border-color: var(--text-dark); }
         .co-method.active .co-radio { border-color: var(--text-dark); }
         .co-method.active .co-radio::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--text-dark); }
@@ -1214,7 +1232,6 @@
         <div class="co-steps" aria-label="Checkout progress"><div class="co-step done"><span>&#10003;</span><em>Cart</em></div><i class="co-line"></i><div class="co-step done"><span>&#10003;</span><em>Shipping</em></div><i class="co-line"></i><div class="co-step active"><span>3</span><em>Payment</em></div><i class="co-line"></i><div class="co-step "><span>4</span><em>Done</em></div></div>
         <h2 class="page-title">Payment</h2>
         <div class="co-wrap">
-            <div class="co-demo" id="coDemoBanner" hidden><b>Demo mode.</b> No real payment is taken. Test card: 4242 4242 4242 4242, any future expiry, any CVV.</div>
             <div class="co-total-card">
                 <div><span class="co-label">Amount to pay</span><strong id="payTotal"></strong></div>
                 <div class="co-ship-mini" id="payShipMini"></div>
@@ -1231,21 +1248,11 @@
             <div class="co-fee" id="payFee"></div>
             <details class="co-summary" id="coSummaryPay"><summary><span>Order summary</span><b id="coSummaryPayItems"></b></summary><div class="co-summary-body" id="coSummaryPayBody"></div></details>
             <div class="co-methods" role="radiogroup" aria-label="Payment method">
-                <label class="co-method active" data-method="card"><input type="radio" name="paymethod" value="card" checked onchange="setPayMethod('card')"><span class="co-radio"></span><div><b>Card</b><small>Visa or Mastercard</small></div></label>
-                <label class="co-method" data-method="bank"><input type="radio" name="paymethod" value="bank" onchange="setPayMethod('bank')"><span class="co-radio"></span><div><b>Bank transfer</b><small>Confirmed once your transfer is received</small></div></label>
+                <label class="co-method disabled" data-method="card" aria-disabled="true"><input type="radio" name="paymethod" value="card" disabled><span class="co-radio"></span><div><b>Card</b><small>Currently unavailable</small></div></label>
+                <label class="co-method active" data-method="bank"><input type="radio" name="paymethod" value="bank" checked onchange="setPayMethod('bank')"><span class="co-radio"></span><div><b>Bank transfer</b><small>Confirmed once your transfer is received</small></div></label>
                 <label class="co-method" data-method="cod"><input type="radio" name="paymethod" value="cod" onchange="setPayMethod('cod')"><span class="co-radio"></span><div><b>Cash on delivery</b><small>Pay in cash when your order arrives</small></div></label>
             </div>
-            <form id="cardForm" class="co-form co-panel active" data-panel="card" novalidate onsubmit="submitPayment(event)">
-                <div class="co-grid">
-                    <label class="co-field co-span2"><span>Card number</span><input type="text" id="cardNumber" autocomplete="cc-number" inputmode="numeric" placeholder="1234 5678 9012 3456" maxlength="23" oninput="formatCardNumber(this)"><small class="co-err"></small></label>
-                    <label class="co-field co-span2"><span>Name on card</span><input type="text" id="cardName" autocomplete="cc-name" placeholder="As printed on the card"><small class="co-err"></small></label>
-                    <label class="co-field"><span>Expiry</span><input type="text" id="cardExp" autocomplete="cc-exp" inputmode="numeric" placeholder="MM/YY" maxlength="5" oninput="formatCardExpiry(this)"><small class="co-err"></small></label>
-                    <label class="co-field"><span>CVV</span><input type="password" id="cardCvv" autocomplete="cc-csc" inputmode="numeric" placeholder="3 digits" maxlength="4"><small class="co-err"></small></label>
-                </div>
-                <button type="submit" class="co-btn" id="payBtnCard">Pay now</button>
-                <p class="co-fine">Your card details are never stored on this website.</p>
-            </form>
-            <div class="co-panel" data-panel="bank">
+            <div class="co-panel active" data-panel="bank">
                 <div class="co-info" id="bankInfo"></div>
                 <button type="button" class="co-btn" onclick="submitOffline('bank')">Place order</button>
             </div>
@@ -1270,6 +1277,12 @@
         <h2>About Us</h2>
         <div class="about-divider"></div>
         <p>At Newria, we believe your skin deserves to feel as good as it looks. That is why we bring together the best of Korean skincare and modern makeup, all handpicked for their gentle formulas, beautiful textures and real results. Whether you are building a simple routine or exploring something new, we are here to help you feel confident in your own glow. Every product tells a story and we would love to be part of yours.</p>
+        <nav class="policy-links" aria-label="Store policies">
+            <a href="terms.html">Terms &amp; Conditions</a>
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="shipping.html">Shipping Policy</a>
+            <a href="returns.html">Return &amp; Exchange Policy</a>
+        </nav>
     </section>
 
     <div class="sticky-back-nav">
@@ -1434,13 +1447,13 @@
 
         // ========== CHECKOUT FLOW: cart > shipping > payment > confirmation ==========
         const CHECKOUT_CONFIG = {
-            paymentMode: 'demo',          // 'demo' = simulated card payment (no money taken). Set to 'live' only after connecting a real gateway in processCardPayment().
             discountCodes: { 'NN10%': 10 },               // Discount codes and the percentage taken off the items subtotal. Add more like 'CODE': 15.
             deliveryFees: { colombo: 300, other: 400 },   // LKR. Colombo district orders pay 'colombo', every other district pays 'other'.
+            orderEmailEndpoint: 'https://formspree.io/f/mljnjjey',       // Paste your Formspree form link here (looks like https://formspree.io/f/abcdwxyz). Every new order is then emailed to you. Leave empty to turn off.
             orderWhatsApp: '',            // Your WhatsApp number with country code, e.g. '94771234567'. When set, customers can send their order to you on WhatsApp.
             bank: { bank: '', accountName: '', accountNumber: '', branch: '' }   // Fill in to show your bank details on the bank transfer option.
         };
-        const coState = { shipping: null, method: 'card', order: null, discount: null };
+        const coState = { shipping: null, method: 'bank', order: null, discount: null };
         const coEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const coMoney = n => 'LKR ' + Number(n).toLocaleString();
         const coEl = id => document.getElementById(id);
@@ -1709,14 +1722,12 @@
         // ---- Step 3: payment ----
         function renderCheckoutPayment() {
             const t = coTotals(), s = coState.shipping;
-            coEl('coDemoBanner').hidden = CHECKOUT_CONFIG.paymentMode !== 'demo';
             coEl('payTotal').textContent = coMoney(t.total);
             renderDiscount(t);
             coEl('payFee').innerHTML = '<span>Delivery Fee</span><b>' + coMoney(t.delivery) + '</b>';
             coEl('payShipMini').innerHTML = s ? 'Deliver to <b>' + coEsc(s.name) + '</b><br>' + coEsc(s.address1) + ', ' + coEsc(s.city) : '';
             coEl('coSummaryPayItems').textContent = cart.reduce((n, i) => n + i.qty, 0) + ' items';
             coEl('coSummaryPayBody').innerHTML = coSummaryHTML(cart, t);
-            coEl('payBtnCard').textContent = 'Pay ' + coMoney(t.total);
             const b = CHECKOUT_CONFIG.bank;
             coEl('bankInfo').innerHTML = (b.accountNumber)
                 ? '<b>Transfer ' + coMoney(t.total) + ' to:</b><dl><dt>Bank</dt><dd>' + coEsc(b.bank) + '</dd><dt>Account name</dt><dd>' + coEsc(b.accountName) + '</dd><dt>Account no.</dt><dd>' + coEsc(b.accountNumber) + '</dd><dt>Branch</dt><dd>' + coEsc(b.branch) + '</dd></dl><p>After transferring, send us the slip on Instagram (@newria.lk). Your order is confirmed once we receive it.</p>'
@@ -1724,6 +1735,7 @@
             setPayMethod(coState.method);
         }
         function setPayMethod(m) {
+            if (m === 'card') m = 'bank';   // card payments are currently unavailable
             coState.method = m;
             document.querySelectorAll('.co-method').forEach(el => {
                 const on = el.dataset.method === m;
@@ -1738,81 +1750,9 @@
             const d = v.replace(/\D/g, '').slice(0, 10);
             el.value = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 10)].filter(Boolean).join(' ');
         }
-        function formatCardNumber(el) {
-            const d = el.value.replace(/\D/g, '').slice(0, 19);
-            el.value = d.replace(/(.{4})/g, '$1 ').trim();
-        }
-        function formatCardExpiry(el) {
-            const d = el.value.replace(/\D/g, '').slice(0, 4);
-            el.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
-        }
-        function luhn(num) {
-            let sum = 0, alt = false;
-            for (let i = num.length - 1; i >= 0; i--) {
-                let d = parseInt(num[i], 10);
-                if (alt) { d *= 2; if (d > 9) d -= 9; }
-                sum += d; alt = !alt;
-            }
-            return sum % 10 === 0;
-        }
-        function validateCard() {
-            const num = coEl('cardNumber').value.replace(/\D/g, '');
-            const exp = coEl('cardExp').value;
-            const checks = [
-                ['cardNumber', num.length >= 13 && num.length <= 19 && luhn(num), 'Enter a valid card number'],
-                ['cardName', coEl('cardName').value.trim().length >= 2, 'Enter the name on the card'],
-                ['cardExp', (() => {
-                    const m = /^(\d{2})\/(\d{2})$/.exec(exp);
-                    if (!m) return false;
-                    const mo = +m[1], yr = 2000 + +m[2];
-                    if (mo < 1 || mo > 12) return false;
-                    return new Date(yr, mo, 1) > new Date();   // valid through the end of the expiry month
-                })(), 'Enter a valid expiry date'],
-                ['cardCvv', /^\d{3,4}$/.test(coEl('cardCvv').value), 'Enter the 3 digit CVV']
-            ];
-            let first = null;
-            checks.forEach(([id, ok, msg]) => { const el = coEl(id); setFieldError(el, ok ? '' : msg); if (!ok && !first) first = el; });
-            return first;
-        }
-
-        // The ONLY place a real payment gateway needs to be connected.
-        function processCardPayment(order, card) {
-            if (CHECKOUT_CONFIG.paymentMode === 'demo') {
-                return new Promise(resolve => setTimeout(() => {
-                    if (card.number.endsWith('0002')) resolve({ ok: false, message: 'Your card was declined. Please try another card.' });
-                    else resolve({ ok: true, ref: 'DEMO-' + Date.now().toString(36).toUpperCase() });
-                }, 1600));
-            }
-            // LIVE MODE: connect a payment gateway here (for example PayHere, WebXPay or Genie).
-            // Real card payments must be created on a secure server (merchant secret and hash), so the usual flow is to send the
-            // customer to the gateway's hosted checkout page with the order number and total, then return to this site on success.
-            // Card numbers should never be collected or stored by this page in live mode.
-            return Promise.reject(new Error('The payment gateway is not connected yet.'));
-        }
         function buildOrder(method, ref) {
             const t = coTotals(), d = new Date();
             return { no: '', date: d, items: cart.map(i => ({ ...i })), subtotal: t.subtotal, discount: t.discount, discountCode: t.discountCode, delivery: t.delivery, total: t.total, shipping: { ...coState.shipping }, method, ref: ref || '' };
-        }
-        async function submitPayment(e) {
-            e.preventDefault();
-            const bad = validateCard();
-            if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-            const btn = coEl('payBtnCard');
-            const card = { number: coEl('cardNumber').value.replace(/\D/g, '') };
-            const order = buildOrder('card', '');
-            btn.disabled = true;
-            coEl('coProcessing').hidden = false;
-            try {
-                const res = await processCardPayment(order, card);
-                coEl('coProcessing').hidden = true;
-                btn.disabled = false;
-                if (res.ok) finishOrder(buildOrder('card', res.ref));
-                else setFieldError(coEl('cardNumber'), res.message || 'Payment failed. Please try again or choose another method.');
-            } catch (err) {
-                coEl('coProcessing').hidden = true;
-                btn.disabled = false;
-                setFieldError(coEl('cardNumber'), (err && err.message) || 'Payment failed. Please try again.');
-            }
         }
         function submitOffline(method) {
             finishOrder(buildOrder(method, ''));
@@ -1834,15 +1774,43 @@
             if (pc) pc.placeholder = '00100';
             if (d && d.options[0]) d.options[0].textContent = 'District';
         }
+        // Emails the order to the shop owner through the form service set in CHECKOUT_CONFIG.orderEmailEndpoint.
+        // It runs in the background: if it fails, the customer's order still goes through.
+        function notifyOwner(o) {
+            const url = CHECKOUT_CONFIG.orderEmailEndpoint;
+            if (!url) return;
+            try {
+                const s = o.shipping || {};
+                const methodLabel = { card: 'Card', bank: 'Bank transfer', cod: 'Cash on delivery' }[o.method] || o.method;
+                const lines = o.items.map(i => '- ' + i.name + (i.brand ? ' (' + i.brand + ')' : '') + ' x ' + i.qty + ' @ ' + coMoney(i.price)).join('\n');
+                const body = {
+                    _subject: 'New order ' + o.no + ' - ' + coMoney(o.total),
+                    order_number: o.no,
+                    placed_at: new Date(o.date).toLocaleString('en-GB'),
+                    payment_method: methodLabel,
+                    items: lines,
+                    subtotal: coMoney(o.subtotal),
+                    discount: o.discount ? coMoney(o.discount) + ' (' + o.discountCode + ')' : 'None',
+                    delivery_fee: coMoney(o.delivery),
+                    total: coMoney(o.total),
+                    customer_name: s.name || '',
+                    customer_phone: s.phone || '',
+                    email: s.email || '',
+                    address: [s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).join(', '),
+                    customer_note: s.notes || ''
+                };
+                fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+            } catch (err) { /* never block the order */ }
+        }
         function finishOrder(order) {
             order.no = nextOrderNo();
             coState.order = order;
+            notifyOwner(order);
             if (order.discountCode) markDiscountUsed(order.discountCode, order.shipping);
             coState.discount = null;
             cart = [];
             updateCartBadge();
             renderCart();
-            ['cardNumber', 'cardName', 'cardExp', 'cardCvv'].forEach(id => { coEl(id).value = ''; setFieldError(coEl(id), ''); });
             pageHistory = ['home'];
             showPage('order-confirmation');
         }
