@@ -13,7 +13,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.75;
-padding:env(safe-area-inset-top,0px) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
 .bar{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px}
 .wordmark{font-family:var(--serif);font-style:italic;font-size:32px;color:var(--ink);text-decoration:none;line-height:1}
 .back{font-size:13px;color:var(--ink);text-decoration:none}
@@ -42,7 +42,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
-.foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:12px}
+.foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
 .foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
@@ -93,7 +93,7 @@ tr:last-child td{border-bottom:none}
 <li><b>Card payment:</b> your order is confirmed once the payment is approved.</li>
 </ul>
 <p>We then pack your order and hand it to our courier partner. We will let you know when it is on its way.</p></section><section><h2 id="fees">5. Delivery fees</h2>
-<p>The delivery fee depends on your delivery district. It is calculated at checkout and shown before you place your order, together with your order total. Any free-delivery offers will be announced on our Instagram and apply only to the orders and dates stated.</p></section><section><h2 id="tracking">6. Courier and tracking</h2>
+<p>The delivery fee depends on your delivery district: within Colombo Rs. 300 and outside Colombo Rs. 400. It is calculated at checkout and shown before you place your order, together with your order total. Any free-delivery offers will be announced on our Instagram and apply only to the orders and dates stated.</p></section><section><h2 id="tracking">6. Courier and tracking</h2>
 <p>Orders are delivered by courier partners. Where tracking is available, we will share the tracking details or the courier&rsquo;s contact number with you using the phone number or email you gave at checkout. Please keep your phone switched on and answer calls from unknown numbers around your delivery time.</p></section><section><h2 id="cod">7. Paying cash on delivery</h2>
 <p>Please keep the exact order total ready in cash. Couriers may not carry change and they cannot accept partial payments or hand over the parcel without payment.</p></section><section><h2 id="attempts">8. If we cannot deliver</h2>
 <p>The courier will make reasonable attempts to reach you by phone and at your address. If no one can be reached or no one accepts the parcel, the parcel is returned to us and we will contact you. You can then:</p>
@@ -104,11 +104,11 @@ tr:last-child td{border-bottom:none}
 <p>Repeated refusals of cash on delivery orders without a valid reason may lead us to ask for advance payment on future orders.</p></section><section><h2 id="address">9. Giving us the right address</h2>
 <p>Please enter your full address, the correct city, district and postal code and a working phone number. Wrong or incomplete details can delay or prevent delivery. If you need to change your address, contact us as early as possible. We can change it only if your order has not yet been dispatched.</p></section><section><h2 id="delays">10. Delays</h2>
 <p>Delivery may take longer than estimated during peak periods such as the Sinhala and Tamil New Year and Christmas, around public and Poya holidays and when events outside our control occur, such as severe weather, strikes, fuel shortages or courier disruption. If your order is running late, contact us and we will check its status.</p></section><section><h2 id="receiving">11. When your parcel arrives</h2>
-<p>Please check your parcel when you receive it. If the outer packaging looks damaged or opened, mention it to the courier and take photos before you open it. Recording a short video while you open the parcel makes any claim faster to resolve. If anything is damaged, missing or wrong, report it to us within 48 hours of delivery as described in our <a href="returns.html">Return &amp; Exchange Policy</a>.</p></section><section><h2 id="risk">12. When the goods become yours</h2>
+<p>Please check your parcel when you receive it. If the outer packaging looks damaged or opened, mention it to the courier and take photos before you open it. Recording a short video while you open the parcel makes any claim faster to resolve. If anything is damaged, missing or wrong, report it to us within 48 hours of delivery as described in our <a href="returns.html">Return/Exchange Policy</a>.</p></section><section><h2 id="risk">12. When the goods become yours</h2>
 <p>The goods are at our risk until they are delivered to the address you gave us. Once delivered, they are at your risk and ownership passes to you when we have received full payment.</p></section><section><h2 id="contact">13. Contact us</h2><p>Questions about a delivery? Get in touch and we will check it for you.</p><p>Message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your email address and phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
-<nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html" aria-current="page">Shipping Policy</a><a href="returns.html">Return &amp; Exchange Policy</a></nav>
+<nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html" aria-current="page">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a></nav>
 <p>&copy; Newria. All rights reserved.</p>
 </footer>
 </body>
