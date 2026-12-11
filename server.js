@@ -1,0 +1,271 @@
+'use strict';
+/**
+ * Newria store server: serves the website and provides account APIs.
+ *   POST /api/register         create account (+ logs in)
+ *   POST /api/login            log in (remember = long-lived session)
+ *   POST /api/logout
+ *   GET  /api/me               current logged-in user
+ *   POST /api/forgot-password  emails a reset link
+ *   POST /api/reset-password   sets a new password using the emailed token
+ * Data is stored in ./data/db.json (passwords are scrypt-hashed, tokens are hashed).
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+// ---- tiny .env loader (no extra dependency) ----
+try {
+  fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach(line => {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  });
+} catch (e) { /* no .env file */ }
+
+const PORT = Number(process.env.PORT) || 3000;
+const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const SESSION_SHORT = 0;                       // browser-session cookie
+const SESSION_LONG = 30 * 24 * 3600 * 1000;    // "Save this login information": 30 days
+const SESSION_MAX_SHORT = 12 * 3600 * 1000;    // server-side cap for non-remembered sessions
+const RESET_TTL = 60 * 60 * 1000;              // reset link valid 1 hour
+
+// ---- mail ----
+let transporter = null;
+const smtpReady = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+if (smtpReady) {
+  const nodemailer = require('nodemailer');
+  transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT) || 465,
+    secure: String(process.env.SMTP_SECURE || 'true') === 'true',
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+  });
+}
+async function sendMail(to, subject, text, html) {
+  if (!transporter) {
+    console.log('\n[DEV MODE: SMTP not configured, email NOT sent]\nTo: %s\nSubject: %s\n%s\n', to, subject, text);
+    return;
+  }
+  await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html });
+}
+
+// ---- storage (atomic JSON file) ----
+fs.mkdirSync(DATA_DIR, { recursive: true });
+let db = { users: [], sessions: [], resets: [] };
+try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) { /* first run */ }
+function save() {
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, DB_FILE);
+}
+function cleanup() {
+  const now = Date.now();
+  db.sessions = db.sessions.filter(s => s.expires > now);
+  db.resets = db.resets.filter(r => r.expires > now && !r.used);
+}
+
+// ---- crypto helpers ----
+const sha256 = v => crypto.createHash('sha256').update(v).digest('hex');
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(pw, salt, 64);
+  return salt.toString('hex') + ':' + hash.toString('hex');
+}
+function verifyPassword(pw, stored) {
+  const [saltHex, hashHex] = String(stored || '').split(':');
+  if (!saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = crypto.scryptSync(pw, Buffer.from(saltHex, 'hex'), expected.length);
+  return crypto.timingSafeEqual(expected, actual);
+}
+const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '' });
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---- simple rate limiting (per IP + route) ----
+const hits = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now();
+  const arr = (hits.get(key) || []).filter(t => now - t < windowMs);
+  arr.push(now); hits.set(key, arr);
+  return arr.length > max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
+
+// ---- http helpers ----
+function send(res, status, obj, headers) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers));
+  res.end(body);
+}
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > 20000) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+function parseCookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
+  return out;
+}
+function cookieHeader(token, maxAgeMs) {
+  const secure = BASE_URL.startsWith('https://') ? '; Secure' : '';
+  const age = maxAgeMs === null ? '; Max-Age=0' : (maxAgeMs > 0 ? `; Max-Age=${Math.floor(maxAgeMs / 1000)}` : '');
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax${age}${secure}`;
+}
+function currentUser(req) {
+  const sid = parseCookies(req).sid; if (!sid) return null;
+  const h = sha256(sid), now = Date.now();
+  const s = db.sessions.find(x => x.hash === h && x.expires > now);
+  return s ? db.users.find(u => u.id === s.userId) || null : null;
+}
+function startSession(user, remember) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const ttl = remember ? SESSION_LONG : SESSION_MAX_SHORT;
+  db.sessions.push({ hash: sha256(token), userId: user.id, expires: Date.now() + ttl });
+  return cookieHeader(token, remember ? SESSION_LONG : SESSION_SHORT);
+}
+function sameOrigin(req) {
+  const o = req.headers.origin; if (!o) return true;
+  try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+}
+
+// ---- API ----
+async function api(req, res, route) {
+  const ip = req.socket.remoteAddress || '?';
+  if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
+  cleanup();
+
+  if (route === 'me' && req.method === 'GET') {
+    const u = currentUser(req);
+    return send(res, 200, { user: u ? publicUser(u) : null });
+  }
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+
+  let body;
+  try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
+
+  if (route === 'register') {
+    if (limited('reg:' + ip, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
+    const name = String(body.name || '').trim().slice(0, 100);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const phone = String(body.phone || '').trim().slice(0, 30);
+    const password = String(body.password || '');
+    if (name.length < 2) return send(res, 400, { error: 'Please enter your full name.' });
+    if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (password.length < 8 || password.length > 200) return send(res, 400, { error: 'Password must be at least 8 characters.' });
+    if (db.users.some(u => u.email === email)) return send(res, 409, { error: 'An account with this email already exists. Try logging in or use "Forgot password".' });
+    const user = { id: crypto.randomUUID(), name, email, phone, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
+    db.users.push(user);
+    const cookie = startSession(user, !!body.remember);
+    save();
+    sendMail(email, 'Welcome to Newria',
+      `Hi ${name},\n\nYour Newria account has been created. Happy shopping!\n\n${BASE_URL}`,
+      `<p>Hi ${esc(name)},</p><p>Your Newria account has been created. Happy shopping!</p><p><a href="${esc(BASE_URL)}">${esc(BASE_URL)}</a></p>`
+    ).catch(err => console.error('Welcome email failed:', err.message));
+    return send(res, 201, { user: publicUser(user) }, { 'Set-Cookie': cookie });
+  }
+
+  if (route === 'login') {
+    if (limited('login:' + ip, 20, 15 * 60e3)) return send(res, 429, { error: 'Too many attempts. Please try again in a few minutes.' });
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const user = db.users.find(u => u.email === email);
+    // run the hash even if the user is unknown so timing doesn't reveal accounts
+    const ok = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, hashPassword('x')), false);
+    if (!ok) return send(res, 401, { error: 'Incorrect email or password.' });
+    const cookie = startSession(user, !!body.remember);
+    save();
+    return send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookie });
+  }
+
+  if (route === 'logout') {
+    const sid = parseCookies(req).sid;
+    if (sid) { const h = sha256(sid); db.sessions = db.sessions.filter(s => s.hash !== h); save(); }
+    return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader('', null) });
+  }
+
+  if (route === 'forgot-password') {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (limited('forgot:' + ip, 5, 3600e3) || limited('forgot-e:' + email, 3, 3600e3))
+      return send(res, 429, { error: 'Too many requests. Please try again later.' });
+    const user = db.users.find(u => u.email === email);
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      db.resets = db.resets.filter(r => r.userId !== user.id);      // only the latest link works
+      db.resets.push({ hash: sha256(token), userId: user.id, expires: Date.now() + RESET_TTL, used: false });
+      save();
+      const link = `${BASE_URL}/?reset=${token}`;
+      try {
+        await sendMail(email, 'Reset your Newria password',
+          `Hi ${user.name},\n\nWe received a request to reset your password. Open this link within 1 hour:\n\n${link}\n\nIf you did not ask for this, you can ignore this email; your password will not change.`,
+          `<p>Hi ${esc(user.name)},</p><p>We received a request to reset your password. This link is valid for 1 hour:</p>` +
+          `<p><a href="${esc(link)}" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none">Reset password</a></p>` +
+          `<p style="color:#777;font-size:13px">Or paste this into your browser:<br>${esc(link)}</p>` +
+          `<p style="color:#777;font-size:13px">If you did not ask for this, ignore this email; your password will not change.</p>`);
+      } catch (err) {
+        console.error('Reset email failed:', err.message);
+        return send(res, 500, { error: 'We could not send the email right now. Please try again later.' });
+      }
+    }
+    // same answer whether or not the account exists (prevents account probing)
+    return send(res, 200, { ok: true });
+  }
+
+  if (route === 'reset-password') {
+    if (limited('reset:' + ip, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
+    const token = String(body.token || '');
+    const password = String(body.password || '');
+    if (password.length < 8 || password.length > 200) return send(res, 400, { error: 'Password must be at least 8 characters.' });
+    const h = sha256(token);
+    const r = db.resets.find(x => x.hash === h && !x.used && x.expires > Date.now());
+    const user = r && db.users.find(u => u.id === r.userId);
+    if (!user) return send(res, 400, { error: 'This reset link is invalid or has expired. Please request a new one.' });
+    user.passwordHash = hashPassword(password);
+    r.used = true;
+    db.sessions = db.sessions.filter(s => s.userId !== user.id);     // sign out everywhere
+    save();
+    sendMail(user.email, 'Your Newria password was changed',
+      `Hi ${user.name},\n\nYour password was just changed. If this wasn't you, reset it again straight away.`,
+      `<p>Hi ${esc(user.name)},</p><p>Your password was just changed. If this wasn't you, reset it again straight away.</p>`
+    ).catch(err => console.error('Confirmation email failed:', err.message));
+    return send(res, 200, { ok: true });
+  }
+
+  return send(res, 404, { error: 'Not found.' });
+}
+
+// ---- static files (only ./public) ----
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+function serveStatic(req, res, pathname) {
+  let rel = decodeURIComponent(pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const file = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    const ext = path.extname(file).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+http.createServer((req, res) => {
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
+  if (url.pathname.startsWith('/api/')) {
+    return api(req, res, url.pathname.slice(5)).catch(err => { console.error(err); send(res, 500, { error: 'Server error.' }); });
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  serveStatic(req, res, url.pathname);
+}).listen(PORT, () => {
+  console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
+  console.log(smtpReady ? 'Email: SMTP configured.' : 'Email: SMTP NOT configured. Reset links will print here in the console (dev mode).');
+});
