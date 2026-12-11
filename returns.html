@@ -16,49 +16,65 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-
 padding:env(safe-area-inset-top,0px) 16px calc(40px + env(safe-area-inset-bottom,0px))}
 .bar{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px}
 .wordmark{font-family:var(--serif);font-style:italic;font-size:32px;color:var(--ink);text-decoration:none;line-height:1}
-.back{font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--pink);padding-bottom:2px}
+.back{font-size:13px;color:var(--ink);text-decoration:none}
+.back:hover{opacity:.6}
 .doc{max-width:760px;margin:0 auto;background:var(--card);border-radius:24px;padding:40px 36px;box-shadow:0 10px 40px rgba(0,0,0,.04)}
-h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:38px;line-height:1.15;letter-spacing:-.5px}
+h1{font-family:var(--serif);font-style:normal;font-weight:600;font-size:34px;line-height:1.2;letter-spacing:-.3px}
 .updated{color:var(--muted);font-size:13px;margin-top:10px}
-.divider{width:40px;height:2px;background:var(--pink);border-radius:2px;margin:22px 0}
+.divider{width:100%;height:1px;background:var(--rule);margin:22px 0}
 .lede{font-size:16px;margin-bottom:18px;max-width:62ch}
-h2{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
+h2{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
 h3{font-size:15px;font-weight:600;margin:18px 0 6px}
 p{margin:0 0 14px;max-width:68ch}
 ul,ol{margin:0 0 14px 22px;max-width:68ch}
 li{margin-bottom:6px;padding-left:2px}
-a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
-a:hover{text-decoration-color:var(--ink)}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:currentColor;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{opacity:.6}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .toc{background:var(--tint);border-radius:16px;padding:14px 18px;margin:6px 0 8px}
 .toc summary{cursor:pointer;font-weight:500;font-size:14px}
 .toc ol{margin:12px 0 4px 20px;columns:2;column-gap:28px;font-size:14px}
 .toc li{break-inside:avoid}
-.key{background:var(--tint);border-left:3px solid var(--pink);border-radius:0 14px 14px 0;padding:14px 18px;margin:0 0 16px;max-width:68ch}
+.key{background:var(--tint);border-radius:14px;padding:14px 18px;margin:0 0 16px;max-width:68ch}
 .key p:last-child,.key ul:last-child{margin-bottom:0}
 .tbl{overflow-x:auto;margin:0 0 16px;border:1px solid var(--rule);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
-.foot{max-width:760px;margin:22px auto 0;text-align:center;font-size:13px;color:var(--muted)}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;margin-bottom:10px}
-.foot a{color:var(--ink);text-decoration:none}
+.foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:12px}
+.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
+.foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
-.foot a[aria-current]{font-weight:500}
-@media (max-width:600px){.doc{padding:28px 20px;border-radius:20px}h1{font-size:30px}.toc ol{columns:1}.wordmark{font-size:28px}}
+.foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.foot p{color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-size:12px;margin:0;max-width:none}
+@media (max-width:600px){.doc{padding:28px 20px;border-radius:20px}h1{font-size:28px}.toc ol{columns:1}.logo{font-size:30px}.logo .w{font-size:32px}}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sphere{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,1),rgba(214,209,200,.6));box-shadow:15px 25px 35px rgba(0,0,0,.06),inset -8px -8px 20px rgba(255,255,255,.8)}
+.s1{width:80px;height:80px;top:10%;left:70%}.s2{width:250px;height:250px;top:15%;right:-80px}.s3{width:120px;height:120px;top:35%;left:-20px}.s4{width:60px;height:60px;top:50%;right:15%}.s5{width:40px;height:40px;top:40%;left:40%}.s6{width:150px;height:150px;bottom:10%;left:-40px}.s7{width:90px;height:90px;bottom:25%;right:5%}.s8{width:35px;height:35px;top:65%;left:15%}.s9{width:45px;height:45px;bottom:40%;right:40%}.s10{width:180px;height:180px;top:5%;left:10%}.s11{width:70px;height:70px;bottom:5%;right:25%}
+.bar,.doc,.foot{position:relative;z-index:2}
+.logo-link{text-decoration:none;display:inline-block;line-height:1}
+.logo-link:hover{opacity:1}
+.logo{font-family:var(--serif);font-size:34px;font-style:italic;font-weight:400;color:var(--ink);display:flex;align-items:baseline;line-height:1.1}
+.logo .w{font-family:var(--serif);font-size:36px;margin:0 -1px}
+.logo .lt{position:relative;display:inline-block}
+.logo .i-container{position:relative;display:inline-block;margin-left:1px}
+.logo .i-container::before{content:'';position:absolute;top:0;left:0;width:100%;height:35%;background-color:var(--bg);z-index:1}
+.pink-droplet{position:absolute;top:-2px;left:50%;transform:translateX(-50%) rotate(45deg);width:9px;height:9px;background-color:var(--pink);border-radius:0 50% 50% 50%;z-index:2;display:block;box-shadow:0 2px 4px rgba(255,179,193,.4)}
+.logo .santa-hat{position:absolute;width:27px;height:23px;left:-3px;top:-9px;transform:rotate(-12deg);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
 </style>
 </head>
 <body>
+<div class="bubbles" aria-hidden="true"><div class="sphere s1"></div><div class="sphere s2"></div><div class="sphere s3"></div><div class="sphere s4"></div><div class="sphere s5"></div><div class="sphere s6"></div><div class="sphere s7"></div><div class="sphere s8"></div><div class="sphere s9"></div><div class="sphere s10"></div><div class="sphere s11"></div></div>
 <header class="bar">
-<a class="wordmark" href="index.html" aria-label="Newria home">Newria</a>
+<a class="logo-link" href="index.html" aria-label="Newria home"><span class="logo"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C6 12 16 3 30 5 C28 9 29 13 33 17 C35 21 35 24 35 27 Z" fill="#d6403a"/><path d="M5 27 C6 12 16 3 30 5 C24 9 20 16 20 27 Z" fill="#b9302c" opacity=".35"/><rect x="2" y="24" width="35" height="8" rx="4" fill="#fff" stroke="#c9d4de" stroke-width=".8"/><circle cx="32" cy="5" r="4.2" fill="#fff" stroke="#c9d4de" stroke-width=".8"/></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">i<span class="pink-droplet"></span></span><span class="lt a">a</span></span></a>
 <a class="back" href="index.html">&larr; Back to shop</a>
 </header>
 <main class="doc">
 <h1>Return &amp; Exchange Policy</h1>
 <p class="updated">Last updated 11 December 2026</p>
 <div class="divider"></div>
-<p class="lede">Skincare and makeup are personal-care products, so our rules are a little different from other shops. This page explains what we can return, exchange and refund, and how.</p>
+<p class="lede">Skincare and makeup are personal-care products, so our rules are a little different from other shops. This page explains what we can return, exchange and refund and how.</p>
 
 <details class="toc"><summary>In this policy</summary><ol><li><a href="#summary">The short version</a></li><li><a href="#approach">Why our rules look like this</a></li><li><a href="#fault">If something is wrong with your order</a></li><li><a href="#exchange">Exchanges for unopened items</a></li><li><a href="#excluded">What we cannot take back</a></li><li><a href="#reactions">Skin reactions</a></li><li><a href="#how">How to request a return or exchange</a></li><li><a href="#refunds">Refunds</a></li><li><a href="#cancel">Cancelling an order</a></li><li><a href="#rights">Your legal rights</a></li><li><a href="#contact">Contact us</a></li></ol></details>
 <section><h2 id="summary">1. The short version</h2>
@@ -69,13 +85,13 @@ tr:last-child td{border-bottom:none}
 <li>Unopened, sealed items can be <b>exchanged within 7 days</b> of delivery.</li>
 </ul>
 </div></section><section><h2 id="approach">2. Why our rules look like this</h2>
-<p>Skincare and makeup touch your skin, and once a product is opened or used it cannot be safely resold or passed on. That is why we only accept returns of opened products when something is wrong with them. Your rights as a consumer under Sri Lankan law, including the Consumer Affairs Authority Act, No. 9 of 2003, are not affected by this policy.</p></section><section><h2 id="fault">3. If something is wrong with your order</h2>
+<p>Skincare and makeup touch your skin and once a product is opened or used it cannot be safely resold or passed on. That is why we only accept returns of opened products when something is wrong with them. Your rights as a consumer under Sri Lankan law, including the Consumer Affairs Authority Act, No. 9 of 2003, are not affected by this policy.</p></section><section><h2 id="fault">3. If something is wrong with your order</h2>
 <p>We will put it right if your order arrives:</p>
 <ul>
 <li>damaged, leaking or with a broken seal;</li>
 <li>defective or not as described;</li>
 <li>past its expiry date;</li>
-<li>different from what you ordered, or with an item missing.</li>
+<li>different from what you ordered or with an item missing.</li>
 </ul>
 <p>Contact us within <b>48 hours</b> of delivery with your order number and clear photos or a short video of the item, its packaging and, if it was damaged in transit, the outer parcel. We will offer a replacement (if the item is in stock) or a full refund. In these cases we cover the return delivery and refund the delivery fee you paid for that item.</p></section><section><h2 id="exchange">4. Exchanges for unopened items</h2>
 <p>If you change your mind, you can ask to exchange an item within <b>7 days</b> of delivery. To be eligible, the item must be:</p>
@@ -88,14 +104,14 @@ tr:last-child td{border-bottom:none}
 <ul>
 <li>Products that have been opened, used, tested or have a broken seal, unless there is a fault as described above.</li>
 <li>Makeup and tools that touch the lips, eyes or skin directly, such as lip products, mascara, eyeliner and brushes, once opened.</li>
-<li>Items without their original packaging, or damaged by misuse or poor storage after delivery.</li>
+<li>Items without their original packaging or damaged by misuse or poor storage after delivery.</li>
 <li>Free gifts and samples included with an order.</li>
 <li>Items marked as final sale or clearance at the time of purchase, unless faulty.</li>
 <li>Requests made after the time limits in this policy.</li>
 </ul></section><section><h2 id="reactions">6. Skin reactions</h2>
-<p>Everyone&rsquo;s skin is different, and a product can irritate even if it suits most people. Patch test new products first. If you have a reaction, stop using the product and seek medical advice if it is serious. Then contact us with your order number and photos, and we will review your case individually. Reactions to a product that was correctly described and used as directed are not automatically eligible for a refund, but we will always look at each situation fairly.</p></section><section><h2 id="how">7. How to request a return or exchange</h2>
+<p>Everyone&rsquo;s skin is different and a product can irritate even if it suits most people. Patch test new products first. If you have a reaction, stop using the product and seek medical advice if it is serious. Then contact us with your order number and photos and we will review your case individually. Reactions to a product that was correctly described and used as directed are not automatically eligible for a refund, but we will always look at each situation fairly.</p></section><section><h2 id="how">7. How to request a return or exchange</h2>
 <ol>
-<li>Message us on Instagram within the time limits above. Include your order number, your name, what is wrong or which item you want to exchange, and photos where relevant.</li>
+<li>Message us on Instagram within the time limits above. Include your order number, your name, what is wrong or which item you want to exchange and photos where relevant.</li>
 <li>We review your request and reply within 2 working days to tell you whether it is approved.</li>
 <li>If approved, we will tell you where and how to send the item. Please do not send anything back before we approve it. Pack the item securely, as you are responsible for it until it reaches us.</li>
 <li>We check the item when it arrives. Once it is accepted, we send your replacement or process your refund.</li>
@@ -105,9 +121,9 @@ tr:last-child td{border-bottom:none}
 <li><b>Bank transfer and cash on delivery orders:</b> we refund by bank transfer to the account you give us. Please send the account holder&rsquo;s name, bank, branch and account number in your message.</li>
 <li><b>Card payments:</b> we refund to the same card through our payment provider.</li>
 </ul>
-<p>We process approved refunds within 5&ndash;7 working days. Your bank may take additional time to show a card refund, and card refunds can take up to 14 working days to appear.</p></section><section><h2 id="cancel">9. Cancelling an order</h2>
+<p>We process approved refunds within 5 to 7 working days. Your bank may take additional time to show a card refund and card refunds can take up to 14 working days to appear.</p></section><section><h2 id="cancel">9. Cancelling an order</h2>
 <p>You can cancel an order free of charge before we dispatch it. Contact us as soon as possible with your order number. If you have already paid, we refund the full amount. Once an order has been handed to the courier, it can no longer be cancelled, but you may still refuse delivery. Please see the <a href="shipping.html">Shipping Policy</a> for what happens next.</p></section><section><h2 id="rights">10. Your legal rights</h2>
-<p>This policy does not affect your statutory rights as a consumer in Sri Lanka. If you are not happy with how we have handled your request, you have the right to raise a complaint with the Consumer Affairs Authority.</p></section><section><h2 id="contact">11. Contact us</h2><p>Message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1&ndash;2 working days.</p><!-- Add your email address and phone / WhatsApp number here when ready --></section>
+<p>This policy does not affect your statutory rights as a consumer in Sri Lanka. If you are not happy with how we have handled your request, you have the right to raise a complaint with the Consumer Affairs Authority.</p></section><section><h2 id="contact">11. Contact us</h2><p>Message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your email address and phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
 <nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html">Shipping Policy</a><a href="returns.html" aria-current="page">Return &amp; Exchange Policy</a></nav>

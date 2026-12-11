@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>Terms &amp; Conditions | Newria</title>
+<title>Terms and Conditions | Newria</title>
 <meta name="description" content="The terms that apply when you use the Newria website and place an order, including payment, delivery, returns and Sri Lankan consumer rights.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
 <style>
@@ -16,19 +16,20 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-
 padding:env(safe-area-inset-top,0px) 16px calc(40px + env(safe-area-inset-bottom,0px))}
 .bar{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px}
 .wordmark{font-family:var(--serif);font-style:italic;font-size:32px;color:var(--ink);text-decoration:none;line-height:1}
-.back{font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--pink);padding-bottom:2px}
+.back{font-size:13px;color:var(--ink);text-decoration:none}
+.back:hover{opacity:.6}
 .doc{max-width:760px;margin:0 auto;background:var(--card);border-radius:24px;padding:40px 36px;box-shadow:0 10px 40px rgba(0,0,0,.04)}
-h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:38px;line-height:1.15;letter-spacing:-.5px}
+h1{font-family:var(--serif);font-style:normal;font-weight:600;font-size:34px;line-height:1.2;letter-spacing:-.3px}
 .updated{color:var(--muted);font-size:13px;margin-top:10px}
-.divider{width:40px;height:2px;background:var(--pink);border-radius:2px;margin:22px 0}
+.divider{width:100%;height:1px;background:var(--rule);margin:22px 0}
 .lede{font-size:16px;margin-bottom:18px;max-width:62ch}
-h2{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
+h2{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
 h3{font-size:15px;font-weight:600;margin:18px 0 6px}
 p{margin:0 0 14px;max-width:68ch}
 ul,ol{margin:0 0 14px 22px;max-width:68ch}
 li{margin-bottom:6px;padding-left:2px}
-a{color:var(--ink);text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
-a:hover{text-decoration-color:var(--ink)}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:currentColor;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{opacity:.6}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .toc{background:var(--tint);border-radius:16px;padding:14px 18px;margin:6px 0 8px}
 .toc summary{cursor:pointer;font-weight:500;font-size:14px}
@@ -41,68 +42,83 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
-.foot{max-width:760px;margin:22px auto 0;text-align:center;font-size:13px;color:var(--muted)}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;margin-bottom:10px}
-.foot a{color:var(--ink);text-decoration:none}
+.foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:12px}
+.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
+.foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
-.foot a[aria-current]{font-weight:500}
-@media (max-width:600px){.doc{padding:28px 20px;border-radius:20px}h1{font-size:30px}.toc ol{columns:1}.wordmark{font-size:28px}}
+.foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.foot p{color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-size:12px;margin:0;max-width:none}
+@media (max-width:600px){.doc{padding:28px 20px;border-radius:20px}h1{font-size:28px}.toc ol{columns:1}.logo{font-size:30px}.logo .w{font-size:32px}}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sphere{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,1),rgba(214,209,200,.6));box-shadow:15px 25px 35px rgba(0,0,0,.06),inset -8px -8px 20px rgba(255,255,255,.8)}
+.s1{width:80px;height:80px;top:10%;left:70%}.s2{width:250px;height:250px;top:15%;right:-80px}.s3{width:120px;height:120px;top:35%;left:-20px}.s4{width:60px;height:60px;top:50%;right:15%}.s5{width:40px;height:40px;top:40%;left:40%}.s6{width:150px;height:150px;bottom:10%;left:-40px}.s7{width:90px;height:90px;bottom:25%;right:5%}.s8{width:35px;height:35px;top:65%;left:15%}.s9{width:45px;height:45px;bottom:40%;right:40%}.s10{width:180px;height:180px;top:5%;left:10%}.s11{width:70px;height:70px;bottom:5%;right:25%}
+.bar,.doc,.foot{position:relative;z-index:2}
+.logo-link{text-decoration:none;display:inline-block;line-height:1}
+.logo-link:hover{opacity:1}
+.logo{font-family:var(--serif);font-size:34px;font-style:italic;font-weight:400;color:var(--ink);display:flex;align-items:baseline;line-height:1.1}
+.logo .w{font-family:var(--serif);font-size:36px;margin:0 -1px}
+.logo .lt{position:relative;display:inline-block}
+.logo .i-container{position:relative;display:inline-block;margin-left:1px}
+.logo .i-container::before{content:'';position:absolute;top:0;left:0;width:100%;height:35%;background-color:var(--bg);z-index:1}
+.pink-droplet{position:absolute;top:-2px;left:50%;transform:translateX(-50%) rotate(45deg);width:9px;height:9px;background-color:var(--pink);border-radius:0 50% 50% 50%;z-index:2;display:block;box-shadow:0 2px 4px rgba(255,179,193,.4)}
+.logo .santa-hat{position:absolute;width:27px;height:23px;left:-3px;top:-9px;transform:rotate(-12deg);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
 </style>
 </head>
 <body>
+<div class="bubbles" aria-hidden="true"><div class="sphere s1"></div><div class="sphere s2"></div><div class="sphere s3"></div><div class="sphere s4"></div><div class="sphere s5"></div><div class="sphere s6"></div><div class="sphere s7"></div><div class="sphere s8"></div><div class="sphere s9"></div><div class="sphere s10"></div><div class="sphere s11"></div></div>
 <header class="bar">
-<a class="wordmark" href="index.html" aria-label="Newria home">Newria</a>
+<a class="logo-link" href="index.html" aria-label="Newria home"><span class="logo"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C6 12 16 3 30 5 C28 9 29 13 33 17 C35 21 35 24 35 27 Z" fill="#d6403a"/><path d="M5 27 C6 12 16 3 30 5 C24 9 20 16 20 27 Z" fill="#b9302c" opacity=".35"/><rect x="2" y="24" width="35" height="8" rx="4" fill="#fff" stroke="#c9d4de" stroke-width=".8"/><circle cx="32" cy="5" r="4.2" fill="#fff" stroke="#c9d4de" stroke-width=".8"/></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">i<span class="pink-droplet"></span></span><span class="lt a">a</span></span></a>
 <a class="back" href="index.html">&larr; Back to shop</a>
 </header>
 <main class="doc">
-<h1>Terms &amp; Conditions</h1>
+<h1>Terms and Conditions</h1>
 <p class="updated">Last updated 11 December 2026</p>
 <div class="divider"></div>
-<p class="lede">Please read these terms before you order. They explain how our store works, what we both agree to, and your rights as a customer in Sri Lanka.</p>
+<p class="lede">Please read these terms before you order. They explain how our store works, what we both agree to and your rights as a customer in Sri Lanka.</p>
 
 <details class="toc"><summary>In this policy</summary><ol><li><a href="#about">About these terms</a></li><li><a href="#eligibility">Who can order</a></li><li><a href="#products">Products and product information</a></li><li><a href="#prices">Prices and availability</a></li><li><a href="#orders">Placing an order and acceptance</a></li><li><a href="#payment">Payment</a></li><li><a href="#discounts">Discount codes and promotions</a></li><li><a href="#delivery">Delivery</a></li><li><a href="#returns">Returns, exchanges, cancellations and refunds</a></li><li><a href="#use">Using the Site</a></li><li><a href="#ip">Intellectual property</a></li><li><a href="#third-party">Third-party services and links</a></li><li><a href="#liability">Limits on our liability</a></li><li><a href="#privacy">Your personal information</a></li><li><a href="#changes">Changes to these terms</a></li><li><a href="#law">Governing law and complaints</a></li><li><a href="#contact">Contact us</a></li></ol></details>
 <section><h2 id="about">1. About these terms</h2>
-<p>These Terms &amp; Conditions apply to your use of the Newria website (the &ldquo;Site&rdquo;) and to every order you place through it. Newria (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) is an online store selling Korean skincare and makeup products to customers in Sri Lanka.</p>
+<p>These Terms and Conditions apply to your use of the Newria website (the &ldquo;Site&rdquo;) and to every order you place through it. Newria (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) is an online store selling Korean skincare and makeup products to customers in Sri Lanka.</p>
 <p>By browsing the Site or placing an order, you confirm that you have read and agree to these terms, together with our <a href="privacy.html">Privacy Policy</a>, <a href="shipping.html">Shipping Policy</a> and <a href="returns.html">Return &amp; Exchange Policy</a>. If you do not agree, please do not use the Site.</p></section><section><h2 id="eligibility">2. Who can order</h2>
-<p>You must be at least 18 years old to place an order. If you are under 18, please ask a parent or guardian to place the order for you. You agree to give us accurate and complete details, including your name, phone number, email and delivery address, and to keep them up to date while an order is open.</p></section><section><h2 id="products">3. Products and product information</h2>
-<p>We take care to describe our products accurately. Colours, shades and textures can look different on different screens, and packaging may change from the images shown, so small variations are normal.</p>
+<p>You must be at least 18 years old to place an order. If you are under 18, please ask a parent or guardian to place the order for you. You agree to give us accurate and complete details, including your name, phone number, email and delivery address and to keep them up to date while an order is open.</p></section><section><h2 id="products">3. Products and product information</h2>
+<p>We take care to describe our products accurately. Colours, shades and textures can look different on different screens and packaging may change from the images shown, so small variations are normal.</p>
 <p>Skincare and makeup affect people differently. Results depend on your skin, your routine and how consistently you use a product, so we cannot promise a particular outcome. The information on the Site, including the Learn &amp; Layer routine guides, is general guidance only. It is not medical or dermatological advice.</p>
 <ul>
 <li>Read the full ingredient list and usage directions on the packaging before you use a product.</li>
 <li>Patch test new products, especially active ingredients, before using them on your whole face.</li>
-<li>If you are pregnant or breastfeeding, have allergies, or have a skin condition, speak to a doctor or dermatologist before trying new products.</li>
+<li>If you are pregnant or breastfeeding, have allergies or have a skin condition, speak to a doctor or dermatologist before trying new products.</li>
 </ul></section><section><h2 id="prices">4. Prices and availability</h2>
 <p>All prices are shown in Sri Lankan Rupees (LKR). The delivery fee is calculated at checkout and shown before you place your order. We may change prices and stock at any time, but the price shown when you place your order is the price you pay for that order.</p>
-<p>Stock is limited and an item can sell out. If a product is out of stock, or a price was shown incorrectly, we will contact you before dispatch and offer you the choice of a suitable alternative, a corrected price, or cancelling that item with a full refund of anything you have paid for it.</p></section><section><h2 id="orders">5. Placing an order and acceptance</h2>
+<p>Stock is limited and an item can sell out. If a product is out of stock or a price was shown incorrectly, we will contact you before dispatch and offer you the choice of a suitable alternative, a corrected price or cancelling that item with a full refund of anything you have paid for it.</p></section><section><h2 id="orders">5. Placing an order and acceptance</h2>
 <p>Placing an order is an offer to buy. A contract between you and Newria is formed only when we confirm your order, which we do by sending you an order confirmation or by dispatching your goods. Contracts made online in this way are valid under the Electronic Transactions Act, No. 19 of 2006.</p>
-<p>We may decline or cancel an order, for example if an item is unavailable, details are incorrect or cannot be verified, we suspect fraud, or earlier orders from the same customer were refused at delivery without a valid reason. If we cancel an order after you have paid, we will refund you in full.</p>
+<p>We may decline or cancel an order, for example if an item is unavailable, details are incorrect or cannot be verified, we suspect fraud or earlier orders from the same customer were refused at delivery without a valid reason. If we cancel an order after you have paid, we will refund you in full.</p>
 <p>You will receive an order number at checkout. Please keep it, as we will ask for it if you contact us about your order.</p></section><section><h2 id="payment">6. Payment</h2>
 <p>You can pay using the methods shown at checkout, which may include bank transfer, cash on delivery and card payment.</p>
 <h3>Bank transfer</h3>
-<p>Transfer the exact order total to the bank account shown at checkout, or sent to you after you place your order, and send us the transfer slip together with your order number. Your order is confirmed once we receive your payment. Your items are reserved for a limited time, and if we have not received payment within 48 hours we may release them and cancel the order.</p>
+<p>Transfer the exact order total to the bank account shown at checkout or sent to you after you place your order and send us the transfer slip together with your order number. Your order is confirmed once we receive your payment. Your items are reserved for a limited time and if we have not received payment within 48 hours we may release them and cancel the order.</p>
 <h3>Cash on delivery</h3>
 <p>Pay the order total in cash, in Sri Lankan Rupees, to the courier when your parcel arrives. Please keep the exact amount ready, as couriers may not carry change. We may contact you to confirm a cash on delivery order before we dispatch it. If an order is refused without a valid reason, we may ask for advance payment on your future orders.</p>
 <h3>Card payment</h3>
 <p>Where card payment is offered, it is processed by a secure third-party payment provider. We do not store your full card details on the Site.</p></section><section><h2 id="discounts">7. Discount codes and promotions</h2>
-<p>Discount codes and promotions are valid only for the dates and conditions stated when they are announced. Unless we say otherwise, only one code can be used per order, codes cannot be combined, and they have no cash value. We may withdraw a code or cancel an order if a code is misused.</p></section><section><h2 id="delivery">8. Delivery</h2>
-<p>Delivery times, fees and the steps we follow when a parcel cannot be delivered are explained in our <a href="shipping.html">Shipping Policy</a>. Delivery times are estimates, not guarantees. Risk in the goods passes to you when they are delivered to the address you gave us, and ownership passes to you once we have received full payment.</p></section><section><h2 id="returns">9. Returns, exchanges, cancellations and refunds</h2>
-<p>Because skincare and makeup are personal-care products, our rules on returns and exchanges are set out in the <a href="returns.html">Return &amp; Exchange Policy</a>. Nothing in these terms or in that policy limits your rights under the Consumer Affairs Authority Act, No. 9 of 2003, or any other law that applies to you.</p></section><section><h2 id="use">10. Using the Site</h2>
+<p>Discount codes and promotions are valid only for the dates and conditions stated when they are announced. Unless we say otherwise, only one code can be used per order, codes cannot be combined and they have no cash value. We may withdraw a code or cancel an order if a code is misused.</p></section><section><h2 id="delivery">8. Delivery</h2>
+<p>Delivery times, fees and the steps we follow when a parcel cannot be delivered are explained in our <a href="shipping.html">Shipping Policy</a>. Delivery times are estimates, not guarantees. Risk in the goods passes to you when they are delivered to the address you gave us and ownership passes to you once we have received full payment.</p></section><section><h2 id="returns">9. Returns, exchanges, cancellations and refunds</h2>
+<p>Because skincare and makeup are personal-care products, our rules on returns and exchanges are set out in the <a href="returns.html">Return &amp; Exchange Policy</a>. Nothing in these terms or in that policy limits your rights under the Consumer Affairs Authority Act, No. 9 of 2003 or any other law that applies to you.</p></section><section><h2 id="use">10. Using the Site</h2>
 <p>You agree to use the Site lawfully and fairly. You must not:</p>
 <ul>
-<li>place false or fraudulent orders, or use another person&rsquo;s payment details without permission;</li>
+<li>place false or fraudulent orders or use another person&rsquo;s payment details without permission;</li>
 <li>copy, scrape or collect content from the Site using automated tools;</li>
-<li>try to interfere with the Site&rsquo;s security or operation, or attempt to gain access you are not authorised to have.</li>
+<li>try to interfere with the Site&rsquo;s security or operation or attempt to gain access you are not authorised to have.</li>
 </ul></section><section><h2 id="ip">11. Intellectual property</h2>
 <p>The Newria name, logo, design, text and original content on the Site belong to us. Product names, brand names and product images belong to their respective owners. You may view the Site and print order details for your own use, but you may not copy, reproduce or use our content for any commercial purpose without our written permission.</p></section><section><h2 id="third-party">12. Third-party services and links</h2>
-<p>We use third parties to run our store, including couriers, payment and banking providers, and services such as Instagram for customer support. The Site may link to websites we do not control. We are not responsible for the content or practices of third-party sites, and your use of them is subject to their own terms.</p></section><section><h2 id="liability">13. Limits on our liability</h2>
-<p>To the fullest extent permitted by law, we are not liable for indirect or consequential loss arising from your use of the Site or our products, and our total liability for any order is limited to the price you paid for the product concerned. We are also not responsible for delay or failure caused by events outside our reasonable control, such as natural disasters, strikes, fuel shortages, public emergencies or disruption to courier or banking services.</p>
-<p>Nothing in these terms excludes or limits any liability, or any right you have as a consumer, that cannot be excluded or limited under Sri Lankan law.</p></section><section><h2 id="privacy">14. Your personal information</h2>
+<p>We use third parties to run our store, including couriers, payment and banking providers and services such as Instagram for customer support. The Site may link to websites we do not control. We are not responsible for the content or practices of third-party sites and your use of them is subject to their own terms.</p></section><section><h2 id="liability">13. Limits on our liability</h2>
+<p>To the fullest extent permitted by law, we are not liable for indirect or consequential loss arising from your use of the Site or our products and our total liability for any order is limited to the price you paid for the product concerned. We are also not responsible for delay or failure caused by events outside our reasonable control, such as natural disasters, strikes, fuel shortages, public emergencies or disruption to courier or banking services.</p>
+<p>Nothing in these terms excludes or limits any liability or any right you have as a consumer that cannot be excluded or limited under Sri Lankan law.</p></section><section><h2 id="privacy">14. Your personal information</h2>
 <p>We handle your personal information as described in our <a href="privacy.html">Privacy Policy</a>.</p></section><section><h2 id="changes">15. Changes to these terms</h2>
 <p>We may update these terms from time to time. The updated version will be posted on this page with a new &ldquo;Last updated&rdquo; date. The terms in force when you place an order apply to that order.</p></section><section><h2 id="law">16. Governing law and complaints</h2>
-<p>These terms are governed by the laws of Sri Lanka, and the courts of Sri Lanka have jurisdiction over any dispute. If you have a concern about an order or about us, please contact us first so we can try to resolve it directly. You also have the right to raise a complaint with the Consumer Affairs Authority of Sri Lanka.</p></section><section><h2 id="contact">17. Contact us</h2><p>Message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1&ndash;2 working days.</p><!-- Add your email address and phone / WhatsApp number here when ready --></section>
+<p>These terms are governed by the laws of Sri Lanka and the courts of Sri Lanka have jurisdiction over any dispute. If you have a concern about an order or about us, please contact us first so we can try to resolve it directly. You also have the right to raise a complaint with the Consumer Affairs Authority of Sri Lanka.</p></section><section><h2 id="contact">17. Contact us</h2><p>Message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your email address and phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
-<nav aria-label="Store policies"><a href="terms.html" aria-current="page">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html">Shipping Policy</a><a href="returns.html">Return &amp; Exchange Policy</a></nav>
+<nav aria-label="Store policies"><a href="terms.html" aria-current="page">Terms and Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html">Shipping Policy</a><a href="returns.html">Return &amp; Exchange Policy</a></nav>
 <p>&copy; Newria. All rights reserved.</p>
 </footer>
 </body>
