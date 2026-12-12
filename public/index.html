@@ -109,13 +109,34 @@
         .acct-page .co-btn { margin-top: 6px; padding: 17px; border-radius: 50px; font-size: 15px; }
         .acct-page .acct-btn-secondary { background: rgba(255,255,255,0.7) !important; border: 1px solid rgba(255,255,255,0.9) !important; box-shadow: var(--shadow-card); }
         .acct-page .acct-check { padding-left: 6px; font-size: 14px; }
-        .acct-page .acct-check input { accent-color: var(--accent-pink); }
         .acct-page .acct-link { color: var(--text-dark); }
         .acct-page .acct-switch { margin-top: 4px; }
         .acct-page .pw-hint { padding-left: 6px; }
         .acct-page .acct-msg { border-radius: 18px; }
         .acct-page .acct-card { background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 22px; padding: 18px 20px; box-shadow: var(--shadow-card); }
         .acct-page .acct-card dd { font-family: var(--font-serif); font-style: italic; font-size: 19px; }
+
+        /* ===== Profile screen: matches the other account pages (glass card, pill fields, big heading) ===== */
+        #account-profile .acct-page-sub, #account-profile .page-title { font-family: var(--font-sans); }
+        .prof-avatar { width: 88px; height: 88px; border-radius: 50%; background: var(--text-dark); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-sans); font-size: 28px; font-weight: 500; letter-spacing: 1px; margin: 2px auto 8px; text-transform: uppercase; box-shadow: var(--shadow-card); }
+        #account-profile .prof-fields { display: flex; flex-direction: column; gap: 14px; }
+        #account-profile .prof-field > span { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-gray); padding-left: 6px; margin-bottom: 6px; }
+        #account-profile .prof-field > div { font-family: var(--font-sans); font-size: 15px; color: var(--text-dark); background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 16px 22px; box-shadow: var(--shadow-card); word-break: break-word; min-height: 52px; }
+
+        /* Black tick boxes */
+        .acct-check input, .acct-page .acct-check input, .co-save input { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; flex: none; margin: 0; border: 1.5px solid #1d1d1f; border-radius: 5px; background: #fff; cursor: pointer; position: relative; accent-color: #000; }
+        .acct-check input:checked, .co-save input:checked { background: #000; border-color: #000; }
+        .acct-check input:checked::after, .co-save input:checked::after { content: ''; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+        /* Contact us sheet */
+        .contact-sheet { position: fixed; inset: 0; background: rgba(29,29,31,0.35); display: flex; align-items: center; justify-content: center; z-index: 3500; padding: 20px; }
+        .contact-sheet[hidden] { display: none; }
+        .contact-box { width: 100%; max-width: 340px; background: rgba(255,255,255,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.9); border-radius: 28px; padding: 26px 22px 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); font-family: var(--font-sans); color: #1d1d1f; text-align: center; }
+        .contact-box h3 { font-family: var(--font-serif); font-size: 24px; font-weight: 400; margin-bottom: 16px; }
+        .contact-item { display: block; text-align: left; text-decoration: none; color: #1d1d1f; background: #fff; border: 1px solid rgba(0,0,0,0.06); border-radius: 50px; padding: 13px 22px; margin-bottom: 10px; box-shadow: var(--shadow-card); }
+        .contact-item small { display: block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #86868b; margin-bottom: 2px; }
+        .contact-item b { font-size: 15px; font-weight: 500; }
+        .contact-close { margin-top: 6px; background: #1d1d1f; color: #fff; border: none; border-radius: 30px; padding: 12px 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
 
         .page { display: none; padding: 10px 20px 40px 20px; animation: fadeIn 0.4s ease; position: relative; z-index: 2; }
         .page.active { display: block; }
@@ -752,7 +773,7 @@
                 </svg>
                 <span class="cart-badge hidden" id="cartBadge">0</span>
             </button>
-            <a class="contact-btn" href="https://www.instagram.com/newria.lk?bqrl=c3Z1bW5rb3Izc2ow&amp;utm_source=qr" target="_blank" rel="noopener noreferrer" aria-label="Contact us on Instagram (@newria.lk)">Contact us</a>
+            <button type="button" class="contact-btn" onclick="openContact()" aria-haspopup="dialog">Contact us</button>
         </div>
     </header>
 
@@ -1257,6 +1278,15 @@
 
     <!-- CART PAGE -->
 
+    <div class="contact-sheet" id="contactSheet" hidden onclick="if(event.target===this)closeContact()">
+        <div class="contact-box" role="dialog" aria-label="Contact us">
+            <h3>Contact us</h3>
+            <a class="contact-item" href="mailto:newria.lk@gmail.com"><small>Email</small><b>newria.lk@gmail.com</b></a>
+            <a class="contact-item" href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer"><small>Instagram</small><b>@newria.lk</b></a>
+            <button type="button" class="contact-close" onclick="closeContact()">Close</button>
+        </div>
+    </div>
+
     <main id="account-login" class="page acct-page">
         <h2 class="page-title">Login account</h2>
         <p class="acct-sub">Welcome back. Sign in to your account.</p>
@@ -1312,14 +1342,18 @@
     </main>
 
     <main id="account-profile" class="page acct-page">
-        <h2 class="page-title">My account</h2>
+        <h2 class="page-title" id="profWelcome">Welcome back</h2>
         <div class="acct-wrap">
             <div class="acct-msg" id="profileMsg" role="alert"></div>
-            <dl class="acct-card">
-                <dt>Name</dt><dd id="profName"></dd>
-                <dt>Email</dt><dd id="profEmail"></dd>
-                <dt>Phone</dt><dd id="profPhone"></dd>
-            </dl>
+            <div class="prof-avatar" id="profAvatar"></div>
+            <div class="prof-fields">
+                <div class="prof-field"><span>First name</span><div id="profFirst"></div></div>
+                <div class="prof-field"><span>Last name</span><div id="profLast"></div></div>
+                <div class="prof-field"><span>Email</span><div id="profEmail"></div></div>
+                <div class="prof-field"><span>Contact number</span><div id="profPhone"></div></div>
+                <div class="prof-field"><span>Birthdate</span><div id="profBirth"></div></div>
+                <div class="prof-field"><span>Gender</span><div id="profGender"></div></div>
+            </div>
             <button type="button" class="co-btn acct-btn-secondary" onclick="showPage('home')">Continue shopping</button>
             <button type="button" class="co-btn" onclick="acctLogout()">Log out</button>
         </div>
@@ -1387,9 +1421,9 @@
             <div class="co-fee" id="payFee"></div>
             <details class="co-summary" id="coSummaryPay"><summary><span>Order summary</span><b id="coSummaryPayItems"></b></summary><div class="co-summary-body" id="coSummaryPayBody"></div></details>
             <div class="co-methods" role="radiogroup" aria-label="Payment method">
-                <label class="co-method active" data-method="bank"><input type="radio" name="paymethod" value="bank" checked onchange="setPayMethod('bank')"><span class="co-radio"></span><div><b>Bank transfer</b><small>Confirmed once your transfer is received</small></div></label>
-                <label class="co-method" data-method="cod"><input type="radio" name="paymethod" value="cod" onchange="setPayMethod('cod')"><span class="co-radio"></span><div><b>Cash on delivery</b><small>Pay in cash when your order arrives</small></div></label>
-                <label class="co-method disabled" data-method="card" aria-disabled="true"><input type="radio" name="paymethod" value="card" disabled tabindex="-1"><span class="co-radio"></span><div><b>Card payment</b><small>Currently unavailable</small></div></label>
+                <label class="co-method active" data-method="bank"><input type="radio" name="paymethod" value="bank" checked onchange="setPayMethod('bank')"><span class="co-radio"></span><div><b>Bank Transfer</b><small>Confirmed once your transfer is received</small></div></label>
+                <label class="co-method" data-method="cod"><input type="radio" name="paymethod" value="cod" onchange="setPayMethod('cod')"><span class="co-radio"></span><div><b>Cash On Delivery</b><small>Pay in cash when your order arrives</small></div></label>
+                <label class="co-method disabled" data-method="card" aria-disabled="true"><input type="radio" name="paymethod" value="card" disabled tabindex="-1"><span class="co-radio"></span><div><b>Card Payment</b><small>Currently unavailable</small></div></label>
             </div>
             <div class="co-panel active" data-panel="bank">
                 <div class="co-info" id="bankInfo"></div>
@@ -1561,7 +1595,7 @@
                     <span>LKR ${total.toLocaleString()}</span>
                 </div>
                 <button class="checkout-btn" onclick="checkout()">Proceed to Checkout</button>
-                <p class="billing-note">A Delivery Fee is added at checkout.<br>Payment methods: Cash on Delivery, Bank Transfer.</p>
+                <p class="billing-note">A Delivery Fee is added at checkout.<br>Payment methods: Cash On Delivery, Bank Transfer.</p>
             `;
         }
 
@@ -1924,7 +1958,7 @@
             if (!url) return;
             try {
                 const s = o.shipping || {};
-                const methodLabel = { card: 'Card', bank: 'Bank transfer', cod: 'Cash on delivery' }[o.method] || o.method;
+                const methodLabel = { card: 'Card Payment', bank: 'Bank Transfer', cod: 'Cash On Delivery' }[o.method] || o.method;
                 const lines = o.items.map(i => '- ' + i.name + (i.brand ? ' (' + i.brand + ')' : '') + ' x ' + i.qty + ' @ ' + coMoney(i.price)).join('\n');
                 const body = {
                     _subject: 'New order ' + o.no + ' - ' + coMoney(o.total),
@@ -1966,7 +2000,7 @@
             const msg = o.method === 'card' ? 'Your payment was received. We are preparing your order and will message you once it ships.'
                 : o.method === 'cod' ? 'Your order is placed. Please keep ' + coMoney(o.total) + ' ready to pay in cash on delivery.'
                 : 'Your order is reserved. Please transfer ' + coMoney(o.total) + ' and send us the slip on Instagram (@newria.lk). We confirm your order once it is received.';
-            const methodLabel = { card: 'Card', bank: 'Bank transfer', cod: 'Cash on delivery' }[o.method];
+            const methodLabel = { card: 'Card Payment', bank: 'Bank Transfer', cod: 'Cash On Delivery' }[o.method];
             const status = o.method === 'card' ? '<span class="co-status">Paid</span>' : o.method === 'cod' ? '<span class="co-status pending">Pay on delivery</span>' : '<span class="co-status pending">Awaiting transfer</span>';
             const when = o.date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const addrLines = [s.address1, s.address2, s.city + ', ' + s.district + ' ' + s.postal].filter(Boolean).map(coEsc).join('<br>');
@@ -2186,13 +2220,24 @@
         }
         const ACCT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+        function openContact() { document.getElementById('contactSheet').hidden = false; }
+        function closeContact() { document.getElementById('contactSheet').hidden = true; }
         function renderAccountState() {
             const dot = document.getElementById('acctDot');
             if (dot) dot.classList.toggle('hidden', !currentUser);
             if (currentUser) {
-                document.getElementById('profName').textContent = currentUser.name || '-';
+                const parts = (currentUser.name || '').trim().split(/\s+/).filter(Boolean);
+                const first = currentUser.firstName || parts[0] || '';
+                const last = currentUser.lastName || parts.slice(1).join(' ');
+                const initials = (last ? first.charAt(0) + last.charAt(0) : first.slice(0, 2)).toUpperCase();
+                document.getElementById('profWelcome').textContent = 'Welcome back' + (first ? ', ' + first : '');
+                document.getElementById('profAvatar').textContent = initials;
+                document.getElementById('profFirst').textContent = first || '-';
+                document.getElementById('profLast').textContent = last || '-';
                 document.getElementById('profEmail').textContent = currentUser.email || '-';
                 document.getElementById('profPhone').textContent = currentUser.phone || '-';
+                document.getElementById('profBirth').textContent = currentUser.birthdate || currentUser.birthDate || currentUser.dob || '-';
+                document.getElementById('profGender').textContent = currentUser.gender || '-';
             }
         }
         function openAccount() {
