@@ -789,6 +789,43 @@
         .acct-check input, .acct-page .acct-check input, .co-save input { width: 20px; height: 20px; display: inline-block; }
         .acct-check input:checked::after, .co-save input:checked::after { left: 50%; top: 50%; width: 5px; height: 10px; transform: translate(-50%, -60%) rotate(45deg); }
 
+        /* ===== Black circle line for the initials profile image / front-screen icon (no gender chosen) ===== */
+        .pf-avatar { border-color: #000; }
+        .pf-avatar[data-g="female"] { border-color: #ff7fa6; }
+        .pf-avatar[data-g="male"] { border-color: #5b9bd5; }
+        .profile-icon-btn .hdr-icon { color: #000; }
+
+        /* ===== Show / hide password ===== */
+        .pw-wrap { position: relative; display: block; width: 100%; }
+        .acct-page .co-field > span.pw-wrap, .pf-pw .pf-pw-field > span.pw-wrap { font-size: inherit; letter-spacing: normal; text-transform: none; padding: 0; color: inherit; }
+        .pw-wrap > input { padding-right: 56px !important; }
+        .pw-eye { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); width: 34px; height: 34px; padding: 7px; border: 0; border-radius: 50%; background: transparent; color: var(--text-gray); cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+        .pw-eye:hover, .pw-eye[aria-pressed="true"] { color: #000; }
+        .pw-eye svg { width: 100%; height: 100%; }
+        .pw-eye .eye-off { display: none; }
+        .pw-eye[aria-pressed="true"] .eye-on { display: none; }
+        .pw-eye[aria-pressed="true"] .eye-off { display: block; }
+
+        /* ===== Change password (customer profile) ===== */
+        .pf-pw { border-top: 1px dashed rgba(0,0,0,0.11); padding: 0 18px; }
+        .pf-pw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; }
+        .pf-pw-head > span { font-size: 11px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-gray); }
+        .pf-pw-toggle { border: 1px solid rgba(0,0,0,0.14); background: #fff; color: var(--text-dark); border-radius: 30px; padding: 8px 18px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer; }
+        .pf-pw-body { display: none; flex-direction: column; gap: 12px; padding: 2px 0 18px; }
+        .pf-pw.open .pf-pw-body { display: flex; }
+        .pf-pw .pf-pw-field { display: flex; flex-direction: column; gap: 5px; }
+        .pf-pw .pf-pw-field > span { font-size: 11px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-gray); padding-left: 4px; }
+        .pf-pw .pf-pw-field input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid rgba(0,0,0,0.14); border-radius: 14px; background: #fff; color: var(--text-dark); font-family: var(--font-sans); font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+        .pf-pw .pf-pw-field input:focus { border-color: #000; }
+        .pf-pw .pw-wrap > input { padding-right: 52px; }
+        .pf-pw-msg { font-size: 13px; line-height: 1.45; padding: 10px 14px; border-radius: 16px; display: none; }
+        .pf-pw-msg.show { display: block; }
+        .pf-pw-msg.err { background: #fdecea; color: #a1241b; }
+        .pf-pw-msg.ok { background: #e6f5ec; color: #1f6b3b; }
+        .pf-pw-forgot { align-self: flex-start; background: none; border: 0; padding: 0 4px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; color: var(--text-dark); text-decoration: underline; cursor: pointer; }
+        .pf-pw-forgot:disabled { opacity: .55; cursor: default; }
+        .pf-pw-actions { display: flex; gap: 10px; }
+
         /* ===== Login screen: tighter gaps under the Login button ===== */
         #account-login .acct-switch { margin-top: 2px; }
         #account-login .acct-switch.acct-forgot { margin-top: -8px; }
@@ -1380,7 +1417,7 @@
         <form class="acct-wrap" id="loginForm" onsubmit="return acctLogin(event)" novalidate>
             <div class="acct-msg" id="loginMsg" role="alert"></div>
             <label class="co-field"><span>Email</span><input id="loginEmail" type="email" autocomplete="username" inputmode="email" required></label>
-            <label class="co-field"><span>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required></label>
+            <label class="co-field"><span>Password</span><span class="pw-wrap"><input id="loginPassword" type="password" autocomplete="current-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
             <label class="acct-check"><input type="checkbox" id="loginRemember"> Save this login information</label>
             <button type="submit" class="co-btn" id="loginBtn">Login</button>
             <div class="acct-switch">New here? <button type="button" class="acct-link no-ul" onclick="showPage('account-register')">Create an account</button></div>
@@ -1406,9 +1443,9 @@
             <div class="co-field" role="group" aria-labelledby="regGenderLabel"><span id="regGenderLabel">Gender <em>(optional)</em></span>
                 <select id="regGender" aria-label="Gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select>
             </div>
-            <label class="co-field"><span>Password</span><input id="regPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+            <label class="co-field"><span>Password</span><span class="pw-wrap"><input id="regPassword" type="password" autocomplete="new-password" required minlength="8"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
             <div class="pw-hint">At least 8 characters.</div>
-            <label class="co-field"><span>Confirm password</span><input id="regPassword2" type="password" autocomplete="new-password" required></label>
+            <label class="co-field"><span>Confirm password</span><span class="pw-wrap"><input id="regPassword2" type="password" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
             <label class="acct-check"><input type="checkbox" id="regRemember"> Save this login information</label>
             <button type="submit" class="co-btn" id="registerBtn">Create account</button>
             <div class="acct-switch">Already have an account? <button type="button" class="acct-link" onclick="showPage('account-login')">Login</button></div>
@@ -1457,6 +1494,20 @@
             <div class="pf-actions" id="pfActions" hidden>
                 <button type="button" class="pf-btn pf-cancel" onclick="acctCancelEdit()">Cancel</button>
                 <button type="button" class="pf-btn pf-save" id="pfSaveBtn" onclick="acctSaveProfile()">Save</button>
+            </div>
+            <div class="pf-pw" id="pfPw">
+                <div class="pf-pw-head"><span>Password</span><button type="button" class="pf-pw-toggle" id="pfPwToggle" onclick="acctTogglePwForm()">Change</button></div>
+                <div class="pf-pw-body">
+                    <div class="pf-pw-msg" id="pwMsg" role="alert"></div>
+                    <label class="pf-pw-field"><span>Current password</span><span class="pw-wrap"><input id="pwCurrent" type="password" autocomplete="current-password"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
+                    <label class="pf-pw-field"><span>New password</span><span class="pw-wrap"><input id="pwNew" type="password" autocomplete="new-password"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
+                    <label class="pf-pw-field"><span>Confirm new password</span><span class="pw-wrap"><input id="pwNew2" type="password" autocomplete="new-password"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
+                    <button type="button" class="pf-pw-forgot" id="pwForgotBtn" onclick="acctProfileForgot()">Forgot password?</button>
+                    <div class="pf-pw-actions">
+                        <button type="button" class="pf-btn pf-cancel" onclick="acctTogglePwForm(false)">Cancel</button>
+                        <button type="button" class="pf-btn pf-save" id="pwSaveBtn" onclick="acctChangePassword()">Update password</button>
+                    </div>
+                </div>
             </div>
         </div>
     </main>
@@ -2371,10 +2422,11 @@
             }
             return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/><g class="av-float">` +
                 `<path d="M29.6 41C28.8 31 31.5 18 50 12.2C68.5 18 71.5 31 70.5 41C66 42 34 42 29.6 41z" fill="#2f2523"/>` +
-                `<path d="M14 100C15.5 86 26 75 36.5 70Q49.5 82.6 62.5 70C74 75 84.5 86 86 100z" fill="#4a86c8"/><rect x="14" y="98" width="72" height="16" fill="#4a86c8"/>` +
-                `<path d="M43 56H57V68C57 69.3 60 69.8 62.5 70Q49.5 82.6 36.5 70C40 69.8 43 69.3 43 68z" fill="#eec9a8"/>` +
-                `<path d="M36.2 70.6Q49.5 83.6 62.8 70.6" stroke="#305d8f" stroke-width="2.1" fill="none" stroke-linecap="round"/>` +
+                `<path d="M14 100C15.5 86 26 75 36.5 70L49.5 86L62.5 70C74 75 84.5 86 86 100z" fill="#4a86c8"/><rect x="14" y="98" width="72" height="16" fill="#4a86c8"/>` +
+                `<path d="M43 56H57V68C57 69.3 60 69.8 62.5 70L49.5 86L36.5 70C40 69.8 43 69.3 43 68z" fill="#eec9a8"/>` +
+                `<path d="M36.2 70.5L48.3 84.6Q49.5 86 50.7 84.6L62.8 70.5" stroke="#305d8f" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M46.6 74.6Q49.5 78.2 52.4 74.6" stroke="#d9ae8a" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".7"/>` +
                 ears + shadow + faceM +
+                `<path fill-rule="evenodd" fill="#2f2523" d="M31.2 39L32.6 49.6C33.8 53 35.4 56.2 38 59.3C40.5 62.4 43 65.8 46 67.8C47.4 68.7 48.7 69.2 50 69.2C51.3 69.2 52.6 68.7 54 67.8C57 65.8 59.5 62.4 62 59.3C64.6 56.2 66.2 53 67.4 49.6L68.8 39L67.2 41.2C66.6 46.4 65.6 50.6 63.4 53.8C62.1 55.6 60.4 56.5 58.6 56.7Q54.2 56 50 57.4Q45.8 56 41.4 56.7C39.6 56.5 37.9 55.6 36.6 53.8C34.4 50.6 33.4 46.4 32.8 41.2ZM41.8 60.1C43 58.8 46.4 59.1 50 59.9C53.6 59.1 57 58.8 58.2 60.1C57.7 63.6 54.4 64.8 50 64.8C45.6 64.8 42.3 63.6 41.8 60.1Z"/>` +
                 `<path d="M30.2 42.5C28.4 39 27.6 36.3 28.2 33.5C28 25 32 15.5 38.8 13.7Q44 11.3 50 11.3Q56 11.3 61.2 13C66 15 69.8 19 70.2 22C71.8 26 72.3 30 72.1 33.5C72.2 36.5 72 39.5 71.5 42.5L69.2 35Q68.3 32.3 67.2 31.1Q64 31.2 61.2 30.9Q57 30.4 53.3 29.8Q49 29 45.4 27.6Q43 26.8 40.8 26.5Q36.5 30 33.1 34Q31.7 37 30.2 42.5z" fill="#2f2523"/>` +
                 `<path d="M38 16.4Q50 12 62 15M46.7 19.6Q55 21 62.5 25.3" stroke="#5a4640" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".8"/>` +
                 eyeM + mirror(eyeM) +
@@ -2555,6 +2607,7 @@
             if (!r.ok) return acctMsg('loginMsg', r.error), false;
             try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
             document.getElementById('loginPassword').value = '';
+            acctResetPwEyes(document.getElementById('loginForm'));
             currentUser = r.user; renderAccountState();
             showPage('account-profile');
             return false;
@@ -2598,7 +2651,6 @@
             if (!ACCT_EMAIL_RE.test(email)) return acctMsg('registerMsg', 'Please enter a valid email address.'), false;
             if (pw.length < 8) return acctMsg('registerMsg', 'Password must be at least 8 characters.'), false;
             if (pw !== pw2) return acctMsg('registerMsg', 'The two passwords do not match.'), false;
-            if (acctEmailKnown(email)) return acctMsg('registerMsg', 'Email address already exists'), false;
             acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Creating account...');
             const r = await acctApi('register', { name, email, phone, birthdate, gender, password: pw, remember });
             acctBusy('registerBtn', false);
@@ -2606,7 +2658,7 @@
             if (!r.ok) return acctMsg('registerMsg', r.error), false;
             acctRememberEmail(email);
             try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
-            document.getElementById('registerForm').reset();
+            document.getElementById('registerForm').reset(); acctResetPwEyes(document.getElementById('registerForm'));
             currentUser = r.user;
             // If the server did not store the optional details, keep them on this device (same fallback as the profile page)
             if ((birthdate && !currentUser.birthdate && !currentUser.birthDate && !currentUser.dob) || (gender && !currentUser.gender)) {
@@ -2618,6 +2670,67 @@
             showPage('account-profile');
             acctMsg('profileMsg', 'Your account has been created. Welcome, ' + (r.user.name || '').split(' ')[0] + '!', 'ok');
             return false;
+        }
+        // ---------- Show / hide password ----------
+        function acctTogglePw(btn) {
+            const inp = btn.parentElement.querySelector('input'); if (!inp) return;
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(show));
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        }
+        function acctResetPwEyes(root) {
+            root.querySelectorAll('.pw-wrap').forEach(w => {
+                const i = w.querySelector('input'), b = w.querySelector('.pw-eye');
+                if (i) i.type = 'password';
+                if (b) { b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Show password'); }
+            });
+        }
+        // ---------- Change password / forgot password (customer profile) ----------
+        function pwMsg(text, kind) {
+            const el = document.getElementById('pwMsg'); if (!el) return;
+            el.textContent = text || '';
+            el.className = 'pf-pw-msg' + (text ? ' show ' + (kind || 'err') : '');
+        }
+        function acctTogglePwForm(force) {
+            const box = document.getElementById('pfPw');
+            const open = typeof force === 'boolean' ? force : !box.classList.contains('open');
+            box.classList.toggle('open', open);
+            document.getElementById('pfPwToggle').textContent = open ? 'Close' : 'Change';
+            if (!open) {
+                ['pwCurrent', 'pwNew', 'pwNew2'].forEach(id => { document.getElementById(id).value = ''; });
+                acctResetPwEyes(box); pwMsg('');
+            }
+        }
+        async function acctChangePassword() {
+            if (!currentUser) return;
+            const cur = document.getElementById('pwCurrent').value;
+            const nw = document.getElementById('pwNew').value;
+            const nw2 = document.getElementById('pwNew2').value;
+            if (!cur) return pwMsg('Please enter your current password.');
+            if (nw.length < 8) return pwMsg('New password must be at least 8 characters.');
+            if (nw !== nw2) return pwMsg('The new passwords do not match.');
+            if (nw === cur) return pwMsg('Your new password must be different from your current password.');
+            pwMsg(''); acctBusy('pwSaveBtn', true, 'Updating...');
+            const r = await acctApi('change-password', { currentPassword: cur, newPassword: nw, current_password: cur, new_password: nw });
+            acctBusy('pwSaveBtn', false);
+            if (r.status === 404 || r.status === 405) return pwMsg('Changing the password is not available yet. Please use "Forgot password?" below to reset it by email.');
+            if (!r.ok) return pwMsg(r.error);
+            acctTogglePwForm(false);
+            acctMsg('profileMsg', 'Your password has been changed.', 'ok');
+            window.scrollTo(0, 0);
+            return true;
+        }
+        // Always sends the reset link to the email address this account was created with
+        async function acctProfileForgot() {
+            if (!currentUser) return;
+            const email = acctNormEmail(currentUser.email);
+            if (!ACCT_EMAIL_RE.test(email)) return pwMsg('We could not find the email address of this account.');
+            pwMsg(''); acctBusy('pwForgotBtn', true, 'Sending...');
+            const r = await acctApi('forgot-password', { email });
+            acctBusy('pwForgotBtn', false);
+            if (!r.ok) return pwMsg(r.error);
+            pwMsg('A password reset link has been sent to ' + email + '. Check your inbox (and spam folder). The link is valid for 1 hour.', 'ok');
         }
         async function acctForgot(e) {
             e.preventDefault();
@@ -2649,7 +2762,7 @@
         }
         async function acctLogout() {
             await acctApi('logout', {});
-            acctSetEditing(false); acctMsg('profileMsg', '');
+            acctSetEditing(false); acctMsg('profileMsg', ''); acctTogglePwForm(false);
             currentUser = null; renderAccountState();
             showPage('home');
         }
