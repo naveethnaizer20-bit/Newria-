@@ -2334,8 +2334,8 @@
             const eyeF = blink(47, `<ellipse cx="42" cy="47" rx="3.8" ry="3.7" fill="#fff"/><ellipse cx="42" cy="47.2" rx="3" ry="3.1" fill="#7a4a2c"/><circle cx="42" cy="47.3" r="1.35" fill="#24150f"/><circle cx="43.1" cy="46" r=".85" fill="#fff"/><path d="M37.8 46.2Q42 42 46.2 46.2" stroke="#24170f" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38.1 45.7l-2.2-1.3M39.1 44.5l-1.5-2" stroke="#24170f" stroke-width=".8" stroke-linecap="round"/>`);
             const eyeM = blink(47, `<ellipse cx="42" cy="47" rx="3.7" ry="3.6" fill="#fff"/><ellipse cx="42" cy="47.2" rx="2.9" ry="3" fill="#7b5438"/><circle cx="42" cy="47.3" r="1.3" fill="#24170f"/><circle cx="43" cy="46" r=".8" fill="#fff"/><path d="M37.9 46.3Q42 42.2 46.1 46.3" stroke="#241913" stroke-width="1.3" fill="none" stroke-linecap="round"/>`);
             const mirror = e => `<g transform="translate(100 0) scale(-1 1)">${e}</g>`;
-            const faceF = `<path d="M50 19C60 19 68 26 69 37C70 47 64 57 57 63C54 66 52 68 50 68C48 68 46 66 43 63C36 57 30 47 31 37C32 26 40 19 50 19z" fill="#f6d9bf"/>`;
-            const faceM = `<path d="M50 20C60 20 67 26 68.5 36C69.5 45 66 55 60 61C57 64.5 53.5 67 50 67C46.5 67 43 64.5 40 61C34 55 30.5 45 31.5 36C33 26 40 20 50 20z" fill="#f6d9bf"/>`;
+                        const faceM = `<path d="M50 20C60 20 67 26 68.5 36C69.5 45 66 55 60 61C57 64.5 53.5 67 50 67C46.5 67 43 64.5 40 61C34 55 30.5 45 31.5 36C33 26 40 20 50 20z" fill="#f6d9bf"/>`;
+            const faceF = faceM;
             const nose = `<path d="M48.7 55.2q1.3 1.2 2.6 0" stroke="#d29c78" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54.2" rx="1.5" ry="1" fill="#ecbd9a" opacity=".7"/>`;
             const ears = `<ellipse cx="31" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="31.2" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/><ellipse cx="69" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="68.8" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/>`;
             const shadow = `<path d="M43 67Q50 72 57 67V58H43z" fill="#b98159" opacity=".3"/>`;
@@ -2370,14 +2370,13 @@
                     `</g></svg>`;
             }
             return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/><g class="av-float">` +
-                `<path d="M27 48C22 22 33 9 50 9S78 22 73 48C74 52 73 55 70 57H30C27 55 26 52 27 48z" fill="#2f2523"/>` +
+                `<path d="M29.5 46C24.5 27 30 11 50 8.5C70 11 75.5 27 70.5 46C69.5 47 68 47.5 66.5 47.5H33.5C32 47.5 30.5 47 29.5 46z" fill="#2f2523"/>` +
                 `<path d="M14 100C16 84 28 76 38 73L50 84L62 73C72 76 84 84 86 100z" fill="#4a86c8"/><rect x="14" y="98" width="72" height="16" fill="#4a86c8"/>` +
                 `<path d="M43 56H57V68C57 71 60 72 62 73L50 84L38 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
-                `<path d="M36 73.5L44 69.5L50.5 83L42 79.5z" fill="#3b73b5" stroke="#2f5c8f" stroke-width=".7" stroke-linejoin="round"/><path d="M64 73.5L56 69.5L49.5 83L58 79.5z" fill="#3b73b5" stroke="#2f5c8f" stroke-width=".7" stroke-linejoin="round"/>` +
-                `<path d="M50 83V100" stroke="#2f5c8f" stroke-width="1" stroke-linecap="round"/><circle cx="52.6" cy="89" r=".9" fill="#dbe9f7"/><circle cx="52.6" cy="95" r=".9" fill="#dbe9f7"/>` +
                 ears + shadow + faceM +
-                `<path d="M29 44C24 24 34 10 50 10C67 10 76 24 71 44C70 38 68 34 65 31C58 28 50 27 44 29C40 33 37 37 34.5 43C33 44 31 44.5 29 44z" fill="#2f2523"/>` +
-                `<path d="M38 15C45 11 56 11 63 15M45 20C51 18 58 20 63 24" stroke="#5a4640" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".8"/>` +
+                `<path d="M30 46C25.5 41 25 29 27.5 21Q26.2 18.5 28.8 16.4Q33 10.5 41 9.5Q43.5 6.2 47 8.3Q50 5.3 53.8 8Q57.5 5.8 61.5 8.5Q67 9.5 71.2 16.4Q73.8 18.5 72.5 21C75 29 74.5 41 70 46C68.6 44.6 66.6 42.6 63.5 41.2Q61.2 41.6 59.6 39.2C57.5 33 53.5 26.5 51 22Q50 20.8 49 22C46.5 26.5 43 33 40.5 39.8Q39 41.6 36.8 41.8C34.4 42.8 32.4 44.6 30 46z" fill="#2f2523"/>` +
+                `<path d="M50 9.5V20.5" stroke="#5a4640" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".45"/>` +
+                `<path d="M48.5 12C46 20 43.5 29 41 38M45 10.5C40 15 36 23 33.5 33M42 12C42 17 41 22 39.5 28M51.5 12C54 20 56.5 29 59 37M55 10.5C60 15 64 23 66.5 33M58 12C58 17 59 22 60.5 28M44 9C46 11 47 13 46.5 16M54 8.5C53 11 53.5 13 55 15" stroke="#5a4640" stroke-width="1.05" fill="none" stroke-linecap="round" opacity=".75"/>` +
                 eyeM + mirror(eyeM) +
                 `<path d="M36.5 40.6Q41.5 37.9 47 39.8M63.5 40.6Q58.5 37.9 53 39.8" stroke="#2c2220" stroke-width="1.7" fill="none" stroke-linecap="round"/>` +
                 nose +
