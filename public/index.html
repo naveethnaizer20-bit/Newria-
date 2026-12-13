@@ -2329,15 +2329,17 @@
         function closeContact() { document.getElementById('contactSheet').hidden = true; }
         // ---------- Avatars (animated, generated from gender) ----------
         function avatarSVG(g) {
-            const eyeF = `<g class="av-eye"><ellipse cx="42" cy="47" rx="3.8" ry="3.7" fill="#fff"/><ellipse cx="42" cy="47.2" rx="3" ry="3.1" fill="#7a4a2c"/><circle cx="42" cy="47.3" r="1.35" fill="#24150f"/><circle cx="43.1" cy="46" r=".85" fill="#fff"/></g><path d="M37.8 46.2Q42 42 46.2 46.2" stroke="#24170f" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38.1 45.7l-2.2-1.3M39.1 44.5l-1.5-2" stroke="#24170f" stroke-width=".8" stroke-linecap="round"/>`;
-            const eyeM = `<g class="av-eye"><path d="M37.3 47.4Q42 43 46.7 46.6Q42 50.4 37.3 47.4z" fill="#fff"/><ellipse cx="42" cy="46.9" rx="2.4" ry="2" fill="#7b5438"/><circle cx="42" cy="46.9" r="1.05" fill="#24170f"/><circle cx="42.8" cy="46.1" r=".6" fill="#fff"/></g><path d="M37 47.5Q41.8 42.6 47 46.4" stroke="#241913" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+            // blink: the whole eye (lid line and lashes too) squashes shut around its own centre line, works in every browser
+            const blink = (cy, inner) => `<g transform="translate(0 ${cy})"><g><animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.08;1 1;1 1" keyTimes="0;0.88;0.92;0.96;1" dur="4s" repeatCount="indefinite"/><g transform="translate(0 ${-cy})">${inner}</g></g></g>`;
+            const eyeF = blink(47, `<ellipse cx="42" cy="47" rx="3.8" ry="3.7" fill="#fff"/><ellipse cx="42" cy="47.2" rx="3" ry="3.1" fill="#7a4a2c"/><circle cx="42" cy="47.3" r="1.35" fill="#24150f"/><circle cx="43.1" cy="46" r=".85" fill="#fff"/><path d="M37.8 46.2Q42 42 46.2 46.2" stroke="#24170f" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38.1 45.7l-2.2-1.3M39.1 44.5l-1.5-2" stroke="#24170f" stroke-width=".8" stroke-linecap="round"/>`);
+            const eyeM = blink(47, `<ellipse cx="42" cy="47" rx="3.7" ry="3.6" fill="#fff"/><ellipse cx="42" cy="47.2" rx="2.9" ry="3" fill="#7b5438"/><circle cx="42" cy="47.3" r="1.3" fill="#24170f"/><circle cx="43" cy="46" r=".8" fill="#fff"/><path d="M37.9 46.3Q42 42.2 46.1 46.3" stroke="#241913" stroke-width="1.3" fill="none" stroke-linecap="round"/>`);
             const mirror = e => `<g transform="translate(100 0) scale(-1 1)">${e}</g>`;
-            const face = `<ellipse cx="50" cy="44" rx="18.5" ry="21" fill="#f6d9bf"/>`;
+            const faceF = `<path d="M50 19C60 19 68 26 69 37C70 47 64 57 57 63C54 66 52 68 50 68C48 68 46 66 43 63C36 57 30 47 31 37C32 26 40 19 50 19z" fill="#f6d9bf"/>`;
+            const faceM = `<path d="M50 20C60 20 67 26 68.5 36C69.5 45 66 55 60 61C57 64.5 53.5 67 50 67C46.5 67 43 64.5 40 61C34 55 30.5 45 31.5 36C33 26 40 20 50 20z" fill="#f6d9bf"/>`;
             const nose = `<path d="M48.7 55.2q1.3 1.2 2.6 0" stroke="#d29c78" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54.2" rx="1.5" ry="1" fill="#ecbd9a" opacity=".7"/>`;
             const ears = `<ellipse cx="31" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="31.2" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/><ellipse cx="69" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="68.8" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/>`;
-            const shadow = `<path d="M43 65Q50 70 57 65V58H43z" fill="#b98159" opacity=".3"/>`;
+            const shadow = `<path d="M43 67Q50 72 57 67V58H43z" fill="#b98159" opacity=".3"/>`;
             if (g === 'female') {
-                // beads touch each other along a thread
                 const P = t => { const u = 1 - t; return [u * u * 44 + 2 * u * t * 50 + t * t * 56, u * u * 67 + 2 * u * t * 90 + t * t * 67]; };
                 const pts = []; let len = 0, prev = P(0); pts.push([0, prev]);
                 for (let i = 1; i <= 200; i++) { const q = P(i / 200); len += Math.hypot(q[0] - prev[0], q[1] - prev[1]); pts.push([len, q]); prev = q; }
@@ -2350,34 +2352,36 @@
                     beads += `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="${r}" fill="${i % 2 ? '#ffffff' : '#ff9ec0'}" stroke="#f2b5cb" stroke-width=".3"/>`;
                 }
                 return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fde2ea"/><g class="av-float">` +
-                    `<path d="M24 52C20 24 34 10 50 10s30 14 26 42c2 16 0 30-5 38H29c-5-8-7-22-5-38z" fill="#5b3a29"/>` +
-                    `<path d="M14 100C16 84 28 76 36 73Q50 92 64 73C72 76 84 84 86 100z" fill="#f06c9b"/>` +
+                    `<path d="M24 52C20 24 34 10 50 10s30 14 26 42c2 16 1 34-1 52H25c-2-18-3-36-1-52z" fill="#5b3a29"/>` +
+                    `<path d="M14 100C16 84 28 76 36 73Q50 92 64 73C72 76 84 84 86 100z" fill="#f06c9b"/><rect x="14" y="98" width="72" height="16" fill="#f06c9b"/>` +
                     `<path d="M43 56H57V68C57 71 60 72 64 73Q50 92 36 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
                     `<path d="M36 73Q50 92 64 73" stroke="#f9a8c3" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
                     `<path d="M44 67Q50 90 56 67" stroke="#f2b5cb" stroke-width=".6" fill="none"/>` + beads +
                     `<g transform="translate(0 1.4)"><path d="M50 88.5C43.5 83.5 45.3 79.3 48 79.7C49.3 79.9 49.9 80.8 50 81.6C50.1 80.8 50.7 79.9 52 79.7C54.7 79.3 56.5 83.5 50 88.5z" fill="#e8457f" stroke="#fff" stroke-width=".6"/><circle cx="48.4" cy="81.8" r=".7" fill="#fff" opacity=".8"/></g>` +
-                    `<path d="M24 50C23 66 25 80 28 91C32 93 37 91 38 86C35 76 32 62 31 50z" fill="#5b3a29"/><path d="M76 50C77 66 75 80 72 91C68 93 63 91 62 86C65 76 68 62 69 50z" fill="#5b3a29"/>` +
-                    ears + shadow + face +
-                    `<path d="M30 42C31 26 41 19 51 19s19 7 20 23c-8-4-15-10-19-16-3 7-12 13-22 16z" fill="#5b3a29"/>` +
-                    `<path d="M36 20C42 14 56 13 64 18M33 56C32 68 33 78 35 86M67 56C68 68 67 78 65 86" stroke="#8a5d42" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>` +
+                    `<path d="M24 50C22 72 23 92 25 110H39C37 92 34 70 31 50z" fill="#5b3a29"/><path d="M76 50C78 72 77 92 75 110H61C63 92 66 70 69 50z" fill="#5b3a29"/>` +
+                    ears + shadow + faceF +
+                    `<path d="M29 43C29 25 40 18 51 18s20 7 21 25c-8-4-15-10-19-16-3 7-12 13-23 16z" fill="#5b3a29"/>` +
+                    `<path d="M36 20C42 14 56 13 64 18M32 56C31 72 32 88 34 100M68 56C69 72 68 88 66 100" stroke="#8a5d42" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>` +
                     eyeF + mirror(eyeF) +
                     `<path d="M36.5 40.6Q41.5 37.8 47 39.8M63.5 40.6Q58.5 37.8 53 39.8" stroke="#4a3026" stroke-width="1.7" fill="none" stroke-linecap="round"/>` +
                     nose +
-                    `<path d="M43.6 59.4Q50 62 56.4 59.4Q50 67.2 43.6 59.4z" fill="#ee7fa4"/><path d="M43 58.8Q43.4 59.5 44 60M57 58.8Q56.6 59.5 56 60" stroke="#c9496f" stroke-width=".7" fill="none" stroke-linecap="round"/>` +
+                    `<path d="M43.6 59.4Q50 62 56.4 59.4Q50 67.2 43.6 59.4z" fill="#ee7fa4"/>` +
                     `<path d="M64 17C57 9 55 18 58.5 23C61 24 63.5 20 64 17z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><path d="M64 17C71 9 73 18 69.5 23C67 24 64.5 20 64 17z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><circle cx="64" cy="17.5" r="2.3" fill="#f4b3c9" stroke="#f1a9c1" stroke-width=".5"/>` +
                     `</g></svg>`;
             }
             return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/><g class="av-float">` +
-                `<path d="M14 100C16 84 28 76 38 73Q50 84 62 73C72 76 84 84 86 100z" fill="#4a86c8"/>` +
-                `<path d="M43 56H57V68C57 71 60 72 62 73Q50 84 38 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
-                `<path d="M38 73Q50 84 62 73" stroke="#2f5c8f" stroke-width="2.2" fill="none" stroke-linecap="round"/>` +
-                ears + shadow + face +
-                `<path d="M30 42C24 24 33 11 50 11C67 11 76 24 70 42C69 37 67.5 33 65 30C58 32 48 30 41 25.5C38.5 30 34.5 34 32 38C31 39.5 30.5 41 30 42z" fill="#2f2523"/>` +
-                `<path d="M38 17C44 13 54 12 61 15M47 20C52 22 58 23 62 25" stroke="#5a4640" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".8"/>` +
+                `<path d="M27 48C22 22 33 9 50 9S78 22 73 48C74 52 73 55 70 57H30C27 55 26 52 27 48z" fill="#2f2523"/>` +
+                `<path d="M14 100C16 84 28 76 38 73L50 84L62 73C72 76 84 84 86 100z" fill="#4a86c8"/><rect x="14" y="98" width="72" height="16" fill="#4a86c8"/>` +
+                `<path d="M43 56H57V68C57 71 60 72 62 73L50 84L38 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
+                `<path d="M36 73.5L44 69.5L50.5 83L42 79.5z" fill="#3b73b5" stroke="#2f5c8f" stroke-width=".7" stroke-linejoin="round"/><path d="M64 73.5L56 69.5L49.5 83L58 79.5z" fill="#3b73b5" stroke="#2f5c8f" stroke-width=".7" stroke-linejoin="round"/>` +
+                `<path d="M50 83V100" stroke="#2f5c8f" stroke-width="1" stroke-linecap="round"/><circle cx="52.6" cy="89" r=".9" fill="#dbe9f7"/><circle cx="52.6" cy="95" r=".9" fill="#dbe9f7"/>` +
+                ears + shadow + faceM +
+                `<path d="M29 44C24 24 34 10 50 10C67 10 76 24 71 44C70 38 68 34 65 31C58 28 50 27 44 29C40 33 37 37 34.5 43C33 44 31 44.5 29 44z" fill="#2f2523"/>` +
+                `<path d="M38 15C45 11 56 11 63 15M45 20C51 18 58 20 63 24" stroke="#5a4640" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".8"/>` +
                 eyeM + mirror(eyeM) +
                 `<path d="M36.5 40.6Q41.5 37.9 47 39.8M63.5 40.6Q58.5 37.9 53 39.8" stroke="#2c2220" stroke-width="1.7" fill="none" stroke-linecap="round"/>` +
                 nose +
-                `<path d="M43.8 59.2Q50 65 56.2 59.2" stroke="#a8664d" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+                `<path d="M43.8 59.6Q50 62.2 56.2 59.6Q50 66.5 43.8 59.6z" fill="#d98580"/>` +
                 `</g></svg>`;
         }
         function acctGender(u) {
@@ -2556,6 +2560,13 @@
             showPage('account-profile');
             return false;
         }
+        // Emails already registered from this browser (second safety net next to the server's own check)
+        function acctEmailKnown(email) {
+            try { return (JSON.parse(localStorage.getItem('newria_known_emails') || '[]')).includes(email); } catch (e) { return false; }
+        }
+        function acctRememberEmail(email) {
+            try { const l = JSON.parse(localStorage.getItem('newria_known_emails') || '[]'); if (!l.includes(email)) { l.push(email); localStorage.setItem('newria_known_emails', JSON.stringify(l)); } } catch (e) {}
+        }
         function regBuildDob() {
             const dd = document.getElementById('regDD'), mm = document.getElementById('regMM'), yy = document.getElementById('regYY');
             if (!dd || dd.options.length > 1) return;
@@ -2588,11 +2599,13 @@
             if (!ACCT_EMAIL_RE.test(email)) return acctMsg('registerMsg', 'Please enter a valid email address.'), false;
             if (pw.length < 8) return acctMsg('registerMsg', 'Password must be at least 8 characters.'), false;
             if (pw !== pw2) return acctMsg('registerMsg', 'The two passwords do not match.'), false;
+            if (acctEmailKnown(email)) return acctMsg('registerMsg', 'Email address already exists'), false;
             acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Creating account...');
             const r = await acctApi('register', { name, email, phone, birthdate, gender, password: pw, remember });
             acctBusy('registerBtn', false);
-            if (acctIsDuplicate(r)) return acctMsg('registerMsg', 'An account with this email already exists. Please log in, or use a different email address.'), false;
+            if (acctIsDuplicate(r)) return acctMsg('registerMsg', 'Email address already exists'), false;
             if (!r.ok) return acctMsg('registerMsg', r.error), false;
+            acctRememberEmail(email);
             try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
             document.getElementById('registerForm').reset();
             currentUser = r.user;
