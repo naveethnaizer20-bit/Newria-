@@ -732,6 +732,8 @@
         /* ===== Header avatar (shown on the front screen once a gender is chosen) ===== */
         .hdr-avatar { display: none; width: 27px; height: 27px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.5px var(--text-dark); }
         .profile-icon-btn.has-avatar .hdr-avatar { display: block; }
+        .profile-icon-btn[data-g="female"] .hdr-avatar { box-shadow: 0 0 0 1.5px #ff7fa6; }
+        .profile-icon-btn[data-g="male"] .hdr-avatar { box-shadow: 0 0 0 1.5px #5b9bd5; }
         .profile-icon-btn.has-avatar .hdr-icon { display: none; }
 
         /* ===== Animated avatars ===== */
@@ -746,6 +748,8 @@
         #account-profile { padding: 48px 15px 22px; }
         .pf-card { position: relative; max-width: 440px; margin: 0 auto; background: rgba(255,255,255,0.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.95); border-radius: 28px; box-shadow: 0 14px 44px rgba(0,0,0,0.07); }
         .pf-avatar { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(145deg, #ffffff, #efe9e4); border: 2.5px solid var(--accent-pink); box-shadow: 0 8px 22px rgba(0,0,0,0.10); color: var(--text-dark); display: flex; align-items: center; justify-content: center; font-family: var(--font-serif); font-style: italic; font-size: 26px; font-weight: 400; text-transform: uppercase; overflow: hidden; z-index: 2; }
+        .pf-avatar[data-g="female"] { border-color: #ff7fa6; }
+        .pf-avatar[data-g="male"] { border-color: #5b9bd5; }
         .pf-ico { position: absolute; top: 14px; width: 38px; height: 38px; padding: 9px; background: rgba(0,0,0,0.045); border: 0; border-radius: 50%; color: var(--text-dark); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 3; transition: background 0.2s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
         .pf-ico:hover { background: rgba(0,0,0,0.09); }
         .pf-ico:active { transform: scale(0.92); }
@@ -2328,46 +2332,52 @@
             const eyeF = `<g class="av-eye"><ellipse cx="42" cy="47" rx="3.8" ry="3.7" fill="#fff"/><ellipse cx="42" cy="47.2" rx="3" ry="3.1" fill="#7a4a2c"/><circle cx="42" cy="47.3" r="1.35" fill="#24150f"/><circle cx="43.1" cy="46" r=".85" fill="#fff"/></g><path d="M37.8 46.2Q42 42 46.2 46.2" stroke="#24170f" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38.1 45.7l-2.2-1.3M39.1 44.5l-1.5-2" stroke="#24170f" stroke-width=".8" stroke-linecap="round"/>`;
             const eyeM = `<g class="av-eye"><path d="M37.3 47.4Q42 43 46.7 46.6Q42 50.4 37.3 47.4z" fill="#fff"/><ellipse cx="42" cy="46.9" rx="2.4" ry="2" fill="#7b5438"/><circle cx="42" cy="46.9" r="1.05" fill="#24170f"/><circle cx="42.8" cy="46.1" r=".6" fill="#fff"/></g><path d="M37 47.5Q41.8 42.6 47 46.4" stroke="#241913" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
             const mirror = e => `<g transform="translate(100 0) scale(-1 1)">${e}</g>`;
-            const face = `<path d="M50 19C57 19 62 22 64 27C68 32 70 38 69 44C66 54 58 62 50 67C42 62 34 54 31 44C30 38 32 32 36 27C38 22 43 19 50 19z" fill="#ecc6a0"/>`;
-            const nose = `<path d="M48.7 55.6q1.3 1.2 2.6 0" stroke="#c78d68" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54.6" rx="1.5" ry="1" fill="#e2ab85" opacity=".7"/>`;
-            const lips = `<path d="M44.6 60.6Q47.4 59.6 50 60.3Q52.6 59.6 55.4 60.6Q50 65 44.6 60.6z" fill="#ee7fa4"/><path d="M44.3 60.4Q50 63 55.7 60.4" stroke="#c9496f" stroke-width=".6" fill="none" stroke-linecap="round"/>`;
-            const ears = `<ellipse cx="31" cy="46" rx="2.8" ry="4.3" fill="#e6bb92"/><ellipse cx="31.2" cy="46.3" rx="1.3" ry="2.4" fill="#d9a67c"/><ellipse cx="69" cy="46" rx="2.8" ry="4.3" fill="#e6bb92"/><ellipse cx="68.8" cy="46.3" rx="1.3" ry="2.4" fill="#d9a67c"/>`;
-            const shadow = `<path d="M43 67Q50 72 57 67V60H43z" fill="#b98159" opacity=".35"/>`;
+            const face = `<ellipse cx="50" cy="44" rx="18.5" ry="21" fill="#f6d9bf"/>`;
+            const nose = `<path d="M48.7 55.2q1.3 1.2 2.6 0" stroke="#d29c78" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54.2" rx="1.5" ry="1" fill="#ecbd9a" opacity=".7"/>`;
+            const ears = `<ellipse cx="31" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="31.2" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/><ellipse cx="69" cy="46" rx="2.8" ry="4.3" fill="#f0cba9"/><ellipse cx="68.8" cy="46.3" rx="1.3" ry="2.4" fill="#e3b690"/>`;
+            const shadow = `<path d="M43 65Q50 70 57 65V58H43z" fill="#b98159" opacity=".3"/>`;
             if (g === 'female') {
+                // beads touch each other along a thread
+                const P = t => { const u = 1 - t; return [u * u * 44 + 2 * u * t * 50 + t * t * 56, u * u * 67 + 2 * u * t * 90 + t * t * 67]; };
+                const pts = []; let len = 0, prev = P(0); pts.push([0, prev]);
+                for (let i = 1; i <= 200; i++) { const q = P(i / 200); len += Math.hypot(q[0] - prev[0], q[1] - prev[1]); pts.push([len, q]); prev = q; }
+                const r = 1.25, step = 2 * r, n = Math.floor(len / step);
+                const off = (len - n * step) / 2 + r;
                 let beads = '';
-                for (let i = 0; i <= 8; i++) {
-                    const t = i / 8, u = 1 - t;
-                    const x = u * u * 44 + 2 * u * t * 50 + t * t * 56, y = u * u * 67 + 2 * u * t * 90 + t * t * 67;
-                    beads += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.25" fill="${i % 2 ? '#ffffff' : '#ff9ec0'}" stroke="#f2b5cb" stroke-width=".35"/>`;
+                for (let i = 0; i <= n - 1; i++) {
+                    const d = off + i * step; let k = 0; while (k < pts.length - 1 && pts[k][0] < d) k++;
+                    const q = pts[k][1];
+                    beads += `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="${r}" fill="${i % 2 ? '#ffffff' : '#ff9ec0'}" stroke="#f2b5cb" stroke-width=".3"/>`;
                 }
                 return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fde2ea"/><g class="av-float">` +
-                    `<path d="M21 50C18 22 33 8 50 8S82 22 79 50C80 66 82 82 80 94H20C18 82 20 66 21 50z" fill="#2e2220"/>` +
-                    `<path d="M25 56C24 68 24 80 22 90M75 56C76 68 76 80 78 90" stroke="#6b4533" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>` +
+                    `<path d="M24 52C20 24 34 10 50 10s30 14 26 42c2 16 0 30-5 38H29c-5-8-7-22-5-38z" fill="#5b3a29"/>` +
                     `<path d="M14 100C16 84 28 76 36 73Q50 92 64 73C72 76 84 84 86 100z" fill="#f06c9b"/>` +
-                    `<path d="M43 56H57V68C57 71 60 72 64 73Q50 92 36 73C40 72 43 71 43 68z" fill="#e0b48c"/>` +
+                    `<path d="M43 56H57V68C57 71 60 72 64 73Q50 92 36 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
                     `<path d="M36 73Q50 92 64 73" stroke="#f9a8c3" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
-                    beads + `<g transform="translate(0 1.4)"><path d="M50 88.5C43.5 83.5 45.3 79.3 48 79.7C49.3 79.9 49.9 80.8 50 81.6C50.1 80.8 50.7 79.9 52 79.7C54.7 79.3 56.5 83.5 50 88.5z" fill="#e8457f" stroke="#fff" stroke-width=".6"/><circle cx="48.4" cy="81.8" r=".7" fill="#fff" opacity=".8"/></g>` +
-                    `<path d="M23 44C21 62 22 78 19 92C25 95 29 92 30 84C29 70 28 56 28 44z" fill="#2e2220"/><path d="M77 44C79 62 78 78 81 92C75 95 71 92 70 84C71 70 72 56 72 44z" fill="#2e2220"/>` +
+                    `<path d="M44 67Q50 90 56 67" stroke="#f2b5cb" stroke-width=".6" fill="none"/>` + beads +
+                    `<g transform="translate(0 1.4)"><path d="M50 88.5C43.5 83.5 45.3 79.3 48 79.7C49.3 79.9 49.9 80.8 50 81.6C50.1 80.8 50.7 79.9 52 79.7C54.7 79.3 56.5 83.5 50 88.5z" fill="#e8457f" stroke="#fff" stroke-width=".6"/><circle cx="48.4" cy="81.8" r=".7" fill="#fff" opacity=".8"/></g>` +
+                    `<path d="M24 50C23 66 25 80 28 91C32 93 37 91 38 86C35 76 32 62 31 50z" fill="#5b3a29"/><path d="M76 50C77 66 75 80 72 91C68 93 63 91 62 86C65 76 68 62 69 50z" fill="#5b3a29"/>` +
                     ears + shadow + face +
-                    `<path d="M30 42C26 22 37 12 50 12C63 12 74 22 70 42C68 36 66 31 62 28C54 33 44 32 36 25C33 31 31 36 30 42z" fill="#2e2220"/>` +
-                    `<path d="M36 17C44 13 56 13 64 17M40 22C46 26 54 27 60 26" stroke="#7a5240" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/>` +
+                    `<path d="M30 42C31 26 41 19 51 19s19 7 20 23c-8-4-15-10-19-16-3 7-12 13-22 16z" fill="#5b3a29"/>` +
+                    `<path d="M36 20C42 14 56 13 64 18M33 56C32 68 33 78 35 86M67 56C68 68 67 78 65 86" stroke="#8a5d42" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>` +
                     eyeF + mirror(eyeF) +
-                    `<path d="M36.5 40.5Q41.5 37.6 47 39.6M63.5 40.5Q58.5 37.6 53 39.6" stroke="#3a2924" stroke-width="1" fill="none" stroke-linecap="round"/>` +
-                    nose + lips +
-                    `<path d="M64 19C57 11 55 20 58.5 25C61 26 63.5 22 64 19z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><path d="M64 19C71 11 73 20 69.5 25C67 26 64.5 22 64 19z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><circle cx="64" cy="19.5" r="2.3" fill="#f4b3c9" stroke="#f1a9c1" stroke-width=".5"/>` +
+                    `<path d="M36.5 40.6Q41.5 37.8 47 39.8M63.5 40.6Q58.5 37.8 53 39.8" stroke="#4a3026" stroke-width="1.7" fill="none" stroke-linecap="round"/>` +
+                    nose +
+                    `<path d="M43.6 59.4Q50 62 56.4 59.4Q50 67.2 43.6 59.4z" fill="#ee7fa4"/><path d="M43 58.8Q43.4 59.5 44 60M57 58.8Q56.6 59.5 56 60" stroke="#c9496f" stroke-width=".7" fill="none" stroke-linecap="round"/>` +
+                    `<path d="M64 17C57 9 55 18 58.5 23C61 24 63.5 20 64 17z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><path d="M64 17C71 9 73 18 69.5 23C67 24 64.5 20 64 17z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><circle cx="64" cy="17.5" r="2.3" fill="#f4b3c9" stroke="#f1a9c1" stroke-width=".5"/>` +
                     `</g></svg>`;
             }
             return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/><g class="av-float">` +
                 `<path d="M14 100C16 84 28 76 38 73Q50 84 62 73C72 76 84 84 86 100z" fill="#4a86c8"/>` +
-                `<path d="M43 56H57V68C57 71 60 72 62 73Q50 84 38 73C40 72 43 71 43 68z" fill="#e0b48c"/>` +
+                `<path d="M43 56H57V68C57 71 60 72 62 73Q50 84 38 73C40 72 43 71 43 68z" fill="#eec9a8"/>` +
                 `<path d="M38 73Q50 84 62 73" stroke="#2f5c8f" stroke-width="2.2" fill="none" stroke-linecap="round"/>` +
                 ears + shadow + face +
-                `<path d="M29 44C23 37 25 29 30 25C27 17 37 10 44 14C46 6 57 7 58 13C65 9 75 16 70 25C76 29 77 37 71 44C70 38 68 33 66 30C60 34 54 30 50 28C46 32 38 33 34 30C31 33 30 38 29 44z" fill="#2f2523"/>` +
-                `<path d="M38 13C33 9 37 4 42 10zM48 10C46 3 54 3 53 10zM59 12C63 5 70 8 65 14z" fill="#2f2523"/>` +
-                `<path d="M36 22C40 16 46 14 50 16M56 15C61 14 66 18 67 23M33 30C32 27 33 25 35 24" stroke="#5a4640" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+                `<path d="M30 42C24 24 33 11 50 11C67 11 76 24 70 42C69 37 67.5 33 65 30C58 32 48 30 41 25.5C38.5 30 34.5 34 32 38C31 39.5 30.5 41 30 42z" fill="#2f2523"/>` +
+                `<path d="M38 17C44 13 54 12 61 15M47 20C52 22 58 23 62 25" stroke="#5a4640" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".8"/>` +
                 eyeM + mirror(eyeM) +
-                `<path d="M36.5 40.6Q41.5 37.8 47 39.8M63.5 40.6Q58.5 37.8 53 39.8" stroke="#2c2220" stroke-width="2" fill="none" stroke-linecap="round"/>` +
-                nose + lips +
+                `<path d="M36.5 40.6Q41.5 37.9 47 39.8M63.5 40.6Q58.5 37.9 53 39.8" stroke="#2c2220" stroke-width="1.7" fill="none" stroke-linecap="round"/>` +
+                nose +
+                `<path d="M43.8 59.2Q50 65 56.2 59.2" stroke="#a8664d" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
                 `</g></svg>`;
         }
         function acctGender(u) {
@@ -2404,9 +2414,9 @@
 
         function setProfileAvatar(g, u) {
             const box = document.getElementById('profAvatar');
-            if (g) { box.innerHTML = avatarSVG(g); box.style.background = 'transparent'; return; }
+            if (g) { box.innerHTML = avatarSVG(g); box.style.background = 'transparent'; box.dataset.g = g; return; }
             const n = acctNames(u || {});
-            box.style.background = '';
+            box.style.background = ''; delete box.dataset.g;
             box.textContent = (n.last ? n.first.charAt(0) + n.last.charAt(0) : n.first.slice(0, 2)).toUpperCase();
         }
         function fillProfile() {
@@ -2499,7 +2509,7 @@
             const hav = document.getElementById('hdrAvatar');
             if (currentUser) currentUser = acctMergeLocal(currentUser);
             const g = currentUser ? acctGender(currentUser) : '';
-            if (btn) btn.classList.toggle('has-avatar', !!g);
+            if (btn) { btn.classList.toggle('has-avatar', !!g); if (g) btn.dataset.g = g; else delete btn.dataset.g; }
             if (hav) hav.innerHTML = g ? avatarSVG(g) : '';
             if (dot) dot.classList.toggle('hidden', !currentUser || !!g);
             if (currentUser && !profEditing) fillProfile();
