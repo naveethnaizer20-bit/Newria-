@@ -71,8 +71,8 @@
         .logo { font-family: var(--font-serif); font-size: 34px; font-style: italic; color: var(--text-dark); display: flex; align-items: baseline; }
         .logo .w { font-family: var(--font-serif); font-size: 36px; margin: 0 -1px; }
         .logo .i-container { position: relative; display: inline-block; margin-left: 1px; }
-        .logo .i-container::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 35%; background-color: var(--bg-color); z-index: 1; transition: background-color 0.4s; }
-        .pink-droplet { position: absolute; top: -2px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 9px; height: 9px; background-color: var(--accent-pink); border-radius: 0 50% 50% 50%; z-index: 2; display: block; box-shadow: 0 2px 4px rgba(255, 179, 193, 0.4); }
+        .logo .i-base { display: inline-block; position: relative; width: 0; height: 0; }
+        .pink-droplet { position: absolute; left: -0.11em; bottom: 0.64em; transform: translateX(-50%) rotate(45deg); width: 0.26em; height: 0.26em; background-color: var(--accent-pink); border-radius: 0 50% 50% 50%; z-index: 2; display: block; box-shadow: 0 0.06em 0.12em rgba(255, 179, 193, 0.4); transition: background-color 0.4s; }
         .contact-btn { background-color: var(--text-dark); color: white; border: none; padding: 10px 18px; border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; letter-spacing: 0.3px; transition: background 0.3s; }
 
 
@@ -112,7 +112,7 @@
         .acct-page .acct-sub { font-size: 14px; line-height: 1.7; margin: 0 0 20px; max-width: 420px; }
         .acct-page .acct-wrap { max-width: 420px; margin: 0; gap: 14px; background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.9); border-radius: 28px; padding: 24px 20px; box-shadow: var(--shadow-card); }
         .acct-page .co-field > span { font-size: 11px; letter-spacing: 0.08em; padding-left: 6px; }
-        .acct-page .co-field input { font-size: 15px; background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 16px 22px; box-shadow: var(--shadow-card); transition: all 0.3s; }
+        .acct-page .co-field input { font-size: 16px; background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 16px 22px; box-shadow: var(--shadow-card); transition: all 0.3s; }
         .acct-page .co-field input:focus { background: var(--card-bg); border-color: var(--accent-pink); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
         .acct-page .co-field input::placeholder { color: var(--text-gray); }
         .acct-page .co-btn { margin-top: 6px; padding: 17px; border-radius: 50px; font-size: 15px; }
@@ -229,7 +229,7 @@
             backdrop-filter: blur(20px);
             box-shadow: var(--shadow-card);
             font-family: var(--font-sans);
-            font-size: 15px;
+            font-size: 16px;
             color: var(--text-dark);
             outline: none;
             transition: all 0.3s;
@@ -459,7 +459,7 @@
 
         /* Sticky back navigation */
         .sticky-back-nav { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: transparent; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 0; pointer-events: none; }
-        .sticky-back-btn { background: #111; color: #fff; opacity: 1; border: none; border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; padding: 11px 22px; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,0.22); transition: transform 0.15s, background 0.2s; }
+        .sticky-back-btn { background: #111; color: #fff; opacity: 1; border: none; border-radius: 30px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; padding: 11px 22px; min-width: 91px; text-align: center; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,0.22); transition: transform 0.15s, background 0.2s; }
         .sticky-back-btn:active { transform: scale(0.96); }
         .sticky-back-btn:hover { background: #000; }
         #home.active ~ .sticky-back-nav { display: none; }
@@ -741,40 +741,44 @@
         @keyframes avBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
         @media (prefers-reduced-motion: reduce) { .av-float, .av-eye { animation: none; } }
 
-        /* ===== Compact profile card ===== */
-        #account-profile { padding: 40px 15px 18px; }
-        .pf-card { position: relative; max-width: 420px; margin: 0 auto; background: var(--card-bg); border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: var(--shadow-card); }
-        .pf-avatar { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; border-radius: 50%; background: #9b9b9b; color: #000; display: flex; align-items: center; justify-content: center; font-family: var(--font-sans); font-size: 22px; font-weight: 700; text-transform: uppercase; overflow: hidden; z-index: 2; }
-        .pf-ico { position: absolute; top: 9px; width: 30px; height: 30px; padding: 3px; background: none; border: 0; color: #111; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 3; }
+        /* ===== Profile card (Newria style) ===== */
+        #account-profile { padding: 48px 15px 22px; }
+        .pf-card { position: relative; max-width: 440px; margin: 0 auto; background: rgba(255,255,255,0.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.95); border-radius: 28px; box-shadow: 0 14px 44px rgba(0,0,0,0.07); }
+        .pf-avatar { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(145deg, #ffffff, #efe9e4); border: 2.5px solid var(--accent-pink); box-shadow: 0 8px 22px rgba(0,0,0,0.10); color: var(--text-dark); display: flex; align-items: center; justify-content: center; font-family: var(--font-serif); font-style: italic; font-size: 26px; font-weight: 400; text-transform: uppercase; overflow: hidden; z-index: 2; }
+        .pf-ico { position: absolute; top: 14px; width: 38px; height: 38px; padding: 9px; background: rgba(0,0,0,0.045); border: 0; border-radius: 50%; color: var(--text-dark); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 3; transition: background 0.2s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+        .pf-ico:hover { background: rgba(0,0,0,0.09); }
+        .pf-ico:active { transform: scale(0.92); }
         .pf-ico svg { width: 100%; height: 100%; }
-        .pf-power { left: 9px; }
-        .pf-edit { right: 9px; }
-        .pf-head { padding: 36px 14px 12px; text-align: center; }
-        .pf-hi { font-size: 16px; font-weight: 700; line-height: 1.25; }
-        .pf-name { font-size: 13px; font-weight: 700; line-height: 1.3; margin-top: 2px; word-break: break-word; }
-        .pf-head .acct-msg { margin-top: 8px; text-align: left; padding: 9px 12px; font-size: 13px; }
-        .pf-row { display: flex; align-items: center; min-height: 40px; border-top: 1px solid #e3e3e3; }
-        .pf-row > label { flex: none; font-size: 14px; color: #111; padding: 0 10px 0 12px; white-space: nowrap; }
-        .pf-row > input { flex: 1; min-width: 0; height: 36px; margin: 2px 3px 2px 0; padding: 0 12px; border: 1px solid #f0f0f0; border-radius: 4px; background: #fafafa; color: #8a8a8a; font-family: var(--font-sans); font-size: 16px; text-align: right; outline: none; -webkit-appearance: none; appearance: none; }
-        .pf-card.editing .pf-row input:not([readonly]) { background: #fff; border-color: #bdbdbd; color: #111; }
-        .pf-card.editing .pf-row input:not([readonly]):focus { border-color: #111; }
-        .pf-dob { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-right: 8px; }
-        .pf-dob input { width: 2.5em; height: 36px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #8a8a8a; font-family: var(--font-sans); font-size: 16px; text-align: center; outline: none; -webkit-appearance: none; appearance: none; }
-        .pf-dob input.y { width: 3.6em; }
-        .pf-dob i { font-style: normal; color: #111; }
-        .pf-card.editing .pf-dob input:not([readonly]) { background: #fff; border-color: #bdbdbd; color: #111; }
-        .pf-gval { flex: 1; text-align: right; padding-right: 12px; font-size: 16px; color: #8a8a8a; }
-        .pf-gpick { flex: 1; display: none; justify-content: flex-end; gap: 8px; padding-right: 8px; }
+        .pf-power { left: 14px; }
+        .pf-edit { right: 14px; }
+        .pf-head { padding: 46px 18px 14px; text-align: center; }
+        .pf-hi { font-family: var(--font-serif); font-style: italic; font-size: 24px; font-weight: 400; line-height: 1.25; }
+        .pf-name { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-gray); line-height: 1.3; margin-top: 4px; word-break: break-word; }
+        .pf-head .acct-msg { margin-top: 12px; text-align: left; padding: 10px 14px; font-size: 13px; border-radius: 16px; }
+        .pf-row { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 18px; border-top: 1px dashed rgba(0,0,0,0.11); }
+        .pf-row > label { flex: none; font-size: 11px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-gray); white-space: nowrap; }
+        .pf-row > input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--text-dark); font-family: var(--font-sans); font-size: 16px; text-align: right; outline: none; -webkit-appearance: none; appearance: none; transition: background 0.2s, border-color 0.2s; }
+        .pf-row > input::placeholder, .pf-dob input::placeholder { color: #b4b4ba; }
+        .pf-card.editing .pf-row input:not([readonly]) { background: #fff; border-color: rgba(0,0,0,0.14); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .pf-card.editing .pf-row input:not([readonly]):focus { border-color: var(--accent-pink); }
+        .pf-dob { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+        .pf-dob input { width: 2.6em; height: 40px; padding: 0 2px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text-dark); font-family: var(--font-sans); font-size: 16px; text-align: center; outline: none; -webkit-appearance: none; appearance: none; transition: background 0.2s, border-color 0.2s; }
+        .pf-dob input.y { width: 3.8em; }
+        .pf-dob i { font-style: normal; color: var(--text-gray); }
+        .pf-card.editing .pf-dob input:not([readonly]) { background: #fff; border-color: rgba(0,0,0,0.14); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .pf-card.editing .pf-dob input:not([readonly]):focus { border-color: var(--accent-pink); }
+        .pf-gval { flex: 1; text-align: right; padding-right: 12px; font-size: 16px; color: var(--text-dark); }
+        .pf-gpick { flex: 1; display: none; justify-content: flex-end; gap: 8px; }
         .pf-card.editing .pf-gpick { display: flex; }
         .pf-card.editing .pf-gval { display: none; }
-        .pf-g { border: 1px solid #cfcfcf; background: #fff; color: #111; border-radius: 30px; padding: 6px 16px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer; }
-        .pf-g[aria-pressed="true"] { background: #111; border-color: #111; color: #fff; }
-        .pf-actions { display: flex; gap: 10px; padding: 10px 12px 12px; border-top: 1px solid #e3e3e3; }
+        .pf-g { border: 1px solid rgba(0,0,0,0.14); background: #fff; color: var(--text-dark); border-radius: 30px; padding: 8px 18px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer; }
+        .pf-g[aria-pressed="true"] { background: var(--text-dark); border-color: var(--text-dark); color: #fff; }
+        .pf-actions { display: flex; gap: 10px; padding: 12px 18px 18px; border-top: 1px dashed rgba(0,0,0,0.11); }
         .pf-actions[hidden] { display: none; }
-        .pf-btn { flex: 1; border-radius: 30px; padding: 11px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer; }
-        .pf-save { background: #111; color: #fff; border: 0; }
+        .pf-btn { flex: 1; border-radius: 30px; padding: 13px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; cursor: pointer; }
+        .pf-save { background: var(--text-dark); color: #fff; border: 0; }
         .pf-save:disabled { opacity: 0.6; cursor: default; }
-        .pf-cancel { background: #fff; color: #111; border: 1px solid #cfcfcf; }
+        .pf-cancel { background: #fff; color: var(--text-dark); border: 1px solid rgba(0,0,0,0.14); }
 
         /* ===== Black tick boxes: tick centred, same size everywhere ===== */
         .acct-check input, .acct-page .acct-check input, .co-save input { width: 20px; height: 20px; display: inline-block; }
@@ -788,6 +792,22 @@
         .co-thumb { width: 44px; height: 44px; flex-shrink: 0; object-fit: contain; background: #fff; border-radius: 10px; border: 1px solid rgba(0,0,0,0.07); padding: 2px; }
         .co-line-item .co-prod-name { flex: 1; min-width: 0; color: var(--text-dark); font-weight: 500; line-height: 1.35; }
         @media (max-width: 380px) { .co-grid { grid-template-columns: 1fr; } .co-span2 { grid-column: span 1; } }
+
+        /* ===== Create account: optional birthdate + gender, links without underline ===== */
+        .acct-link.no-ul, .acct-page .acct-link.no-ul { text-decoration: none; }
+        .co-field > span em { text-transform: none; letter-spacing: 0; font-style: normal; opacity: 0.8; }
+        .reg-dob { display: grid; grid-template-columns: 0.85fr 1.6fr 1.15fr; gap: 8px; }
+        .acct-page .co-field select { font-size: 16px; color: var(--text-dark); background-color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 16px 26px 16px 16px; box-shadow: var(--shadow-card); background-position: calc(100% - 15px) 54%, calc(100% - 9px) 54%; text-overflow: ellipsis; transition: all 0.3s; }
+        .acct-page .co-field select:focus { background-color: var(--card-bg); border-color: var(--accent-pink); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .reg-gender { display: flex; gap: 10px; }
+        .reg-g { flex: 1; font-family: var(--font-sans); font-size: 16px; color: var(--text-dark); background: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.9); border-radius: 50px; padding: 15px 10px; box-shadow: var(--shadow-card); cursor: pointer; transition: all 0.2s; -webkit-tap-highlight-color: transparent; }
+        .reg-g[aria-pressed="true"] { background: var(--text-dark); color: #fff; border-color: var(--text-dark); }
+
+        /* ===== No zoom when a field is tapped; keep text size steady when the phone is turned ===== */
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        button, a, input, select, textarea { touch-action: manipulation; }
+        input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+        .search-bar, .acct-page .co-field input, .acct-page .co-field select, .co-field input, .co-field select, .co-field textarea, .pc-sheet input, .pc-sheet select, .co-disc-form input, .pf-row > input, .pf-dob input { font-size: 16px; }
 </style>
 </head>
 <body class="on-home">
@@ -815,7 +835,7 @@
 
     <header>
         <div class="logo-container" onclick="resetToHome()">
-            <div class="logo"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C6 12 16 3 30 5 C28 9 29 13 33 17 C35 21 35 24 35 27 Z" fill="#d6403a"/><path d="M5 27 C6 12 16 3 30 5 C24 9 20 16 20 27 Z" fill="#b9302c" opacity=".35"/><rect x="2" y="24" width="35" height="8" rx="4" fill="#fff" stroke="#c9d4de" stroke-width=".8"/><circle cx="32" cy="5" r="4.2" fill="#fff" stroke="#c9d4de" stroke-width=".8"/></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">i<span class="pink-droplet"></span></span><span class="lt a">a</span></div>
+            <div class="logo" role="img" aria-label="Newria"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27 C6 12 16 3 30 5 C28 9 29 13 33 17 C35 21 35 24 35 27 Z" fill="#d6403a"/><path d="M5 27 C6 12 16 3 30 5 C24 9 20 16 20 27 Z" fill="#b9302c" opacity=".35"/><rect x="2" y="24" width="35" height="8" rx="4" fill="#fff" stroke="#c9d4de" stroke-width=".8"/><circle cx="32" cy="5" r="4.2" fill="#fff" stroke="#c9d4de" stroke-width=".8"/></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">&#305;<span class="i-base"><span class="pink-droplet"></span></span></span><span class="lt a">a</span></div>
         </div>
         <div class="header-actions">
             <button class="cart-icon-btn profile-icon-btn" id="profileBtn" onclick="openAccount()" aria-label="Account">
@@ -1358,8 +1378,8 @@
             <label class="co-field"><span>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required></label>
             <label class="acct-check"><input type="checkbox" id="loginRemember"> Save this login information</label>
             <button type="submit" class="co-btn" id="loginBtn">Login</button>
-            <div class="acct-switch">New here? <button type="button" class="acct-link" onclick="showPage('account-register')">Create an account</button></div>
-            <div class="acct-switch acct-forgot">Can't log in? <button type="button" class="acct-link" onclick="showPage('account-forgot')">Forgot password?</button></div>
+            <div class="acct-switch">New here? <button type="button" class="acct-link no-ul" onclick="showPage('account-register')">Create an account</button></div>
+            <div class="acct-switch acct-forgot">Can't log in? <button type="button" class="acct-link no-ul" onclick="showPage('account-forgot')">Forgot password?</button></div>
         </form>
     </main>
 
@@ -1370,7 +1390,17 @@
             <div class="acct-msg" id="registerMsg" role="alert"></div>
             <label class="co-field"><span>Full name</span><input id="regName" type="text" autocomplete="name" required></label>
             <label class="co-field"><span>Email</span><input id="regEmail" type="email" autocomplete="email" inputmode="email" required></label>
-            <label class="co-field"><span>Phone <em>(optional)</em></span><input id="regPhone" type="tel" autocomplete="tel" inputmode="tel"></label>
+            <label class="co-field"><span>Contact number <em>(optional)</em></span><input id="regPhone" type="tel" autocomplete="tel" inputmode="tel"></label>
+            <div class="co-field" role="group" aria-labelledby="regDobLabel"><span id="regDobLabel">Birthdate <em>(optional)</em></span>
+                <div class="reg-dob">
+                    <select id="regDD" aria-label="Date" autocomplete="bday-day"><option value="">DD</option></select>
+                    <select id="regMM" aria-label="Month" autocomplete="bday-month"><option value="">MM</option></select>
+                    <select id="regYY" aria-label="Year" autocomplete="bday-year"><option value="">YYYY</option></select>
+                </div>
+            </div>
+            <div class="co-field" role="group" aria-labelledby="regGenderLabel"><span id="regGenderLabel">Gender <em>(optional)</em></span>
+                <select id="regGender" aria-label="Gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select>
+            </div>
             <label class="co-field"><span>Password</span><input id="regPassword" type="password" autocomplete="new-password" required minlength="8"></label>
             <div class="pw-hint">At least 8 characters.</div>
             <label class="co-field"><span>Confirm password</span><input id="regPassword2" type="password" autocomplete="new-password" required></label>
@@ -1406,7 +1436,7 @@
     <main id="account-profile" class="page acct-page">
         <div class="pf-card" id="pfCard">
             <div class="pf-avatar" id="profAvatar"></div>
-            <button type="button" class="pf-ico pf-power" onclick="acctLogout()" aria-label="Log out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"></path><path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path></svg></button>
+            <button type="button" class="pf-ico pf-power" onclick="acctLogout()" aria-label="Log out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
             <button type="button" class="pf-ico pf-edit" id="pfEditBtn" onclick="acctToggleEdit()" aria-label="Edit profile"></button>
             <div class="pf-head">
                 <div class="pf-hi" id="pfHi">Good morning!</div>
@@ -1526,7 +1556,7 @@
     </section>
 
     <div class="sticky-back-nav">
-        <button class="sticky-back-btn" onclick="goBack()">← Back</button>
+        <button class="sticky-back-btn" onclick="goBack()">Back</button>
     </div>
 
     <script>
@@ -2294,30 +2324,50 @@
         function closeContact() { document.getElementById('contactSheet').hidden = true; }
         // ---------- Avatars (animated, generated from gender) ----------
         function avatarSVG(g) {
+            const eyeF = `<g class="av-eye"><ellipse cx="42" cy="47" rx="3.8" ry="3.7" fill="#fff"/><ellipse cx="42" cy="47.2" rx="3" ry="3.1" fill="#7a4a2c"/><circle cx="42" cy="47.3" r="1.35" fill="#24150f"/><circle cx="43.1" cy="46" r=".85" fill="#fff"/></g><path d="M37.8 46.2Q42 42 46.2 46.2" stroke="#24170f" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M38.1 45.7l-2.2-1.3M39.1 44.5l-1.5-2" stroke="#24170f" stroke-width=".8" stroke-linecap="round"/>`;
+            const eyeM = `<g class="av-eye"><path d="M37.3 47.4Q42 43 46.7 46.6Q42 50.4 37.3 47.4z" fill="#fff"/><ellipse cx="42" cy="46.9" rx="2.4" ry="2" fill="#7b5438"/><circle cx="42" cy="46.9" r="1.05" fill="#24170f"/><circle cx="42.8" cy="46.1" r=".6" fill="#fff"/></g><path d="M37 47.5Q41.8 42.6 47 46.4" stroke="#241913" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+            const mirror = e => `<g transform="translate(100 0) scale(-1 1)">${e}</g>`;
+            const face = `<path d="M50 19C57 19 62 22 64 27C68 32 70 38 69 44C66 54 58 62 50 67C42 62 34 54 31 44C30 38 32 32 36 27C38 22 43 19 50 19z" fill="#ecc6a0"/>`;
+            const nose = `<path d="M48.7 55.6q1.3 1.2 2.6 0" stroke="#c78d68" stroke-width="1" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54.6" rx="1.5" ry="1" fill="#e2ab85" opacity=".7"/>`;
+            const lips = `<path d="M44.6 60.6Q47.4 59.6 50 60.3Q52.6 59.6 55.4 60.6Q50 65 44.6 60.6z" fill="#ee7fa4"/><path d="M44.3 60.4Q50 63 55.7 60.4" stroke="#c9496f" stroke-width=".6" fill="none" stroke-linecap="round"/>`;
+            const ears = `<ellipse cx="31" cy="46" rx="2.8" ry="4.3" fill="#e6bb92"/><ellipse cx="31.2" cy="46.3" rx="1.3" ry="2.4" fill="#d9a67c"/><ellipse cx="69" cy="46" rx="2.8" ry="4.3" fill="#e6bb92"/><ellipse cx="68.8" cy="46.3" rx="1.3" ry="2.4" fill="#d9a67c"/>`;
+            const shadow = `<path d="M43 67Q50 72 57 67V60H43z" fill="#b98159" opacity=".35"/>`;
             if (g === 'female') {
-                return '<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fde2ea"/>' +
-                    '<g class="av-float">' +
-                    '<path d="M24 52C20 24 34 10 50 10s30 14 26 42c2 16 0 30-5 38H29c-5-8-7-22-5-38z" fill="#4a2c2a"/>' +
-                    '<path d="M16 100c2-20 16-28 34-28s32 8 34 28z" fill="#e77f9b"/>' +
-                    '<rect x="43" y="58" width="14" height="16" rx="6" fill="#f1c9a5"/>' +
-                    '<ellipse cx="50" cy="44" rx="18.5" ry="21" fill="#f8d9bd"/>' +
-                    '<path d="M30 42C31 26 41 19 51 19s19 7 20 23c-8-4-15-10-19-16-3 7-12 13-22 16z" fill="#4a2c2a"/>' +
-                    '<ellipse class="av-eye" cx="42" cy="46" rx="2.3" ry="3" fill="#2b2222"/><ellipse class="av-eye" cx="58" cy="46" rx="2.3" ry="3" fill="#2b2222"/>' +
-                    '<circle cx="38" cy="53" r="3" fill="#ff8aa3" opacity=".45"/><circle cx="62" cy="53" r="3" fill="#ff8aa3" opacity=".45"/>' +
-                    '<path d="M44 55q6 5 12 0" stroke="#b5564f" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-                    '<path d="M64 20l9-6 1 11z" fill="#ff6b81"/><path d="M64 20l-3-9 11 3z" fill="#ff6b81"/><circle cx="64" cy="20" r="3" fill="#ff93ab"/>' +
-                    '</g></svg>';
+                let beads = '';
+                for (let i = 0; i <= 8; i++) {
+                    const t = i / 8, u = 1 - t;
+                    const x = u * u * 44 + 2 * u * t * 50 + t * t * 56, y = u * u * 67 + 2 * u * t * 90 + t * t * 67;
+                    beads += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.25" fill="${i % 2 ? '#ffffff' : '#ff9ec0'}" stroke="#f2b5cb" stroke-width=".35"/>`;
+                }
+                return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fde2ea"/><g class="av-float">` +
+                    `<path d="M21 50C18 22 33 8 50 8S82 22 79 50C80 66 82 82 80 94H20C18 82 20 66 21 50z" fill="#2e2220"/>` +
+                    `<path d="M25 56C24 68 24 80 22 90M75 56C76 68 76 80 78 90" stroke="#6b4533" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>` +
+                    `<path d="M14 100C16 84 28 76 36 73Q50 92 64 73C72 76 84 84 86 100z" fill="#f06c9b"/>` +
+                    `<path d="M43 56H57V68C57 71 60 72 64 73Q50 92 36 73C40 72 43 71 43 68z" fill="#e0b48c"/>` +
+                    `<path d="M36 73Q50 92 64 73" stroke="#f9a8c3" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+                    beads + `<g transform="translate(0 1.4)"><path d="M50 88.5C43.5 83.5 45.3 79.3 48 79.7C49.3 79.9 49.9 80.8 50 81.6C50.1 80.8 50.7 79.9 52 79.7C54.7 79.3 56.5 83.5 50 88.5z" fill="#e8457f" stroke="#fff" stroke-width=".6"/><circle cx="48.4" cy="81.8" r=".7" fill="#fff" opacity=".8"/></g>` +
+                    `<path d="M23 44C21 62 22 78 19 92C25 95 29 92 30 84C29 70 28 56 28 44z" fill="#2e2220"/><path d="M77 44C79 62 78 78 81 92C75 95 71 92 70 84C71 70 72 56 72 44z" fill="#2e2220"/>` +
+                    ears + shadow + face +
+                    `<path d="M30 42C26 22 37 12 50 12C63 12 74 22 70 42C68 36 66 31 62 28C54 33 44 32 36 25C33 31 31 36 30 42z" fill="#2e2220"/>` +
+                    `<path d="M36 17C44 13 56 13 64 17M40 22C46 26 54 27 60 26" stroke="#7a5240" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/>` +
+                    eyeF + mirror(eyeF) +
+                    `<path d="M36.5 40.5Q41.5 37.6 47 39.6M63.5 40.5Q58.5 37.6 53 39.6" stroke="#3a2924" stroke-width="1" fill="none" stroke-linecap="round"/>` +
+                    nose + lips +
+                    `<path d="M64 19C57 11 55 20 58.5 25C61 26 63.5 22 64 19z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><path d="M64 19C71 11 73 20 69.5 25C67 26 64.5 22 64 19z" fill="#f8c9d8" stroke="#f1a9c1" stroke-width=".6"/><circle cx="64" cy="19.5" r="2.3" fill="#f4b3c9" stroke="#f1a9c1" stroke-width=".5"/>` +
+                    `</g></svg>`;
             }
-            return '<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/>' +
-                '<g class="av-float">' +
-                '<path d="M16 100c2-20 16-28 34-28s32 8 34 28z" fill="#3b6ea5"/>' +
-                '<rect x="43" y="58" width="14" height="16" rx="6" fill="#f1c9a5"/>' +
-                '<ellipse cx="31" cy="46" rx="3" ry="5" fill="#f1c9a5"/><ellipse cx="69" cy="46" rx="3" ry="5" fill="#f1c9a5"/>' +
-                '<ellipse cx="50" cy="44" rx="18.5" ry="21" fill="#f8d9bd"/>' +
-                '<path d="M31 42C28 22 38 13 51 13s22 9 19 29c-2-7-6-11-12-13-8 4-18 4-27 13z" fill="#2f2a2a"/>' +
-                '<ellipse class="av-eye" cx="42" cy="46" rx="2.3" ry="3" fill="#2b2222"/><ellipse class="av-eye" cx="58" cy="46" rx="2.3" ry="3" fill="#2b2222"/>' +
-                '<path d="M44 55q6 5 12 0" stroke="#b5564f" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-                '</g></svg>';
+            return `<svg class="av-svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3e5f7"/><g class="av-float">` +
+                `<path d="M14 100C16 84 28 76 38 73Q50 84 62 73C72 76 84 84 86 100z" fill="#4a86c8"/>` +
+                `<path d="M43 56H57V68C57 71 60 72 62 73Q50 84 38 73C40 72 43 71 43 68z" fill="#e0b48c"/>` +
+                `<path d="M38 73Q50 84 62 73" stroke="#2f5c8f" stroke-width="2.2" fill="none" stroke-linecap="round"/>` +
+                ears + shadow + face +
+                `<path d="M29 44C23 37 25 29 30 25C27 17 37 10 44 14C46 6 57 7 58 13C65 9 75 16 70 25C76 29 77 37 71 44C70 38 68 33 66 30C60 34 54 30 50 28C46 32 38 33 34 30C31 33 30 38 29 44z" fill="#2f2523"/>` +
+                `<path d="M38 13C33 9 37 4 42 10zM48 10C46 3 54 3 53 10zM59 12C63 5 70 8 65 14z" fill="#2f2523"/>` +
+                `<path d="M36 22C40 16 46 14 50 16M56 15C61 14 66 18 67 23M33 30C32 27 33 25 35 24" stroke="#5a4640" stroke-width="1.4" fill="none" stroke-linecap="round"/>` +
+                eyeM + mirror(eyeM) +
+                `<path d="M36.5 40.6Q41.5 37.8 47 39.8M63.5 40.6Q58.5 37.8 53 39.8" stroke="#2c2220" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+                nose + lips +
+                `</g></svg>`;
         }
         function acctGender(u) {
             const g = String((u && u.gender) || '').trim().toLowerCase();
@@ -2348,8 +2398,8 @@
 
         let profEditing = false;
         let profGenderDraft = '';
-        const PF_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"></path><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"></path></svg>';
-        const PF_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+        const PF_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>';
+        const PF_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>';
 
         function setProfileAvatar(g, u) {
             const box = document.getElementById('profAvatar');
@@ -2495,6 +2545,16 @@
             showPage('account-profile');
             return false;
         }
+        function regBuildDob() {
+            const dd = document.getElementById('regDD'), mm = document.getElementById('regMM'), yy = document.getElementById('regYY');
+            if (!dd || dd.options.length > 1) return;
+            const p2 = n => String(n).padStart(2, '0');
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            for (let d = 1; d <= 31; d++) dd.add(new Option(p2(d), p2(d)));
+            months.forEach((m, i) => mm.add(new Option(m, p2(i + 1))));
+            for (let y = new Date().getFullYear(); y >= 1920; y--) yy.add(new Option(String(y), String(y)));
+        }
+        window.addEventListener('DOMContentLoaded', regBuildDob);
         async function acctRegister(e) {
             e.preventDefault();
             const name = document.getElementById('regName').value.trim();
@@ -2503,18 +2563,35 @@
             const pw = document.getElementById('regPassword').value;
             const pw2 = document.getElementById('regPassword2').value;
             const remember = document.getElementById('regRemember').checked;
+            const rdd = document.getElementById('regDD').value, rmm = document.getElementById('regMM').value, ryy = document.getElementById('regYY').value;
+            let birthdate = '';
+            if (rdd || rmm || ryy) {
+                if (!rdd || !rmm || !ryy) return acctMsg('registerMsg', 'Please choose the date, month and year of your birthdate, or leave all three empty.'), false;
+                const bd = new Date(+ryy, +rmm - 1, +rdd);
+                if (bd.getFullYear() !== +ryy || bd.getMonth() !== +rmm - 1 || bd.getDate() !== +rdd) return acctMsg('registerMsg', 'Please enter a valid birthdate.'), false;
+                if (bd > new Date()) return acctMsg('registerMsg', 'Birthdate cannot be in the future.'), false;
+                birthdate = ryy + '-' + rmm + '-' + rdd;
+            }
+            const gender = document.getElementById('regGender').value;
             if (name.length < 2) return acctMsg('registerMsg', 'Please enter your full name.'), false;
             if (!ACCT_EMAIL_RE.test(email)) return acctMsg('registerMsg', 'Please enter a valid email address.'), false;
             if (pw.length < 8) return acctMsg('registerMsg', 'Password must be at least 8 characters.'), false;
             if (pw !== pw2) return acctMsg('registerMsg', 'The two passwords do not match.'), false;
             acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Creating account...');
-            const r = await acctApi('register', { name, email, phone, password: pw, remember });
+            const r = await acctApi('register', { name, email, phone, birthdate, gender, password: pw, remember });
             acctBusy('registerBtn', false);
             if (acctIsDuplicate(r)) return acctMsg('registerMsg', 'An account with this email already exists. Please log in, or use a different email address.'), false;
             if (!r.ok) return acctMsg('registerMsg', r.error), false;
             try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
             document.getElementById('registerForm').reset();
-            currentUser = r.user; renderAccountState();
+            currentUser = r.user;
+            // If the server did not store the optional details, keep them on this device (same fallback as the profile page)
+            if ((birthdate && !currentUser.birthdate && !currentUser.birthDate && !currentUser.dob) || (gender && !currentUser.gender)) {
+                const extra = {}; if (birthdate) extra.birthdate = birthdate; if (gender) extra.gender = gender;
+                currentUser = Object.assign({}, currentUser, extra);
+                try { localStorage.setItem(ACCT_LOCAL_PREFIX + acctKey(currentUser), JSON.stringify(extra)); } catch (e3) {}
+            }
+            renderAccountState();
             showPage('account-profile');
             acctMsg('profileMsg', 'Your account has been created. Welcome, ' + (r.user.name || '').split(' ')[0] + '!', 'ok');
             return false;
