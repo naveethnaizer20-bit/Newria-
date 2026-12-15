@@ -25,7 +25,9 @@ try {
 
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
-const PUBLIC_DIR = path.join(__dirname, 'public');
+// Works whether the site files sit next to server.js (flat) or inside ./public
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : path.join(__dirname, 'public');
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -34,9 +36,13 @@ const SESSION_MAX_SHORT = 12 * 3600 * 1000;    // server-side cap for non-rememb
 const RESET_TTL = 60 * 60 * 1000;              // reset link valid 1 hour
 
 // ---- mail ----
+// Two ways to send (the API route is needed on hosts that block SMTP ports, e.g. Render free plan):
+//   1) Brevo web API  -> set BREVO_API_KEY (+ MAIL_FROM), sends over HTTPS port 443
+//   2) SMTP           -> set SMTP_HOST, SMTP_USER, SMTP_PASS
 let transporter = null;
+const apiReady = !!process.env.BREVO_API_KEY;
 const smtpReady = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-if (smtpReady) {
+if (!apiReady && smtpReady) {
   const nodemailer = require('nodemailer');
   transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -45,9 +51,23 @@ if (smtpReady) {
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
   });
 }
+function parseFrom() {
+  const raw = (process.env.MAIL_FROM || process.env.SMTP_USER || '').trim();
+  const m = raw.match(/^"?([^"<]*?)"?\s*<([^>]+)>$/);
+  return m ? { name: m[1].trim() || 'Newria', email: m[2].trim() } : { name: 'Newria', email: raw };
+}
 async function sendMail(to, subject, text, html) {
+  if (apiReady) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: parseFrom(), to: [{ email: to }], subject, textContent: text, htmlContent: html })
+    });
+    if (!r.ok) throw new Error('Brevo API ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return;
+  }
   if (!transporter) {
-    console.log('\n[DEV MODE: SMTP not configured, email NOT sent]\nTo: %s\nSubject: %s\n%s\n', to, subject, text);
+    console.log('\n[DEV MODE: email not configured, email NOT sent]\nTo: %s\nSubject: %s\n%s\n', to, subject, text);
     return;
   }
   await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html });
@@ -285,6 +305,8 @@ function serveStatic(req, res, pathname) {
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
+  const first = path.relative(PUBLIC_DIR, file).split(path.sep)[0].toLowerCase();
+  if (PRIVATE_NAMES.has(first) || first.startsWith('.')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
@@ -303,5 +325,5 @@ http.createServer((req, res) => {
   serveStatic(req, res, url.pathname);
 }).listen(PORT, () => {
   console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
-  console.log(smtpReady ? 'Email: SMTP configured.' : 'Email: SMTP NOT configured. Reset links will print here in the console (dev mode).');
+  console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
 });
