@@ -7,6 +7,7 @@
  *   GET  /api/me               current logged-in user
  *   POST /api/forgot-password  emails a reset link
  *   POST /api/reset-password   sets a new password using the emailed token
+ *   POST /api/change-password  logged-in customer changes password (needs the current password)
  * Data is stored in ./data/db.json (passwords are scrypt-hashed, tokens are hashed).
  */
 const http = require('http');
@@ -24,8 +25,10 @@ try {
 
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
-const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
+// Works whether the site files sit next to server.js (flat) or inside ./public
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : path.join(__dirname, 'public');
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml']);
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
 const SESSION_LONG = 30 * 24 * 3600 * 1000;    // "Save this login information": 30 days
@@ -33,9 +36,13 @@ const SESSION_MAX_SHORT = 12 * 3600 * 1000;    // server-side cap for non-rememb
 const RESET_TTL = 60 * 60 * 1000;              // reset link valid 1 hour
 
 // ---- mail ----
+// Two ways to send (the API route is needed on hosts that block SMTP ports, e.g. Render free plan):
+//   1) Brevo web API  -> set BREVO_API_KEY (+ MAIL_FROM), sends over HTTPS port 443
+//   2) SMTP           -> set SMTP_HOST, SMTP_USER, SMTP_PASS
 let transporter = null;
+const apiReady = !!process.env.BREVO_API_KEY;
 const smtpReady = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-if (smtpReady) {
+if (!apiReady && smtpReady) {
   const nodemailer = require('nodemailer');
   transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -44,12 +51,37 @@ if (smtpReady) {
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
   });
 }
+function parseFrom() {
+  const raw = (process.env.MAIL_FROM || process.env.SMTP_USER || '').trim();
+  const m = raw.match(/^"?([^"<]*?)"?\s*<([^>]+)>$/);
+  return m ? { name: m[1].trim() || 'Newria', email: m[2].trim() } : { name: 'Newria', email: raw };
+}
 async function sendMail(to, subject, text, html) {
+  if (apiReady) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: parseFrom(), to: [{ email: to }], subject, textContent: text, htmlContent: html })
+    });
+    if (!r.ok) throw new Error('Brevo API ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    return;
+  }
   if (!transporter) {
-    console.log('\n[DEV MODE: SMTP not configured, email NOT sent]\nTo: %s\nSubject: %s\n%s\n', to, subject, text);
+    console.log('\n[DEV MODE: email not configured, email NOT sent]\nTo: %s\nSubject: %s\n%s\n', to, subject, text);
     return;
   }
   await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text, html });
+}
+
+// ---- notify the shop by email when a customer creates an account ----
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com';
+function notifyNewAccount(user) {
+  if (!NOTIFY_EMAIL) return;
+  const when = new Date(user.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Colombo', hour12: true }) + ' (Sri Lanka time)';
+  sendMail(NOTIFY_EMAIL, 'New Newria account created: ' + user.name,
+    `A new customer just created an account.\n\nName: ${user.name}\nEmail: ${user.email}\nContact number: ${user.phone || '-'}\nCreated: ${when}`,
+    `<p>A new customer just created an account.</p><p><b>Name:</b> ${esc(user.name)}<br><b>Email:</b> ${esc(user.email)}<br><b>Contact number:</b> ${esc(user.phone || '-')}<br><b>Created:</b> ${esc(when)}</p>`
+  ).catch(err => console.error('New-account notification failed:', err.message));
 }
 
 // ---- storage (atomic JSON file) ----
@@ -165,6 +197,7 @@ async function api(req, res, route) {
     db.users.push(user);
     const cookie = startSession(user, !!body.remember);
     save();
+    notifyNewAccount(user);
     sendMail(email, 'Welcome to Newria',
       `Hi ${name},\n\nYour Newria account has been created. Happy shopping!\n\n${BASE_URL}`,
       `<p>Hi ${esc(name)},</p><p>Your Newria account has been created. Happy shopping!</p><p><a href="${esc(BASE_URL)}">${esc(BASE_URL)}</a></p>`
@@ -179,6 +212,7 @@ async function api(req, res, route) {
     const user = db.users.find(u => u.email === email);
     // run the hash even if the user is unknown so timing doesn't reveal accounts
     const ok = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, hashPassword('x')), false);
+    if (!ok) console.log('[login failed] %s for %s (accounts stored: %d)', user ? 'wrong password' : 'no account with this email', email, db.users.length);
     if (!ok) return send(res, 401, { error: 'Incorrect email or password.' });
     const cookie = startSession(user, !!body.remember);
     save();
@@ -239,6 +273,28 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true });
   }
 
+  if (route === 'change-password') {
+    const u = currentUser(req);
+    if (!u) return send(res, 401, { error: 'Your session has expired. Please log in again.' });
+    if (limited('chpw:' + u.id, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
+    const current = String(body.currentPassword !== undefined ? body.currentPassword : (body.current_password || ''));
+    const next = String(body.newPassword !== undefined ? body.newPassword : (body.new_password || ''));
+    if (!current) return send(res, 400, { error: 'Please enter your current password.' });
+    if (next.length < 8 || next.length > 200) return send(res, 400, { error: 'New password must be at least 8 characters.' });
+    if (!verifyPassword(current, u.passwordHash)) return send(res, 403, { error: 'Your current password is incorrect.' });
+    if (next === current) return send(res, 400, { error: 'Your new password must be different from your current password.' });
+    u.passwordHash = hashPassword(next);
+    const sid = parseCookies(req).sid, keep = sid ? sha256(sid) : null;
+    db.sessions = db.sessions.filter(s => s.userId !== u.id || s.hash === keep);   // sign out other devices, stay logged in here
+    db.resets = db.resets.filter(r => r.userId !== u.id);                           // old reset links stop working
+    save();
+    sendMail(u.email, 'Your Newria password was changed',
+      `Hi ${u.name},\n\nYour password was just changed. If this wasn't you, reset it again straight away.`,
+      `<p>Hi ${esc(u.name)},</p><p>Your password was just changed. If this wasn't you, reset it again straight away.</p>`
+    ).catch(err => console.error('Confirmation email failed:', err.message));
+    return send(res, 200, { ok: true });
+  }
+
   return send(res, 404, { error: 'Not found.' });
 }
 
@@ -249,6 +305,8 @@ function serveStatic(req, res, pathname) {
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
+  const first = path.relative(PUBLIC_DIR, file).split(path.sep)[0].toLowerCase();
+  if (PRIVATE_NAMES.has(first) || first.startsWith('.')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
@@ -267,5 +325,5 @@ http.createServer((req, res) => {
   serveStatic(req, res, url.pathname);
 }).listen(PORT, () => {
   console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
-  console.log(smtpReady ? 'Email: SMTP configured.' : 'Email: SMTP NOT configured. Reset links will print here in the console (dev mode).');
+  console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
 });
