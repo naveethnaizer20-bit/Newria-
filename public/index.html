@@ -148,7 +148,7 @@
         .page { animation-duration: 0.2s; }
 
         .hero-text h1 { font-size: 44px; line-height: 1.15; font-weight: 500; letter-spacing: -1.5px; margin-top: 10px; position: relative; z-index: 2; }
-        .home-content { display: flex; flex-direction: column; min-height: calc(100vh - 120px); position: relative; }
+        .home-content { display: flex; flex-direction: column; min-height: 0; position: relative; }
         .category-cards { display: flex; justify-content: center; align-items: center; gap: 15px; width: 100%; position: absolute; top: 55%; left: 0; transform: translateY(-50%); padding: 0 20px; z-index: 10; }
         .card { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 28px; padding: 25px 15px; width: 45%; max-width: 160px; text-align: center; cursor: pointer; box-shadow: var(--shadow-card); transition: transform 0.2s; }
         .card:active { transform: scale(0.97); }
@@ -679,7 +679,7 @@
         .co-fee { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--text-dark); padding: 12px 16px; margin: 4px 0 12px; background: #fff; box-shadow: var(--shadow-card); border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; }
         .co-fee span, .co-fee b { color: var(--text-dark); font-weight: 600; }
         /* ===== Postal code finder ===== */
-        .pc-find { align-self: flex-start; background: none; border: none; padding: 2px 0 0; font-family: var(--font-sans); font-size: 12.5px; color: var(--text-dark); text-decoration: underline; cursor: pointer; }
+        .pc-find { align-self: flex-start; background: none; border: none; padding: 2px 0 0; font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; color: #000; text-decoration: none; cursor: pointer; }
         .pc-overlay { position: fixed; inset: 0; z-index: 1100; background: rgba(29,29,31,0.4); display: none; align-items: flex-end; justify-content: center; }
         .pc-overlay.open { display: flex; }
         .pc-sheet { background: var(--card-bg, #fff); width: 100%; max-width: 520px; max-height: 82vh; border-radius: 22px 22px 0 0; padding: 18px 16px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 30px rgba(0,0,0,0.18); }
@@ -868,8 +868,9 @@
         body[data-g="female"] .cart-badge { background: #ff7fa6; }
         /* ===== Front-screen profile icon shows the initials image when no gender is chosen ===== */
         .profile-icon-btn.has-initials .hdr-avatar { display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #ffffff, #efe9e4); box-shadow: 0 0 0 1.5px #000; color: var(--text-dark); font-family: var(--font-sans); font-style: normal; font-weight: 600; letter-spacing: 0.02em; font-size: 11px; line-height: 1; text-transform: uppercase; }
+        #search-results-page { animation: none; }
         /* ===== Continue shopping under the profile card ===== */
-        .acct-page .pf-continue { margin-top: 16px; }
+        .acct-page .co-btn.pf-continue { display: block; width: auto; min-width: 150px; max-width: calc(100% - 40px); margin: 18px auto 0; padding: 11px 26px; border-radius: 40px; font-size: 13.5px; text-align: center; }
 
         /* ===== Profile: Birthdate (Date / Month / Year) and Gender dropdowns, same style as Create an account ===== */
         .pf-row.pf-row-dob { flex-wrap: wrap; }
@@ -3268,6 +3269,7 @@
             if (id === 'cart-page') {
                 renderCart();
             }
+            if (id === 'learn-page') idlePreloadLearn();
         }
 
         let skipPops = 0;
@@ -3426,6 +3428,7 @@
             ).join('');
             document.getElementById('learnRule').textContent = g.rule;
             renderRoutine();
+            idlePreloadLearn();
             document.getElementById('learnTexture').innerHTML = TEXTURES.map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
         }
 
@@ -3501,17 +3504,6 @@
         // ========== SKIN TYPE x PRODUCT TYPE (powers "Shop ..." and the routine builder) ==========
         const SKIN_PAGE = { any: 'products-skincare-all', oily: 'products-skincare-oily', dry: 'products-skincare-dry', sensitive: 'products-skincare-sensitive' };
         const SKIN_LABEL = { any: 'All skin types', oily: 'Oily / acne-prone', dry: 'Dry / dehydrated', sensitive: 'Sensitive' };
-        function typeOfCard(card) {
-            const n = card.dataset.name.replace(/&amp;/g, '&').toLowerCase();
-            if (/\beye\b/.test(n)) return 'other';
-            if (/mask/.test(n)) return 'mask';
-            if (/\bsun\b|spf|sunscreen/.test(n)) return 'sunscreen';
-            if (/cleans|foam/.test(n)) return 'cleanser';
-            if (/toner|pads/.test(n)) return 'toner';
-            if (/serum|ampoule|essence/.test(n)) return 'serum';
-            if (/cream|lotion/.test(n) && !/mist/.test(n)) return 'moisturizer';
-            return 'other';
-        }
         function cardsOnPage(id) {
             const pg = document.getElementById(id), seen = new Set(), out = [];
             if (!pg) return out;
@@ -3532,14 +3524,24 @@
             mel1: ['oily'], mel4: ['oily']                                              // waterproof liners
         };
         const MAKEUP_TYPE = { 'Foundation': 'foundation', 'Eyebrow Pencil': 'brow', 'Eyeshadow Palette': 'palette', 'Eyeliner': 'eyeliner', 'Mascara': 'mascara', 'Lipstick': 'lipstick', 'Lip Gloss': 'lipgloss', 'Lip Tint': 'tint' };
-        const SC_ROUTINE_TYPES = ['cleanser', 'toner', 'serum', 'moisturizer', 'sunscreen', 'mask'];
-        const TYPE_LABEL = { cleanser: 'Cleansers', toner: 'Toners', serum: 'Serums', moisturizer: 'Moisturizers', sunscreen: 'Sunscreens', mask: 'Masks', foundation: 'Foundation', brow: 'Eyebrow pencils', palette: 'Eyeshadow palettes', eyeliner: 'Eyeliners', mascara: 'Mascaras', lipstick: 'Lipsticks', lipgloss: 'Lip glosses and balms', tint: 'Lip tints' };
-        const TYPE_ONE = { cleanser: 'Cleanser', toner: 'Toner', serum: 'Serum', moisturizer: 'Moisturizer', sunscreen: 'Sunscreen', mask: 'Mask', foundation: 'Foundation', brow: 'Eyebrow pencil', palette: 'Eyeshadow palette', eyeliner: 'Eyeliner', mascara: 'Mascara', lipstick: 'Lipstick', lipgloss: 'Lip gloss or balm', tint: 'Lip tint' };
+        const SC_ROUTINE_TYPES = ['cleansing-oil', 'cleanser', 'toner', 'serum', 'moisturizer', 'sunscreen', 'mask'];
+        const SC_TYPE_PAGE = { 'cleansing-oil': 'products-type-cleansing-oil', cleanser: 'products-type-cleanser', toner: 'products-type-toner', serum: 'products-type-serum', moisturizer: 'products-type-moisturizer', sunscreen: 'products-type-sunscreen', mask: 'products-type-mask' };
+        const TYPE_LABEL = { 'cleansing-oil': 'Cleansing oils', cleanser: 'Cleansers', toner: 'Toners', serum: 'Serums', moisturizer: 'Moisturizers', sunscreen: 'Sunscreens', mask: 'Masks', foundation: 'Foundation', brow: 'Eyebrow pencils', palette: 'Eyeshadow palettes', eyeliner: 'Eyeliners', mascara: 'Mascaras', lipstick: 'Lipsticks', lipgloss: 'Lip glosses and balms', tint: 'Lip tints' };
+        const TYPE_ONE = { 'cleansing-oil': 'Cleansing oil', cleanser: 'Cleanser', toner: 'Toner', serum: 'Serum', moisturizer: 'Moisturizer', sunscreen: 'Sunscreen', mask: 'Mask', foundation: 'Foundation', brow: 'Eyebrow pencil', palette: 'Eyeshadow palette', eyeliner: 'Eyeliner', mascara: 'Mascara', lipstick: 'Lipstick', lipgloss: 'Lip gloss or balm', tint: 'Lip tint' };
         function makeupTypeOf(card) {
             const it = [...card.querySelectorAll('.meta-item')].find(m => m.querySelector('span') && m.querySelector('span').textContent.trim() === 'Product Type');
             return it ? MAKEUP_TYPE[it.querySelector('strong').textContent.trim()] || 'other' : 'other';
         }
-        function productsFor(type, skin) {
+        // A skincare product belongs to the Product Type page it is listed on (matched by its photo, so renamed listings still match).
+        function cardKey(c) {
+            const im = c.querySelector('.product-photo');
+            return im ? (im.getAttribute('src') || '').split('?')[0] : (c.dataset.brand + '|' + c.dataset.name).toLowerCase();
+        }
+        const _typeKeys = {};
+        function typeKeys(type) {
+            return _typeKeys[type] || (_typeKeys[type] = new Set(cardsOnPage(SC_TYPE_PAGE[type]).map(cardKey)));
+        }
+        function productsFor(type, skin, wide) {
             if (!SC_ROUTINE_TYPES.includes(type)) {
                 const all = cardsOnPage('products-makeup-all').filter(c => makeupTypeOf(c) === type);
                 if (skin === 'any') return { list: all, fellBack: false };
@@ -3547,15 +3549,19 @@
                 const list = all.filter(suits).sort((x, y) => (MAKEUP_SKIN[y.dataset.id] ? 1 : 0) - (MAKEUP_SKIN[x.dataset.id] ? 1 : 0));
                 return list.length ? { list, fellBack: false } : { list: all, fellBack: true };
             }
-            let list = cardsOnPage(SKIN_PAGE[skin]).filter(c => typeOfCard(c) === type), fellBack = false;
-            if (!list.length && skin !== 'any') { list = cardsOnPage(SKIN_PAGE.any).filter(c => typeOfCard(c) === type); fellBack = true; }
+            const keys = typeKeys(type);
+            const pick = pg => cardsOnPage(pg).filter(c => keys.has(cardKey(c)));
+            let list = pick(SKIN_PAGE[skin]), fellBack = false;
+            if (!list.length && skin !== 'any') { list = pick(SKIN_PAGE.any); fellBack = true; }
+            if (!list.length && wide) { list = cardsOnPage(SC_TYPE_PAGE[type]); fellBack = 'all'; }
             return { list, fellBack };
         }
         function shopStep(type) {
-            if (type === 'cat-cleansing-oil') { showPage('products-type-cleansing-oil'); return; }
-            if (type === 'cat-cleanser') { showPage('products-type-cleanser'); return; }
-            const r = productsFor(type, learnSkin);
-            const sub = SKIN_LABEL[learnSkin] + ' · ' + TYPE_ONE[type] + (r.fellBack ? '. Nothing listed only for this skin type, so these suit all skin types.' : '');
+            if (type === 'cat-cleansing-oil') type = 'cleansing-oil';
+            else if (type === 'cat-cleanser') type = 'cleanser';
+            const r = productsFor(type, learnSkin, true);
+            const note = r.fellBack === 'all' ? '. Nothing listed only for this skin type, so here are all our ' + TYPE_LABEL[type].toLowerCase() + '.' : (r.fellBack ? '. Nothing listed only for this skin type, so these suit all skin types.' : '');
+            const sub = SKIN_LABEL[learnSkin] + ' · ' + TYPE_ONE[type] + note;
             showSearchPage(TYPE_LABEL[type] + ' for ' + SKIN_LABEL[learnSkin].toLowerCase(), sub, r.list.map(c => ({ card: c })), null);
         }
 
@@ -3575,12 +3581,12 @@
             const rows = [];
             ROUTINE_STEPS[learnTab].forEach(st => {
                 if (st[1] === 'LIPS') st = [st[0], (learnSkin === 'dry' || learnSkin === 'sensitive') ? 'lipgloss' : 'lipstick'];
-                let list = productsFor(st[1], learnSkin).list;
+                const face = c => !/\b(eye|lip)\b/i.test(c.dataset.name);
+                let list = productsFor(st[1], learnSkin).list.filter(face);
                 if (st[1] === 'cleanser') {
-                    const oil = list.filter(c => /oil/i.test(c.dataset.name)), water = list.filter(c => !/oil/i.test(c.dataset.name));
-                    if (learnTab === 'pm' && oil.length) rows.push({ label: 'Oil cleanse', card: oil[0] });
-                    const pick = water[0] || (learnTab === 'pm' ? null : list[0]);
-                    if (pick) rows.push({ label: learnTab === 'pm' && oil.length ? 'Cleanse 2' : 'Cleanse', card: pick });
+                    const oil = learnTab === 'pm' ? productsFor('cleansing-oil', learnSkin).list.filter(face) : [];
+                    if (oil.length) rows.push({ label: 'Oil cleanse', card: oil[0] });
+                    if (list[0]) rows.push({ label: oil.length ? 'Cleanse 2' : 'Cleanse', card: list[0] });
                     return;
                 }
                 if (list[0]) rows.push({ label: st[0], card: list[0] });
@@ -3689,6 +3695,7 @@
                 box.classList.add('show');
                 return;
             }
+            shown.forEach(row => preloadCards(row.kind === 'brand' ? row.b.products.slice(0, 4).map(p => p.card) : [row.e.card]));
             box.innerHTML = shown.map((row, i) => row.kind === 'brand'
                 ? `<div class="search-result-item" data-kind="brand" data-key="${escHtml(row.b.key)}"><span class="result-name">${escHtml(row.b.name)}</span><span class="result-brand">Brand · ${row.b.products.length} ${row.b.products.length === 1 ? 'product' : 'products'}</span></div>`
                 : `<div class="search-result-item" data-kind="product" data-idx="${searchProducts.indexOf(row.e)}"><span class="result-name">${escHtml(row.e.name)}</span><span class="result-brand">${escHtml(row.e.brand)}</span></div>`
@@ -3696,6 +3703,29 @@
             box.classList.add('show');
         }
 
+        // Photos are fetched ahead of the tap, so a searched / guided product opens already drawn (no loading, no pop-in)
+        const _preSeen = new Set(), _preImgs = [];
+        function preloadCards(cards) {
+            cards.forEach(c => c.querySelectorAll('img.product-photo').forEach(im => {
+                const u = im.getAttribute('src');
+                if (!u || _preSeen.has(u)) return;
+                _preSeen.add(u);
+                const i = new Image(); i.decoding = 'async'; i.src = u; _preImgs.push(i);
+            }));
+        }
+        function idlePreloadLearn() {
+            const run = () => {
+                const pg = document.getElementById('learn-page');
+                if (!pg || !pg.classList.contains('active')) return;
+                const cards = [];
+                GUIDE[learnTab].steps.forEach(st => (st.shops || [[st.type]]).forEach(x => {
+                    const t = x[0] === 'cat-cleansing-oil' ? 'cleansing-oil' : x[0] === 'cat-cleanser' ? 'cleanser' : x[0];
+                    if (t) productsFor(t, learnSkin, true).list.slice(0, 6).forEach(c => cards.push(c));
+                }));
+                preloadCards(cards);
+            };
+            if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 600 }); else setTimeout(run, 150);
+        }
         function themeOfEntry(e) {
             const pg = e.card.closest('.page');
             return pg ? (themeForPage(pg.id) || '') : '';
@@ -3704,9 +3734,11 @@
             document.getElementById('searchResultsTitle').textContent = title;
             document.getElementById('searchResultsSub').textContent = sub;
             const list = document.getElementById('searchResultsList');
+            preloadCards(entries.map(e => e.card));
             list.innerHTML = '';
             entries.forEach(e => {
                 const c = e.card.cloneNode(true);
+                c.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decoding = 'sync'; });
                 c.dataset.theme = themeOfEntry(e) || 'makeup';
                 const btn = c.querySelector('.add-to-cart-btn');
                 if (btn) btn.classList.remove('added');
