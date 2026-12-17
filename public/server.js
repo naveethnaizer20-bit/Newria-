@@ -23,11 +23,13 @@ try {
   });
 } catch (e) { /* no .env file */ }
 
+const handleNews = require('./news');          // daily brand headlines for the home page (see news.js)
+
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
-// Works whether the site files sit next to server.js (flat) or inside ./public
-const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : path.join(__dirname, 'public');
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml']);
+// Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -174,6 +176,7 @@ async function api(req, res, route) {
   if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
   cleanup();
 
+  if (route === 'news' && req.method === 'GET') return handleNews(req, res, send);
   if (route === 'me' && req.method === 'GET') {
     const u = currentUser(req);
     return send(res, 200, { user: u ? publicUser(u) : null });
