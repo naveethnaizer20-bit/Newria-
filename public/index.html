@@ -1497,6 +1497,52 @@ header,main.page,.about-section{zoom:var(--z,1)}
    for example window.NEWRIA_API = 'https://your-server.example.com'; Leave it empty when server.js serves this page itself. */
 window.NEWRIA_API = window.NEWRIA_API || '';
 </script>
+<style id="nw-stories-2">
+#nwStories{width:calc(100vw / var(--z,1));max-width:none;margin-left:calc(50% - 50vw / var(--z,1));padding-left:10px;padding-right:10px}
+#nwView .nw-box{padding-left:0;padding-right:0}.nw-bars,.nw-top,.nw-body h3,.nw-body p{padding-left:12px;padding-right:12px}.nw-go{margin:0 16px}
+.nw-story.user .nw-ring,.nw-story.add.has .nw-ring{background:linear-gradient(45deg,#fdc830,#f0582f 35%,#e1306c 65%,#b82ed0)}
+.nw-story.user.seen .nw-ring{background:#c9c9ce}
+.nw-story.add .nw-ring{position:relative;background:none}
+.nw-ring i.av{display:flex;align-items:center;justify-content:center;background-size:cover;background-color:#f2eee6;font:600 20px var(--font-sans);font-style:normal;color:#111}
+.nw-plus{position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:#111;color:#fff;border:3px solid #fff;font:700 18px/22px var(--font-sans)}
+#nwAdd{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#nwAdd>div{background:#fff;color:#111;width:min(480px,100%);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;font:14px/1.5 var(--font-sans)}
+@media(min-width:900px){#nwAdd{align-items:center}#nwAdd>div{border-radius:24px}}
+#nwAdd button{border:0;border-radius:30px;padding:13px;margin-top:10px;width:100%;background:#111;color:#fff;font:600 14px var(--font-sans);cursor:pointer}
+#nwAdd button.alt{background:#f1f1f3;color:#111}#nwAdd button:disabled{opacity:.5}
+#nwAdd img,#nwAdd video{display:block;width:100%;max-height:36dvh;object-fit:contain}
+#nwAdd .stars{display:flex;justify-content:center}#nwAdd .stars button{width:48px;margin:6px 0;padding:0;background:none;color:#ccc;font-size:32px}#nwAdd .stars button.on{color:#f5a623}
+#nwAdd textarea{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:14px;padding:12px;font:16px var(--font-sans)}
+#nwAdd .err{color:#b3374f;margin:8px 0 0;min-height:20px}
+</style>
+<style id="nw-stories-3">
+#home .desk-banners{margin-top:56px}
+#home .brand-marquee{margin-top:8px;margin-bottom:40px}
+#home .nw-sec:has(#nwNews){margin-bottom:44px}
+.nw-list article{padding:14px 0;border-top:1px solid #eee;color:#111;font:14px/1.45 var(--font-sans);text-align:left}
+.nw-list article small{display:block;color:#666;margin-top:4px}
+.nw-list{max-height:420px;overflow-y:auto}
+@media(min-width:900px){.nw-list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}}
+#nwView{background:#0b0f14}#nwView .nw-box{background:#0b0f14;color:#fff;max-width:520px}
+#nwView .nw-top strong{display:flex;align-items:center;gap:10px;font-size:14px}#nwView .nw-top small{opacity:.6}
+#nwView .nw-top i{width:36px;height:36px;border-radius:50%;background:#fff center/cover;color:#111;display:grid;place-items:center;font-style:normal;font-size:13px}
+#nwView .nw-top button{color:#fff;padding:0 4px}#nwView .nw-bars b{background:#555}#nwView .nw-bars b.done,#nwView .nw-bars b.cur::after{background:#fff}
+#nwView .nw-body img{margin-top:10px;border-radius:14px;background:#161b22}
+.nw-acts{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 16px 0}
+.nw-acts button{border:1px solid #666;background:none;color:#fff;border-radius:30px;padding:10px 18px;font:600 14px var(--font-sans);cursor:pointer}
+.nw-acts button.on{color:#ff4d7d;border-color:#ff4d7d}.nw-acts button:last-child:nth-child(3){order:-1;margin-right:auto}
+.nw-note{margin:0;min-height:0;text-align:center;word-break:break-all}
+#nwAdd{backdrop-filter:blur(8px)}
+#nwAdd>div{text-align:center;background:linear-gradient(180deg,#fdeaf1,#fff 45%)}
+#nwAdd h3{font:600 22px var(--font-sans);margin:8px 0 4px}
+#nwAdd .tiles{display:flex;gap:12px;margin:16px 0 6px}
+#nwAdd button.tile{flex:1;min-height:128px;border-radius:24px;color:#111;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+#nwAdd button.tile::before{display:block;font-size:34px;margin-bottom:8px}
+#nwAdd button.cam{background:#ffe0ea}#nwAdd button.cam::before{content:"📷"}
+#nwAdd button.gal{background:#e4e6fb}#nwAdd button.gal::before{content:"🖼️"}
+#nwAdd img,#nwAdd video{border-radius:20px}
+#nwAdd textarea{background:#fafafa;text-align:left}
+</style>
 </head>
 <body class="on-home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1607,14 +1653,8 @@ window.NEWRIA_API = window.NEWRIA_API || '';
     </section>
     <section class="nw-sec"><div class="nw-head"><h2>Recommended products</h2><span class="nw-arrows"><button type="button" data-rail="nwReco" data-d="-1" aria-label="Scroll left">‹</button><button type="button" data-rail="nwReco" data-d="1" aria-label="Scroll right">›</button></span></div><div class="nw-rail" id="nwReco"></div></section>
 <section class="nw-sec"><div class="nw-head"><h2>Recently viewed</h2><span class="nw-arrows"><button type="button" data-rail="nwRecent" data-d="-1" aria-label="Scroll left">‹</button><button type="button" data-rail="nwRecent" data-d="1" aria-label="Scroll right">›</button></span></div><div class="nw-rail" id="nwRecent"></div></section>
-<section class="nw-sec"><div class="nw-head"><h2>Latest news</h2><span class="nw-arrows"><button type="button" data-rail="nwNews" data-d="-1" aria-label="Scroll left">‹</button><button type="button" data-rail="nwNews" data-d="1" aria-label="Scroll right">›</button></span></div><div class="nw-rail" id="nwNews"></div></section>
-        <div class="brand-marquee" aria-label="Brands available at Newria">
-                <div class="bm-track">
-                    <div class="bm-set"><span class="bm-logo bm-boj" role="img" aria-label="Beauty of Joseon"></span><span class="bm-logo bm-cosrx" role="img" aria-label="COSRX"></span><span class="bm-logo bm-skin" role="img" aria-label="SKIN1004"></span><span class="bm-logo bm-anua" role="img" aria-label="Anua"></span><span class="bm-logo bm-alth" role="img" aria-label="Dr. Althea"></span><span class="bm-logo bm-lan" role="img" aria-label="Laneige"></span><span class="bm-logo bm-medi" role="img" aria-label="Medicube"></span><span class="bm-logo bm-aes" role="img" aria-label="AESTURA"></span><span class="bm-logo bm-torr" role="img" aria-label="Torriden"></span><span class="bm-logo bm-rlab" role="img" aria-label="Round Lab"></span><span class="bm-logo bm-mix" role="img" aria-label="Mixsoon"></span><span class="bm-logo bm-mheal" role="img" aria-label="Mediheal"></span><span class="bm-logo bm-jart" role="img" aria-label="Dr. Jart+"></span><span class="bm-logo bm-belif" role="img" aria-label="Belif"></span><span class="bm-logo bm-haru" role="img" aria-label="Haruharu Wonder"></span><span class="bm-logo bm-manyo" role="img" aria-label="Ma:nyo"></span><span class="bm-logo bm-rom" role="img" aria-label="Rom&amp;nd"></span><span class="bm-logo bm-peri" role="img" aria-label="Peripera"></span><span class="bm-logo bm-huda" role="img" aria-label="Huda Beauty"></span><span class="bm-logo bm-mac" role="img" aria-label="MAC"></span><span class="bm-logo bm-elf" role="img" aria-label="e.l.f."></span></div>
-                    <div class="bm-set" aria-hidden="true"><span class="bm-logo bm-boj" role="img" aria-label="Beauty of Joseon"></span><span class="bm-logo bm-cosrx" role="img" aria-label="COSRX"></span><span class="bm-logo bm-skin" role="img" aria-label="SKIN1004"></span><span class="bm-logo bm-anua" role="img" aria-label="Anua"></span><span class="bm-logo bm-alth" role="img" aria-label="Dr. Althea"></span><span class="bm-logo bm-lan" role="img" aria-label="Laneige"></span><span class="bm-logo bm-medi" role="img" aria-label="Medicube"></span><span class="bm-logo bm-aes" role="img" aria-label="AESTURA"></span><span class="bm-logo bm-torr" role="img" aria-label="Torriden"></span><span class="bm-logo bm-rlab" role="img" aria-label="Round Lab"></span><span class="bm-logo bm-mix" role="img" aria-label="Mixsoon"></span><span class="bm-logo bm-mheal" role="img" aria-label="Mediheal"></span><span class="bm-logo bm-jart" role="img" aria-label="Dr. Jart+"></span><span class="bm-logo bm-belif" role="img" aria-label="Belif"></span><span class="bm-logo bm-haru" role="img" aria-label="Haruharu Wonder"></span><span class="bm-logo bm-manyo" role="img" aria-label="Ma:nyo"></span><span class="bm-logo bm-rom" role="img" aria-label="Rom&amp;nd"></span><span class="bm-logo bm-peri" role="img" aria-label="Peripera"></span><span class="bm-logo bm-huda" role="img" aria-label="Huda Beauty"></span><span class="bm-logo bm-mac" role="img" aria-label="MAC"></span><span class="bm-logo bm-elf" role="img" aria-label="e.l.f."></span></div>
-                </div>
-            </div>
-    <h2 class="hm-h">Our brands</h2>
+<section class="nw-sec"><div class="nw-head"><h2>Latest news</h2></div><div class="nw-list" id="nwNews"></div></section>
+        <h2 class="hm-h">Our brands</h2>
     <div class="hm-brands">
         <button type="button" class="hm-brand skin" onclick="showPage('skincare-brand')"><b>Skincare brands</b><span>Shop by brand &rsaquo;</span></button>
         <button type="button" class="hm-brand make" onclick="showPage('makeup-brand')"><b>Makeup brands</b><span>Shop by brand &rsaquo;</span></button>
@@ -1625,6 +1665,12 @@ window.NEWRIA_API = window.NEWRIA_API || '';
         <div class="hm-art" aria-hidden="true"><span class="hm-bub b1"></span><span class="hm-bub b2"></span><span class="hm-bub b3"></span>
             <svg class="hm-chat" viewBox="0 0 64 64"><path d="M10 14h44a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H30l-12 10V46h-8a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z"/><circle cx="22" cy="30" r="2.500"/><circle cx="32" cy="30" r="2.500"/><circle cx="42" cy="30" r="2.500"/></svg></div>
     </section>
+        <div class="brand-marquee" aria-label="Brands available at Newria">
+                <div class="bm-track">
+                    <div class="bm-set"><span class="bm-logo bm-boj" role="img" aria-label="Beauty of Joseon"></span><span class="bm-logo bm-cosrx" role="img" aria-label="COSRX"></span><span class="bm-logo bm-skin" role="img" aria-label="SKIN1004"></span><span class="bm-logo bm-anua" role="img" aria-label="Anua"></span><span class="bm-logo bm-alth" role="img" aria-label="Dr. Althea"></span><span class="bm-logo bm-lan" role="img" aria-label="Laneige"></span><span class="bm-logo bm-medi" role="img" aria-label="Medicube"></span><span class="bm-logo bm-aes" role="img" aria-label="AESTURA"></span><span class="bm-logo bm-torr" role="img" aria-label="Torriden"></span><span class="bm-logo bm-rlab" role="img" aria-label="Round Lab"></span><span class="bm-logo bm-mix" role="img" aria-label="Mixsoon"></span><span class="bm-logo bm-mheal" role="img" aria-label="Mediheal"></span><span class="bm-logo bm-jart" role="img" aria-label="Dr. Jart+"></span><span class="bm-logo bm-belif" role="img" aria-label="Belif"></span><span class="bm-logo bm-haru" role="img" aria-label="Haruharu Wonder"></span><span class="bm-logo bm-manyo" role="img" aria-label="Ma:nyo"></span><span class="bm-logo bm-rom" role="img" aria-label="Rom&amp;nd"></span><span class="bm-logo bm-peri" role="img" aria-label="Peripera"></span><span class="bm-logo bm-huda" role="img" aria-label="Huda Beauty"></span><span class="bm-logo bm-mac" role="img" aria-label="MAC"></span><span class="bm-logo bm-elf" role="img" aria-label="e.l.f."></span></div>
+                    <div class="bm-set" aria-hidden="true"><span class="bm-logo bm-boj" role="img" aria-label="Beauty of Joseon"></span><span class="bm-logo bm-cosrx" role="img" aria-label="COSRX"></span><span class="bm-logo bm-skin" role="img" aria-label="SKIN1004"></span><span class="bm-logo bm-anua" role="img" aria-label="Anua"></span><span class="bm-logo bm-alth" role="img" aria-label="Dr. Althea"></span><span class="bm-logo bm-lan" role="img" aria-label="Laneige"></span><span class="bm-logo bm-medi" role="img" aria-label="Medicube"></span><span class="bm-logo bm-aes" role="img" aria-label="AESTURA"></span><span class="bm-logo bm-torr" role="img" aria-label="Torriden"></span><span class="bm-logo bm-rlab" role="img" aria-label="Round Lab"></span><span class="bm-logo bm-mix" role="img" aria-label="Mixsoon"></span><span class="bm-logo bm-mheal" role="img" aria-label="Mediheal"></span><span class="bm-logo bm-jart" role="img" aria-label="Dr. Jart+"></span><span class="bm-logo bm-belif" role="img" aria-label="Belif"></span><span class="bm-logo bm-haru" role="img" aria-label="Haruharu Wonder"></span><span class="bm-logo bm-manyo" role="img" aria-label="Ma:nyo"></span><span class="bm-logo bm-rom" role="img" aria-label="Rom&amp;nd"></span><span class="bm-logo bm-peri" role="img" aria-label="Peripera"></span><span class="bm-logo bm-huda" role="img" aria-label="Huda Beauty"></span><span class="bm-logo bm-mac" role="img" aria-label="MAC"></span><span class="bm-logo bm-elf" role="img" aria-label="e.l.f."></span></div>
+                </div>
+            </div>
     </main>
 
     <!-- SKINCARE -->
@@ -2344,7 +2390,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
         <h2 class="page-title">Create your own routine</h2>
         <p class="myr-intro">Choose products for each part of your day, name your routine and save it. You can make as many routines as you like.</p>
         <section class="myr-card" aria-label="Routine builder">
-            <input id="myrName" class="myr-name" type="text" maxlength="40" placeholder="Name your routine, e.g. Calm skin week" aria-label="Routine name" autocomplete="off">
+            <input id="myrName" class="myr-name" type="text" maxlength="40" placeholder="Name your routine" aria-label="Routine name" autocomplete="off">
             <div class="myr-tabs" id="myrTabs" role="tablist">
                 <button type="button" class="on" data-sec="am" role="tab">Skincare AM</button>
                 <button type="button" data-sec="pm" role="tab">Skincare PM</button>
@@ -5022,10 +5068,10 @@ BRANDS.forEach(([name])=>{
   const b=el('button','nw-story');b.type='button';b.style.setProperty('--c',ring);
   const r=el('span','nw-ring'),i=el('i');i.style.backgroundImage=logo[name];if(name==='Beauty of Joseon')i.className='boj';r.append(i);b.append(r,name);
   if(seen.includes(name))b.classList.add('seen');
-  const n=list.push({name,items,color:c,btn:b})-1;b.onclick=()=>open(n);rail.append(b);
+  const s={name,key:name,items,color:c,btn:b};list.push(s);b.onclick=()=>open(list.indexOf(s));
 });
 function open(n){bi=n;si=0;view.hidden=false;document.body.style.overflow='hidden';show();$('.nw-top button',view).focus()}
-function close(){clearTimeout(timer);view.hidden=true;document.body.style.overflow=''}
+function close(){clearTimeout(timer);view.hidden=true;document.body.style.overflow='';arrange()}
 function run(ms){clearTimeout(timer);left=ms;started=Date.now();timer=setTimeout(()=>step(1),ms)}
 function show(){
   const s=list[bi],p=s.items[si];view.classList.remove('nw-paused');
@@ -5033,10 +5079,10 @@ function show(){
   const bars=$('.nw-bars',view);bars.textContent='';
   s.items.forEach((x,i)=>bars.append(el('b',i<si?'done':i===si?'cur':'')));
   $('strong',view).textContent=s.name;$('img',body).src=p.img;$('img',body).alt=p.name;
-  $('h3',body).textContent=p.name;$('.d',body).textContent=p.desc;$('b',body).textContent=p.price?'Rs '+Number(p.price).toLocaleString():'';
-  remember(p.id);
-  if(si===s.items.length-1){s.btn.classList.add('seen');if(!seen.includes(s.name)){seen.push(s.name);put('newria_seen',seen)}}
-  run(6000);
+  $('h3',body).textContent=p.name;$('.d',body).textContent=p.desc;$('b',body).textContent=p.stars?'★'.repeat(p.stars)+'☆'.repeat(5-p.stars):p.price?'Rs '+Number(p.price).toLocaleString():'';
+  $('.nw-go',view).hidden=!!s.user;if(!s.user)remember(p.id);
+  if(si===s.items.length-1){s.btn.classList.add('seen');if(!seen.includes(s.key)){seen.push(s.key);put('newria_seen',seen)}}
+  deco(s);run(6000);
 }
 function step(d){
   si+=d;
@@ -5047,6 +5093,7 @@ function step(d){
 $('.nw-top button',view).onclick=close;
 /* Opens the exact product the customer tapped (the same single-product page the search uses) */
 function goExact(p){
+  if(p.stars)return step(1);
   close();remember(p.id);
   let idx=-1;
   try{
@@ -5073,6 +5120,209 @@ body.addEventListener('pointercancel',()=>{down=0;view.classList.remove('nw-paus
 view.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
 document.addEventListener('keydown',e=>{if(view.hidden)return;if(e.key==='Escape')close();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 
+/* seen to the back, brands and customers mixed */
+function arrange(){
+  const b=list.filter(x=>!x.user),u=list.filter(x=>x.user),mix=[];
+  for(let i=0;i<Math.max(b.length,u.length);i++){if(u[i])mix.push(u[i]);if(b[i])mix.push(b[i])}
+  list=[...mix.filter(x=>!seen.includes(x.key)),...mix.filter(x=>seen.includes(x.key))];
+  list.forEach(x=>{x.btn.classList.toggle('seen',seen.includes(x.key));rail.append(x.btn)});
+  rail.scrollLeft=0;
+}
+let me=null,preview=false;
+const initials=n=>String(n||'You').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const fullName=u=>u?(u.name||[u.firstName,u.lastName].filter(Boolean).join(' ')):'';
+function avatar(url,name){const r=el('span','nw-ring'),i=el('i','av');if(/^(https:|data:image)/.test(url||''))i.style.backgroundImage='url("'+url+'")';else i.textContent=initials(name);r.append(i);return r}
+const add=el('button','nw-story add');add.type='button';
+function drawAdd(){const r=avatar(me&&(me.photo||me.picture||me.avatar),fullName(me));r.append(el('span','nw-plus','+'));add.replaceChildren(r,'Add to story');rail.prepend(add)}
+async function loadStories(){
+  const r=await acctApi('me');me=r.ok&&r.user?r.user:null;preview=!r._json;
+  list=list.filter(x=>{if(x.user)x.btn.remove();return !x.user});
+  {const d=await acctApi('stories');liked=new Set(d.liked||[]);counts=d.counts||{};(d.ok&&d.stories||[]).forEach(t=>{
+    const b=el('button','nw-story user');b.type='button';b.append(avatar(t.photo,t.name),t.name);
+    const s={name:t.name,key:'u:'+t.id,id:t.id,mine:t.mine,off:t.off,comments:t.comments||[],at:t.at,photo:t.photo,user:true,btn:b,items:[{img:t.image,name:t.product,desc:t.review,stars:t.rating,makeup:true}]};
+    list.push(s);b.onclick=()=>open(list.indexOf(s))})}
+  arrange();drawAdd();demo();
+  const q=new URLSearchParams(location.search).get('story'),n=list.findIndex(x=>x.key===q);
+  if(n>-1&&!linked){linked=true;open(n)}
+}
+const OTHER=/\b(cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l'?oreal|maybelline|innisfree|etude|some by mi|klairs|isntree|pyunkang|dior|chanel|fenty|nyx|revlon|olay|ponds|vaseline|simple|la roche|bioderma|clinique|sephora|tirtir|numbuzin|missha|tonymoly|sulwhasoo)\b/i;
+const BAD=/\b(fuck\w*|shit\w*|bitch\w*|bastard|ass(hole)?|damn|crap|idiot|stupid|ugly|hate\w*|kill\w*|die|worst|terrible|awful|horrible|useless|garbage|trash|scam|fake|bad|sucks?|disgusting|pathetic)\b/i;
+function problem(t){
+  if(/[^\x20-\x7E\n‘’“”\u2013\u2014\p{Extended_Pictographic}\uFE0F]/u.test(t))return 'Please write your review in English only.';
+  if(OTHER.test(t))return 'Only Newria and the brands we stock can be mentioned.';
+  if(BAD.test(t))return 'Please remove harsh, negative or offensive words.';
+  return '';
+}
+function openAdd(tryIt){
+  if(!me&&tryIt!==true)return join();
+  const o=el('div');o.id='nwAdd';o.innerHTML='<div role="dialog" aria-modal="true" aria-label="Add to story"></div>';
+  const box=o.firstChild;let stream,img='',stars=0;
+  const stop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+  const shut=()=>{stop();o.remove()};
+  const btn=(t,f,c)=>{const b=el('button',c,t);b.type='button';b.onclick=f;return b};
+  const file=cam=>{const i=el('input');i.type='file';i.accept='image/*';if(cam)i.capture='environment';i.onchange=()=>i.files[0]&&use(URL.createObjectURL(i.files[0]));i.click()};
+  function use(src){const m=new Image();m.onload=()=>{const k=Math.min(1,1080/Math.max(m.width,m.height)),c=el('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.82);stop();review()};m.onerror=()=>alert('That file is not a readable photo.');m.src=src}
+  async function camera(){
+    if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices)return file(true);
+    try{stream=await navigator.mediaDevices.getUserMedia({video:true});if(!o.isConnected)return stop();
+      const v=el('video');v.autoplay=v.muted=v.playsInline=true;v.srcObject=stream;
+      box.replaceChildren(v,btn('Take photo',()=>{const c=el('canvas');c.width=v.videoWidth;c.height=v.videoHeight;if(!c.width)return;c.getContext('2d').drawImage(v,0,0);use(c.toDataURL('image/jpeg'))}),btn('Cancel',shut,'alt'));
+    }catch(e){box.prepend(el('p','err','Camera access was not allowed. Allow it in your browser or upload from gallery.'))}
+  }
+  function review(){
+    const pic=el('img');pic.src=img;pic.alt='Your product photo';
+    const row=el('div','stars'),ta=el('textarea'),err=el('p','err');ta.rows=3;ta.maxLength=300;ta.placeholder='Your review of the product';
+    const post=btn('Post',async()=>{
+      if(preview){err.textContent='Preview only: there is no server here to check the photo, so nothing is posted.';return}
+      post.disabled=true;err.textContent='Checking your photo and review…';
+      const r=await acctApi('stories',{image:img,rating:stars,review:ta.value.trim()});
+      if(r.ok&&r._json){shut();loadStories()}else{err.textContent=r.error||'Could not post. Please try again.';post.disabled=false}
+    });
+    const check=()=>{const p=problem(ta.value);err.textContent=p;post.disabled=!!p||!stars||ta.value.trim().length<3};
+    for(let n=1;n<=5;n++){const b=btn('★',()=>{stars=n;[...row.children].forEach((x,i)=>x.classList.toggle('on',i<n));check()});b.setAttribute('aria-label',n+' stars');row.append(b)}
+    ta.oninput=check;
+    box.replaceChildren(pic,row,ta,err,el('small','','Everyone visiting Newria will see your name, profile picture, photo and review.'),post,btn('Cancel',shut,'alt'));check();
+  }
+  const tiles=el('div','tiles');tiles.append(btn('Camera',camera,'tile cam'),btn('Upload from gallery',()=>file(false),'tile gal'));
+  box.append(el('h3','','Share your glow ✨'),el('p','','Show us a Newria product. No people or other brands.'),tiles,btn('Cancel',shut,'alt'));
+  o.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  document.body.append(o);
+}
+add.onclick=()=>openAdd();
+arrange();drawAdd();loadStories();
+/* refresh after sign in or out */
+let who='';setInterval(()=>{const w=typeof currentUser!=='undefined'&&currentUser?String(currentUser.email):'';if(w!==who){who=w;loadStories()}},1500);
+
+/* like, share, delete */
+let liked=new Set(),counts={},linked=false;
+const acts=el('div','nw-acts'),note=el('p','nw-note');$('.nw-box',view).append(note,acts);
+function say(t){note.textContent=t;setTimeout(()=>{if(note.textContent===t)note.textContent=''},3500)}
+function pause(){clearTimeout(timer);view.classList.add('nw-paused')}
+function join(){
+  const o=el('div');o.id='nwAdd';const box=el('div');o.append(box);
+  const b=(t,f,c)=>{const x=el('button',c,t);x.type='button';x.onclick=()=>{o.remove();f&&f()};return x};
+  box.append(el('h3','','Join Newria to post'),el('p','','Create an account to add your story and like others.'),b('Create account',()=>showPage('account-register')));
+  if(preview)box.append(b('Preview the upload screen',()=>openAdd(true),'alt'));
+  box.append(b('Not now',null,'alt'));document.body.append(o);
+}
+function deco(s){
+  view.classList.toggle('cust',!!s.user);dotStory=dotBtn=null;view.querySelectorAll('.nw-dots,.nw-panel').forEach(x=>x.remove());
+  const who=$('.nw-top strong',view),av=el('i','av');
+  if(s.user){if(/^(https:|data:image)/.test(s.photo||''))av.style.backgroundImage='url("'+s.photo+'")';else av.textContent=initials(s.name)}else av.style.backgroundImage=logo[s.name];
+  who.replaceChildren(av,s.name);if(s.at)who.append(el('small','',Math.max(1,Math.round((Date.now()-s.at)/36e5))+'h'));
+  note.textContent='';
+  const b=(t,f,c)=>{const x=el('button',c,t);x.type='button';x.onclick=f;return x};
+  const on=liked.has(s.key);
+  const like=b((on?'♥':'♡')+(s.mine&&counts[s.key]?' '+counts[s.key]:''),async()=>{
+    if(!me)return say('Create an account to like stories.');
+    const r=await acctApi('stories',{action:'like',key:s.key});
+    if(!r.ok||!r._json)return say(r.error||'Could not save your like.');
+    r.liked?liked.add(s.key):liked.delete(s.key);counts[s.key]=r.count;pause();deco(s);run(4000);view.classList.remove('nw-paused')},on?'on':'');
+  like.setAttribute('aria-label','Like');
+  const share=b('Share',async()=>{
+    pause();const url=(preview?'https://www.newria.com.lk/':location.origin+location.pathname)+'?story='+encodeURIComponent(s.key);
+    try{if(navigator.share)await navigator.share({title:s.name+' on Newria',url});else{await navigator.clipboard.writeText(url);say('Link copied.')}}catch(e){if(e.name!=='AbortError')say(url)}});
+  acts.replaceChildren(like,share);
+  if(s.user)return custom(s,like,share);
+  if(s.mine){const del=b('Delete story',async()=>{
+    pause();if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete';return}
+    const r=await acctApi('stories',{action:'delete',id:s.id});
+    if(r.ok&&r._json){close();loadStories()}else say(r.error||'Could not delete.')});acts.append(del)}
+}
+
+/* customer story layout */
+const ABUSE=/\b(fuck\w*|shit\w*|bitch\w*|bastard|asshole|idiot|stupid|moron|slut|whore|kill (you|yourself)|kys|die)\b/i;
+const mk=(t,c,f,label)=>{const x=el('button',c,t);x.type='button';x.onclick=f;if(label)x.setAttribute('aria-label',label);return x};
+const ICON=p=>'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
+async function call(s,body){
+  if(window.NEWRIA_DEMO&&s.demo)return{ok:true,_json:true,names:['Sample friend'],comment:{id:'d'+Date.now(),mine:true,name:'You',text:body.text}};
+  return acctApi('stories',Object.assign({id:s.id},body));
+}
+const good=r=>r.ok&&r._json;
+function resume(){if(view.hidden||view.querySelector('.nw-panel'))return;view.classList.remove('nw-paused');run(4000)}
+function panel(title){
+  pause();view.querySelectorAll('.nw-panel').forEach(x=>x.remove());
+  const p=el('div','nw-panel'),head=el('div','nw-phead');head.append(el('b','',title),mk('×','',()=>{p.remove();resume()},'Close panel'));p.append(head);$('.nw-box',view).append(p);return p;
+}
+const cid=c=>String(c.id||c.name+'|'+c.text);
+const seenC=s=>get('newria_cseen_'+s.key);
+let dotBtn=null,dotStory=null;
+function dot(){
+  if(!dotBtn||!dotStory)return;const s=dotStory,old=seenC(s);dotBtn.querySelectorAll('.nw-red,.nw-num').forEach(x=>x.remove());
+  if(s.comments.length)dotBtn.append(el('span','nw-num',s.comments.length));
+  if(!s.off&&s.comments.some(c=>!c.mine&&!old.includes(cid(c))))dotBtn.append(el('span','nw-red'));
+}
+function comments(s){
+  const p=panel('Comments');put('newria_cseen_'+s.key,s.comments.map(cid));dot();
+  if(s.off)p.append(el('p','','Comments are turned off.'));
+  else if(!s.comments.length)p.append(el('p','','No comments yet.'));
+  else s.comments.forEach(c=>{
+    const r=el('div','nw-cm'),a=el('div');r.append(el('b','',c.name+' '),c.text,a);
+    const act=async(action,done)=>{
+      if(!me&&!s.demo)return say('Create an account first.');
+      const res=await call(s,{action,commentId:c.id});if(!good(res))return say(res.error||'Could not save.');done(res)};
+    const lk=mk((c.liked?'♥':'♡')+' Like'+(c.likes?' '+c.likes:''),c.liked?'on':'',()=>act('like-comment',res=>{
+      c.liked=s.demo?!c.liked:res.liked;c.likes=s.demo?(c.liked?1:0):res.count;comments(s)}));
+    a.append(lk);
+    if(s.mine||c.mine)a.append(mk('Delete','',e=>{const x=e.target;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to delete';return}
+      act('delete-comment',()=>{s.comments.splice(s.comments.indexOf(c),1);comments(s)})}));
+    if(s.mine&&!c.mine){const rp=mk(c.reported?'Reported':'Report','',()=>act('report-comment',()=>{c.reported=true;comments(s)}));rp.disabled=!!c.reported;a.append(rp)}
+    p.append(r);
+  });
+}
+/* picks up new comments while a story is open */
+setInterval(async()=>{
+  if(view.hidden||!dotStory||dotStory.demo||document.hidden)return;
+  const s=dotStory,d=await acctApi('stories'),t=d.ok&&(d.stories||[]).find(x=>'u:'+x.id===s.key);
+  if(t){s.comments=t.comments||[];dot()}
+},20000);
+function options(s){
+  const p=panel('Story options');
+  p.append(mk('Edit rating and review','',()=>edit(s)),
+    mk(s.off?'Turn comments on':'Turn comments off','',async()=>{const r=await call(s,{action:'toggle',off:!s.off});if(!good(r))return say(r.error||'Could not save.');s.off=!s.off;deco(s);resume()}),
+    mk('See who liked it','',async()=>{const r=await call(s,{action:'likers'});if(!good(r))return say(r.error||'Could not load.');const l=panel('Liked by');(r.names.length?r.names:['No likes yet']).forEach(n=>l.append(el('p','',n)))}),
+    mk('Delete story','danger',e=>{const x=e.target;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to delete';return}
+      call(s,{action:'delete'}).then(r=>{if(!good(r))return say(r.error||'Could not delete.');close();if(s.demo){list.splice(list.indexOf(s),1);s.btn.remove()}else loadStories()})}));
+}
+function edit(s){
+  const p=panel('Edit your review'),it=s.items[0],sel=el('select'),ta=el('textarea'),err=el('p');
+  for(let n=5;n;n--){const o=el('option','','★'.repeat(n));o.value=n;sel.append(o)}
+  sel.value=it.stars;ta.value=it.desc;ta.maxLength=300;ta.rows=3;sel.setAttribute('aria-label','Rating');ta.setAttribute('aria-label','Review');
+  ta.onkeydown=e=>e.stopPropagation();
+  p.append(sel,ta,err,mk('Save','',async()=>{
+    const text=ta.value.trim(),bad=problem(text);if(bad||text.length<3){err.textContent=bad||'Write a short review.';return}
+    err.textContent='Checking…';const r=await call(s,{action:'edit',rating:+sel.value,review:text});
+    if(!good(r)){err.textContent=r.error||'Could not save.';return}
+    it.stars=+sel.value;it.desc=text;p.remove();show()}));
+}
+function custom(s,like,share){
+  if(s.mine)$('.nw-top',view).insertBefore(mk('⋮','nw-dots',()=>options(s),'Story options'),$('.nw-top button:last-child',view));
+  s.comments=s.comments||[];
+  const input=el('input','nw-say');input.maxLength=200;input.disabled=!!s.off;
+  input.placeholder=s.off?'Comments are off':'Add a comment…';input.setAttribute('aria-label','Add a comment');
+  input.onfocus=()=>{pause();if(!me&&!s.demo){input.blur();say('Create an account to comment.')}};
+  input.onblur=()=>{if(!input.value)resume()};
+  input.onkeydown=async e=>{
+    e.stopPropagation();if(e.key!=='Enter')return;
+    const text=input.value.trim();if(!text)return;
+    if(ABUSE.test(text))return say('Please remove abusive or harmful words.');
+    const r=await call(s,{action:'comment',text});if(!good(r))return say(r.error||'Could not post your comment.');
+    s.comments.push(r.comment);input.value='';comments(s)};
+  input.enterKeyHint='send';
+  const read=mk('','',()=>comments(s),'Read comments');read.innerHTML=ICON('M20.7 17a10 10 0 1 0-3.6 3.6L22 22z');
+  read.classList.add('nw-ic');like.classList.add('nw-ic');share.classList.add('nw-ic');dotBtn=read;dotStory=s;dot();
+  like.innerHTML=ICON('M12 21S2 14.8 2 8.8C2 5.6 4.4 3.5 7.2 3.5c2 0 3.8 1.1 4.8 2.9 1-1.800 2.8-2.900 4.8-2.900 2.8 0 5.2 2.1 5.2 5.3C22 14.800 12 21 12 21z');
+  if(s.mine&&counts[s.key])like.append(' '+counts[s.key]);
+  share.textContent='';share.innerHTML=ICON('M22 3H2l7.2 7.1L11.7 21 22 3zM9.2 10.1l7.3-3.3');share.setAttribute('aria-label','Share');
+  acts.replaceChildren(input,read,like,share);
+}
+function demo(){
+  if(!window.NEWRIA_DEMO||list.some(x=>x.demo))return;
+  const img='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360"><rect width="300" height="360" fill="#f7e9f0"/><rect x="122" y="60" width="56" height="50" rx="10" fill="#b9a8ef"/><rect x="90" y="108" width="120" height="200" rx="26" fill="#fff"/><rect x="90" y="180" width="120" height="56" fill="#f6d6df"/></svg>');
+  const b=el('button','nw-story user');b.type='button';b.append(avatar('','Sample Customer'),'Sample story');
+  const s={name:'Sample Customer',key:'u:demo',id:'demo',demo:true,mine:true,user:true,at:Date.now()-36e5,comments:[{name:'Sample friend',text:'Lovely!'}],btn:b,items:[{img,name:'Sample product',desc:'This is a sample review, shown in the preview only.',stars:5,makeup:true}]};
+  list.unshift(s);b.onclick=()=>open(list.indexOf(s));arrange();drawAdd();
+}
 /* recently viewed */
 function goTo(p){showPage(p.page);remember(p.id);setTimeout(()=>p.card.scrollIntoView({block:'center'}),80)}
 function remember(id){const r=get('newria_recent').filter(x=>x!==id);r.unshift(id);put('newria_recent',r.slice(0,12));drawRecent()}
@@ -5089,20 +5339,13 @@ if('IntersectionObserver' in window){
   document.querySelectorAll('.page .product-display-card[data-id]').forEach(c=>io.observe(c));
 }
 
-/* latest news */
-const news=$('#nwNews'),cards={};
-BRANDS.forEach(([n])=>{
-  const a=el('a','nw-card nw-news'),i=el('i'),t=el('span','','Read the latest '+n+' news'),d=el('small','','Opens Google News');
-  i.style.backgroundImage=logo[n];if(n==='Beauty of Joseon')i.className='boj';a.target='_blank';a.rel='noopener';
-  a.href='https://news.google.com/search?q='+encodeURIComponent('"'+n+'" beauty when:30d');
-  a.append(i,el('b','',n),t,d);news.append(a);cards[n]={a,t,d};
-});
-let loaded=0;
-function loadNews(){
+/* latest news, shown here on the site */
+const news=$('#nwNews');let loaded=0;
+async function loadNews(){
   if(Date.now()-loaded<36e5)return;loaded=Date.now();
-  fetch((window.NEWRIA_API || '') + '/api/news').then(r=>r.ok?r.json():Promise.reject()).then(data=>{
-    Object.entries(data).forEach(([n,x])=>{const c=cards[n];if(!c||!x||!/^https:/.test(x.link))return;c.a.href=x.link;c.t.textContent=x.title;c.d.textContent=new Date(x.date).toLocaleDateString()});
-  }).catch(()=>{loaded=0});
+  const r=await acctApi('stories',{action:'news'}),items=r.ok&&r.news||[];
+  if(!items.length){loaded=0;news.replaceChildren(el('p','nw-empty','Skincare news will appear here shortly.'));return}
+  news.replaceChildren(...items.map(n=>{const a=el('article');a.append(el('b','',n.title),el('small','',n.source+', '+new Date(n.date).toLocaleDateString()));return a}));
 }
 loadNews();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadNews()});
 
@@ -5236,7 +5479,7 @@ document.querySelectorAll('[data-rail]').forEach(b=>b.onclick=()=>{const r=docum
         var total = draft.am.length + draft.pm.length + draft.mk.length;
         if (!total) return msg('Add at least one product before saving.', true);
         var list = load(), name = ($('myrName').value || '').trim() || ('My routine ' + (list.length + 1));
-        var r = { id: draft.id || Date.now().toString(36), name: name, am: draft.am.slice(), pm: draft.pm.slice(), mk: draft.mk.slice(), ts: Date.now() };
+        var r = { id: draft.id || Date.now().toString(36), name: name, am: inOrder(draft.am), pm: inOrder(draft.pm), mk: inOrder(draft.mk), ts: Date.now() };
         var at = list.findIndex(function (x) { return x.id === r.id; });
         if (at > -1) list[at] = r; else list.unshift(r);
         var ok = store(list); fresh(); $('myrName').value = ''; $('myrPicker').hidden = true; sec = 'am'; refresh(); renderSaved();
@@ -5262,7 +5505,7 @@ document.querySelectorAll('[data-rail]').forEach(b=>b.onclick=()=>{const r=docum
             btns.append(ed, del); head.append(t, btns); card.append(head);
             ['am', 'pm', 'mk'].forEach(function (k) {
                 if (!r[k].length) return; var g = h('div', 'myr-group ' + k); g.append(h('h5', '', SEC[k]));
-                r[k].forEach(function (id, i) {
+                inOrder(r[k]).forEach(function (id, i) {
                     var p = c.get(id); if (!p) return; var b = h('button', 'myr-item'), tx = h('div', 'myr-tx'); b.type = 'button';
                     tx.append(h('small', '', p.brand), h('b', '', p.name), h('em', '', money(p)));
                     b.append(h('span', 'n', String(i + 1)), thumb(p), tx); b.onclick = function () { openProduct(p); }; g.append(b);
@@ -5272,8 +5515,512 @@ document.querySelectorAll('[data-rail]').forEach(b=>b.onclick=()=>{const r=docum
             box.append(card);
         });
     }
+    /* step order */
+    var SKIN = [/spf|sun(screen)?\b/i, /sleeping/i, /\beye\b/i, /cleansing (oil|balm)/i, /cleans|foam/i, /\bpad\b|aha|peel/i, /toner/i, /essence/i, /serum|ampoule/i, /mask/i, /cream|lotion|moistur|balm/i];
+    var SKINSTEP = [10, 9, 7, 0, 1, 2, 3, 4, 5, 6, 8];
+    var MAKE = [/primer/i, /foundation|cushion|\bbb\b|skin tint/i, /concealer/i, /powder(?!.*(blush|brow))/i, /contour|bronz/i, /blush|cheek/i, /highlight/i, /brow/i, /shadow|palette/i, /liner(?!.*lip)/i, /mascara|lash/i, /lip|tint|gloss/i, /setting|fix/i];
+    function step(id) {
+        var p = catalog().get(id); if (!p) return 99;
+        var list = p.mk ? MAKE : SKIN, n = list.findIndex(function (x) { return x.test(p.name); });
+        return n < 0 ? (p.mk ? 50 : 8) : p.mk ? n : SKINSTEP[n];
+    }
+    function inOrder(ids) { return ids.slice().sort(function (a, b) { return step(a) - step(b); }); }
+
+    /* "Add to routine" beside every Add to cart button */
+    var fromRoutine = false;
+    document.querySelectorAll('.add-to-cart-btn').forEach(function (c) {
+        var b = h('button', 'atr-btn', 'Add to routine'); b.type = 'button'; c.after(b);
+    });
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.atr-btn'); if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        choose(b.closest('.product-display-card').dataset.id);
+    }, true);
+    function choose(id) {
+        var p = catalog().get(id); if (!p) return;
+        var part = p.mk ? 'mk' : 'am', o = h('div'), box = h('div'); o.id = 'nwAdd'; o.append(box);
+        function btn(t, f, c) { var x = h('button', c || '', t); x.type = 'button'; x.onclick = f; return x; }
+        function done(text) { box.replaceChildren(h('h3', '', text), btn('Done', function () { o.remove(); })); }
+        function add(target) {
+            var list = load(), r = list.find(function (x) { return x.id === target.id; });
+            if (!r) { r = target; list.unshift(r); }
+            if (r[part].indexOf(id) < 0) r[part] = inOrder(r[part].concat(id));
+            r.ts = Date.now();
+            var ok = store(list);
+            if (draft.id === r.id && draft[part].indexOf(id) < 0) { draft[part].push(id); refresh(); }
+            renderSaved(); done(ok ? 'Added to ' + r.name : 'Added for this visit only');
+        }
+        box.append(h('h3', '', 'Add to routine'), h('p', '', p.brand + ': ' + p.name));
+        if (!p.mk) {
+            var tabs = h('div', 'atr-parts');
+            ['am', 'pm'].forEach(function (k) {
+                tabs.append(btn(SEC[k], function () { part = k; tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('alt', x.textContent !== SEC[k]); }); }, k === 'am' ? '' : 'alt'));
+            });
+            box.append(tabs);
+        }
+        if (fromRoutine) box.append(btn('The routine I’m building now', function () {
+            if (draft[part].indexOf(id) < 0) draft[part].push(id);
+            sec = part; refresh(); done('Added to your new steps');
+        }));
+        load().forEach(function (r) { box.append(btn(r.name, function () { add(r); }, 'alt')); });
+        var name = h('input', 'myr-name'); name.maxLength = 40; name.placeholder = 'New routine name'; name.setAttribute('aria-label', 'New routine name');
+        box.append(name, btn('Create routine and add', function () {
+            add({ id: Date.now().toString(36), name: name.value.trim() || 'My routine ' + (load().length + 1), am: [], pm: [], mk: [] });
+        }), btn('Cancel', function () { o.remove(); }, 'alt'));
+        o.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+        document.body.append(o);
+    }
+
+    /* searching from the routine page shows only Add to routine */
+    function setFrom(v) { fromRoutine = v; document.body.classList.toggle('from-routine', v); }
+    document.addEventListener('focusin', function (e) {
+        if (e.target.matches('input.search-bar, #searchInput, .desk-search-slot input, header input')) setFrom(page.classList.contains('active') || (fromRoutine && !!document.querySelector('.page.active #searchResultsSub')));
+    });
+    new MutationObserver(function () {
+        var a = document.querySelector('.page.active');
+        if (fromRoutine && a && a !== page && !a.querySelector('#searchResultsSub')) setFrom(false);
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
     refresh(); renderSaved();
     if ('MutationObserver' in window) new MutationObserver(function () { if (page.classList.contains('active')) renderSaved(); }).observe(page, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<style id="nw-routine-4">
+#home .hm-routine{margin-top:48px;margin-bottom:48px}#home .hm-routine+*{margin-top:0}
+.nw-plus{font-size:0}.nw-plus::before,.nw-plus::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:2px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
+.nw-plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.atr-btn{border:1.5px solid #111;background:#fff;color:#111;border-radius:25px;padding:9px 14px;font:500 12px var(--font-sans);cursor:pointer;white-space:nowrap}
+:has(>.atr-btn){flex-wrap:wrap;gap:8px}
+body.from-routine .page:has(#searchResultsSub) .add-to-cart-btn{display:none}
+.atr-parts{display:flex;gap:8px}
+#routine-page .atr-hero{background:linear-gradient(135deg,#fbe3d3 0%,#f6d6df 55%,#e4dcf6 100%);border-radius:28px;padding:26px 22px;margin-bottom:18px;box-shadow:var(--shadow-card);text-align:center}
+#routine-page .atr-hero .myr-intro{color:#4a4a4f;margin:8px 0}
+#routine-page .myr-card{background:linear-gradient(180deg,#fff6ef,#fff 30%,#f7f3fd)}
+#routine-page .myr-tabs button[data-sec=am]{background:#ffe9c9;color:#8a5516}
+#routine-page .myr-tabs button[data-sec=pm]{background:#dedcfb;color:#43408f}
+#routine-page .myr-tabs button[data-sec=mk]{background:#ffd9e4;color:#97324f}
+#routine-page .myr-tabs button.on{box-shadow:inset 0 0 0 2px currentColor}
+#routine-page .myr-saved{background:linear-gradient(135deg,#fff3ec,#fff 45%,#f3effc)}
+#routine-page .myr-item{background:#fff}
+</style>
+<style id="nw-routine-5">
+body:has(#routine-page.active){background:linear-gradient(160deg,#f6d6df 0%,#ecd9ee 50%,#e4dcf6 100%) fixed !important}
+#routine-page .myr-card{background:linear-gradient(180deg,#fdf0f5,#fff 35%,#f3effc)}
+#routine-page .myr-saved{background:linear-gradient(135deg,#fdf0f5,#fff 45%,#f3effc)}
+.atr-btn{border:0;background:linear-gradient(135deg,#f6d6df,#e4dcf6);color:#111}
+</style>
+<style id="nw-routine-6">
+body:has(#routine-page.active) .sphere{background:radial-gradient(circle at 30% 30%,#fff 0%,#ffe3ec 45%,#ffc9da 100%);box-shadow:15px 25px 35px rgba(214,90,130,.12),inset -8px -8px 20px rgba(255,255,255,.7)}
+</style>
+<style id="nw-line-7">
+#nwStories{background:linear-gradient(rgba(0,0,0,.09),rgba(0,0,0,.09)) no-repeat 50% 0 / calc(100% - 32px) 1px}
+</style>
+<style id="nw-custom-8">
+#nwView .nw-box{position:relative}#nwView .nw-top strong{margin-right:auto}#nwView .nw-dots{margin-right:14px}
+#nwView.cust .nw-body h3{display:none}
+#nwView.cust .nw-body img{margin:12px 16px 0;width:calc(100% - 32px);border:1px solid #444}
+#nwView.cust .nw-body p:last-child{order:1;margin:10px 0 4px;text-align:left;font-size:26px;letter-spacing:4px;color:#f5a623}
+#nwView.cust .nw-body p.d{order:2;margin:0 16px;padding:12px 14px;border:1px solid #555;border-radius:14px;text-align:left;font-size:14px;min-height:44px;max-height:18dvh;overflow:auto}
+#nwView.cust .nw-acts{gap:6px;padding-left:12px;padding-right:12px}
+#nwView.cust .nw-acts button{border:0;padding:10px 8px;display:flex;align-items:center;gap:4px;order:0;margin:0}
+.nw-say{flex:1;min-width:0;background:none;color:#fff;border:1px solid #666;border-radius:30px;padding:11px 16px;font:16px var(--font-sans)}
+.nw-panel{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow:auto;z-index:5;background:#fff;color:#111;border-radius:22px 22px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:left;font:14px/1.5 var(--font-sans)}
+.nw-phead{display:flex;justify-content:space-between;align-items:center}.nw-phead button{border:0;background:none;font-size:24px;cursor:pointer;color:#111}
+.nw-panel>button{display:block;width:100%;margin-top:8px;padding:13px;border:0;border-radius:14px;background:#f1f1f3;color:#111;font:600 14px var(--font-sans);cursor:pointer}
+.nw-panel>button.danger{background:#fde8ec;color:#a02a45}
+.nw-panel select,.nw-panel textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid #ddd;border-radius:12px;font:16px var(--font-sans)}
+</style>
+<style id="nw-ai-style">
+.cd-toggle,.cd-toggle:hover{color:#000!important;font-weight:700}
+#nwView .nw-acts .nw-ic{position:relative;padding:8px 6px;font-size:13px}
+#nwView .nw-acts .nw-ic.on svg{fill:#ff3b5c;stroke:#ff3b5c}
+.nw-red{position:absolute;top:4px;right:1px;width:10px;height:10px;border-radius:50%;background:#ff2d2d;border:2px solid #0b0f14}
+.nw-cm{padding:10px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+.nw-cm div{display:flex;gap:16px;margin-top:4px}
+.nw-cm button{border:0;background:none;padding:4px 0;font:600 12px var(--font-sans);color:#666;cursor:pointer}
+.nw-cm button.on{color:#e0245e}
+#nwAi{position:fixed;z-index:99990;width:84px;height:88px;padding:0;border:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#nwAi{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;outline:none;box-shadow:none}
+#nwAi:focus-visible{outline:2px solid #c98aa8;border-radius:50%}
+#nwAi img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(60,30,60,.35))}
+#nwAiHi{position:fixed;z-index:99990;max-width:190px;background:#fff;color:#111;border-radius:16px;padding:10px 28px 10px 14px;font:13px/1.4 var(--font-sans);box-shadow:0 6px 22px rgba(0,0,0,.18);cursor:pointer}
+#nwAiHi span{position:absolute;right:9px;top:5px;font-size:17px;color:#777}
+#nwAiBox{position:fixed;z-index:99991;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(370px,calc(100vw - 24px));height:min(540px,75dvh);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:22px;box-shadow:0 14px 50px rgba(0,0,0,.25);overflow:hidden;font:14px/1.45 var(--font-sans)}
+#nwAiHi[hidden],#nwAiBox[hidden]{display:none}
+.ai-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#f6d6df,#e4dcf6)}
+.ai-head img{width:40px;height:40px;object-fit:contain}.ai-head b{flex:1}
+.ai-head button{border:0;background:none;font-size:26px;cursor:pointer;color:#111}
+.ai-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.ai-msg{max-width:88%;padding:9px 13px;border-radius:16px;background:#f4eff8;align-self:flex-start;white-space:pre-line}
+.ai-msg.me{align-self:flex-end;background:#111;color:#fff}
+.ai-card{display:flex;gap:10px;border:1px solid #eee;border-radius:16px;padding:8px;flex:none}
+.ai-card img{width:62px;height:80px;object-fit:contain}
+.ai-card div{flex:1;min-width:0}.ai-card small{display:block;color:#666}
+.ai-acts{flex:none}.ai-card button,.ai-chips button,.ai-acts button{border:1px solid #111;background:#fff;color:#111;border-radius:20px;padding:6px 12px;margin:6px 6px 0 0;font:600 12px var(--font-sans);cursor:pointer}
+.ai-card button.buy{background:#111;color:#fff}
+.ai-chips{display:flex;gap:0;overflow-x:auto;padding:0 12px 8px;flex:none}.ai-chips button{white-space:nowrap;flex:none}
+.ai-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #eee}
+.ai-form input{flex:1;min-width:0;border:1px solid #ccc;border-radius:24px;padding:10px 14px;font:16px var(--font-sans)}
+.ai-form button{border:0;border-radius:24px;padding:0 18px;background:#111;color:#fff;font:600 14px var(--font-sans);cursor:pointer}
+
+.nwcat{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(60,30,60,.25))}
+.c-breath{transform-origin:190px 310px;animation:cBreath 3.6s ease-in-out infinite}
+.c-head{transform-origin:160px 170px;animation:cHead 11s ease-in-out infinite}
+.c-tail{transform-origin:310px 272px;animation:cTail 3s ease-in-out infinite}
+.c-bell{transform-origin:160px 169px;animation:cBell 4s ease-in-out infinite}
+.c-lid{opacity:0;animation:cBlink 4.4s infinite}
+.c-leg{transform-origin:132px 236px}
+.c-joy,.c-mouth,.c-wink,.c-blush,.c-sparkle,.c-kiss,.c-yawn,.c-zzz,.c-bubble,.c-pop,.c-scare,.c-heart,.c-purr{opacity:0}
+@keyframes cBreath{50%{transform:scale(1.012,1.028)}}
+@keyframes cHead{0%,18%,48%,78%,100%{transform:none}28%,40%{transform:rotate(-3deg)}60%,70%{transform:rotate(3deg)}88%{transform:translateY(1px)}}
+@keyframes cTail{50%{transform:skewY(2.5deg)}}
+@keyframes cBell{8%{transform:rotate(6deg)}16%{transform:rotate(-4deg)}24%{transform:rotate(2deg)}32%{transform:none}}
+@keyframes cBlink{0%,92%,97%,100%{opacity:0}93%,96%{opacity:1}}
+.m-happy .c-joy,.m-purr .c-joy{opacity:1}
+.m-wink .c-wink,.m-wink .c-mouth{opacity:1}
+.m-happy .c-blush,.m-love .c-blush,.m-wink .c-blush,.m-purr .c-blush{opacity:.55}
+.m-love .c-head,.m-wink .c-head{animation:none;transform:rotate(2.5deg)}
+.m-love .c-heart,.m-wink .c-heart{animation:cFloat 1.6s ease-out infinite}
+.m-meow .c-mouth{opacity:1}
+.m-happy .c-heart,.m-purr .c-heart{animation:cFloat 1.6s ease-out infinite}
+.m-purr .c-purr{animation:cFloat 1.2s ease-out infinite}
+.m-purr .c-breath{animation:cRumble .12s linear infinite}
+.m-happy .c-tail,.m-love .c-tail{animation-duration:1s}
+@keyframes cFloat{0%{opacity:0;transform:translateY(12px)}30%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+@keyframes cRumble{50%{transform:translateX(1.2px) scale(1.004,1.012)}}
+.c-walk{transform-origin:190px 310px}
+.m-wag .c-tail{animation:cWag .7s ease-in-out infinite}.m-wag .c-joy{opacity:1}
+@keyframes cWag{0%,100%{transform:skewY(-1deg)}50%{transform:skewY(5.5deg)}}
+.c-gape,.c-puff{transform-origin:159.5px 137px}.c-snore{opacity:0}.m-sleep .c-snore{opacity:1}.m-sleep .c-puff{animation:cPuff 2s ease-in-out infinite}
+@keyframes cPuff{0%,100%{transform:scale(.65)}50%{transform:scale(1)}}
+.m-yawn .c-yawn,.m-yawn .c-lid{opacity:1}.m-yawn .c-lid{animation:none}.m-yawn .c-gape{animation:cGape 2.6s ease-in-out both}
+.m-yawn .c-head{animation:cTip 2.6s ease-in-out both}
+@keyframes cGape{0%,100%{transform:scale(0)}40%,65%{transform:scale(1)}}
+@keyframes cTip{40%,65%{transform:rotate(-3deg) translateY(-1.5px)}}
+@keyframes cStretch{45%{transform:scale(.97,1.05)}}
+.m-sleep .c-lid{opacity:1;animation:none}.m-sleep .c-zzz{opacity:1}
+.m-sleep .c-head{animation:cDoze 2s ease-in-out infinite}.m-sleep .c-breath{animation-duration:2s}.m-sleep .c-walk{animation:cSnore 2s ease-in-out infinite}
+@keyframes cDoze{50%{transform:translateY(2px) rotate(1.5deg)}}
+@keyframes cSnore{50%{transform:scale(1.025,.975)}}
+.c-z{opacity:0}.m-sleep .c-z{animation:cZ 2s ease-out infinite both}
+@keyframes cZ{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translate(38px,-55px)}}
+.c-nose{transform-origin:162px 128px}.m-sleep .c-bubble{animation:cBubble 6s linear forwards}
+@keyframes cBubble{0%{opacity:1;transform:scale(.1)}17%{transform:scale(.6)}30%{transform:scale(.35)}50%{transform:scale(1)}63%{transform:scale(.7)}88%{opacity:1;transform:scale(1.3)}93%{opacity:1;transform:scale(1.5)}94%,100%{opacity:0;transform:scale(1.5)}}
+.m-sleep .c-pop{animation:cPop 6s linear forwards}
+@keyframes cPop{0%,93%{opacity:0}94%,100%{opacity:1}}
+.m-scared .c-scare{opacity:1}.m-scared .c-lid{animation:none}
+.m-scared .c-walk{animation:cJump .7s ease-out}.m-scared .c-head{animation:cShake .15s linear infinite}.m-scared .c-tail{animation:cWag .2s linear infinite}
+@keyframes cJump{35%{transform:translateY(-32px) scale(.95,1.08)}70%{transform:scale(1.06,.93)}}
+@keyframes cShake{50%{transform:translateX(1.5px)}}
+.m-sparkle .c-sparkle,.m-kiss .c-kiss,.m-kiss .c-joy,.m-shy .c-joy,.m-nuzzle .c-joy{opacity:1}
+.m-sparkle .c-lid{animation:none}
+.m-sparkle .c-blush,.m-kiss .c-blush{opacity:.55}.m-shy .c-blush,.m-nuzzle .c-blush{opacity:.85}
+.m-sparkle .c-head{animation:cCurious 1.8s ease-in-out infinite}
+.m-shy .c-head{animation:cShy 2.8s ease-in-out both}
+.m-nuzzle .c-head{animation:cNuzzle 1.4s ease-in-out infinite}
+@keyframes cCurious{30%,70%{transform:rotate(3deg)}}
+@keyframes cShy{30%,75%{transform:rotate(-3deg) translateY(2px)}}
+@keyframes cNuzzle{25%{transform:rotate(-2.5deg) translateX(-1px)}75%{transform:rotate(2.5deg) translateX(1px)}}
+.m-kiss .c-smooch{animation:cFloat 1.4s ease-out infinite}
+.m-sparkle .c-heart,.m-nuzzle .c-heart,.m-shy .c-heart{animation:cFloat 1.6s ease-out infinite}
+.ai-head .c-walk{animation:none!important}
+@media (prefers-reduced-motion:reduce){.c-head,.c-tail,.c-bell,.c-walk{animation:none!important}}
+.c-sadbrow,.c-madbrow,.c-frown,.c-laugh,.c-well,.c-tears{opacity:0}
+.m-laugh .c-laugh,.m-laugh .c-joy,.m-giggle .c-joy,.m-giggle .c-mouth,.m-loving .c-joy,.m-loved .c-sparkle,.m-excited .c-sparkle,.m-excited .c-mouth,.m-surprised .c-scare{opacity:1}
+.m-sad .c-sadbrow,.m-sad .c-frown,.m-teary .c-sadbrow,.m-teary .c-frown,.m-teary .c-well,.m-cry .c-sadbrow,.m-cry .c-frown,.m-cry .c-well,.m-cry .c-tears,.m-angry .c-madbrow,.m-angry .c-frown{opacity:1}
+.m-loving .c-blush,.m-loved .c-blush,.m-giggle .c-blush,.m-laugh .c-blush,.m-excited .c-blush{opacity:.7}
+.m-teary .c-lid,.m-loved .c-lid,.m-excited .c-lid{animation:none}
+.m-loving .c-heart,.m-loved .c-heart,.m-excited .c-heart{animation:cFloat 1.6s ease-out infinite}
+.m-laugh .c-head{animation:cBounce .35s ease-in-out infinite}.m-giggle .c-head{animation:cBounce .55s ease-in-out infinite}
+.m-loving .c-head{animation:cNuzzle 1.4s ease-in-out infinite}.m-excited .c-head{animation:cBounce .5s ease-in-out infinite}
+.m-curious .c-head,.m-loved .c-head{animation:cCurious 1.8s ease-in-out infinite}
+.m-sad .c-head,.m-teary .c-head,.m-cry .c-head{animation:cDoze 3s ease-in-out infinite}
+.m-angry .c-head{animation:cShake .5s ease-in-out infinite}
+.c-drop{animation:cDrop 1.4s ease-in infinite}
+@keyframes cBounce{50%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes cDrop{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
+.ai-head .nwcat{width:76px;height:76px;flex:none;filter:none}
+</style>
+<script id="nw-ai-script">
+/* Newria Ai: runs in the browser and recommends from the products on this page. */
+(function(){
+const SVG='<svg class="nwcat" viewBox="70 62 270 272" aria-hidden="true"><g fill="#3c1e3c" opacity=".2"><ellipse cx="145" cy="294" rx="36" ry="4.5"/><ellipse cx="232" cy="318" rx="80" ry="5"/></g><g class="c-walk"><g class="c-breath"><image class="" width="437" height="371" href="data:image/webp;base64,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"/><g class="c-tail"><image class="" width="437" height="371" href="data:image/webp;base64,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"/></g><g class="c-leg"><image class="" width="437" height="371" href="data:image/webp;base64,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"/></g><g class="c-head"><image class="" width="437" height="371" href="data:image/webp;base64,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"/><g transform="translate(0 8)"><path d="M112 146C132 168 188 169 208 144C193 176 129 178 112 146Z" transform="translate(0 2)" fill="#3c1e3c" opacity=".16"/><path d="M112 146C132 168 188 169 208 144C193 176 129 178 112 146Z" fill="#a85f6c" stroke="#70394a" stroke-width=".9" stroke-linejoin="round"/><path d="M121 155C138 172 182 172 199 154C184 169 137 170 121 155Z" fill="#bd7480"/><path d="M119 152.5C138 167.5 182 168 201 151" fill="none" stroke="#e5aab1" stroke-width="1" stroke-linecap="round" opacity=".8"/><path d="M123 158C140 174 181 174 197 157" fill="none" stroke="#f6dcd6" stroke-width=".7" stroke-dasharray="2.2 2" opacity=".9"/><g class="c-bell"><circle cx="160" cy="169" r="3.2" fill="none" stroke="#8a6714" stroke-width="2"/><circle cx="160" cy="169" r="3.2" fill="none" stroke="#f3d27a" stroke-width=".8"/><circle cx="160" cy="178.5" r="7.2" fill="#e2ae35" stroke="#8a6714" stroke-width="1"/><circle cx="158.8" cy="177" r="5" fill="#f4c952"/><path d="M153 179q7 2.6 14 0" fill="none" stroke="#8a6714" stroke-width="1.1"/><circle cx="160" cy="182" r="1.5" fill="#5c400a"/><path d="M160 182v3.4" stroke="#5c400a" stroke-width="1"/><ellipse cx="156.8" cy="175" rx="2.2" ry="1.5" fill="#fff6cc" transform="rotate(-30 156.8 175)"/></g></g><g class="c-lid"><ellipse cx="138" cy="121" rx="11.5" ry="10" fill="#f3f4f6"/><path d="M128 122q10 7 20 0" fill="none" stroke="#5b4638" stroke-width="2.2" stroke-linecap="round"/></g><g class="c-lid"><ellipse cx="181" cy="121" rx="11.5" ry="10" fill="#f3f4f6"/><path d="M171 122q10 7 20 0" fill="none" stroke="#5b4638" stroke-width="2.2" stroke-linecap="round"/></g><g class="c-joy"><ellipse cx="138" cy="121" rx="11.5" ry="10" fill="#f3f4f6"/><path d="M128 124q10 -11 20 0" fill="none" stroke="#5b4638" stroke-width="2.6" stroke-linecap="round"/></g><g class="c-joy"><ellipse cx="181" cy="121" rx="11.5" ry="10" fill="#f3f4f6"/><path d="M171 124q10 -11 20 0" fill="none" stroke="#5b4638" stroke-width="2.6" stroke-linecap="round"/></g><g class="c-wink"><ellipse cx="181" cy="121" rx="11.5" ry="10" fill="#f3f4f6"/><path d="M171 124q10 -11 20 0" fill="none" stroke="#5b4638" stroke-width="2.6" stroke-linecap="round"/></g><g class="c-blush" fill="#f48ba6" opacity=".5"><ellipse cx="122" cy="139" rx="10" ry="5.5"/><ellipse cx="197" cy="139" rx="10" ry="5.5"/></g><g class="c-yawn"><g class="c-gape"><ellipse cx="159.5" cy="144.5" rx="7" ry="7.5" fill="#c4717f"/><ellipse cx="159.5" cy="148.5" rx="4.5" ry="3" fill="#f29aa6"/></g></g><g class="c-snore"><g class="c-puff"><ellipse cx="159.5" cy="144.5" rx="7" ry="7.5" fill="#c4717f"/><ellipse cx="159.5" cy="148.5" rx="4.5" ry="3" fill="#f29aa6"/></g></g><g class="c-zzz"><text class="c-z" x="172" y="150" font-size="16" font-weight="700" fill="#6a6f9e" style="animation-delay:0s">z</text><text class="c-z" x="178" y="146" font-size="21" font-weight="700" fill="#6a6f9e" style="animation-delay:0.4s">z</text><text class="c-z" x="184" y="142" font-size="26" font-weight="700" fill="#6a6f9e" style="animation-delay:0.8s">z</text><text class="c-z" x="190" y="138" font-size="31" font-weight="700" fill="#6a6f9e" style="animation-delay:1.2s">z</text></g><g class="c-bubble c-nose"><circle cx="172" cy="133" r="11" fill="#cfeaff" fill-opacity=".65" stroke="#6fa8d6" stroke-width="1.3"/><circle cx="168" cy="129" r="2.4" fill="#fff"/></g><path class="c-pop" d="M179 120v-8M192 127l7-5M192 143l7 5M179 150v8M166 143l-7 5M166 127l-7-5" stroke="#4f8fc4" stroke-width="2" stroke-linecap="round" fill="none"/><g class="c-scare"><circle cx="138" cy="121" r="12" fill="#fff" stroke="#5b4638" stroke-width="2"/><circle cx="138" cy="121" r="4" fill="#2b1d14"/><circle cx="181" cy="121" r="12" fill="#fff" stroke="#5b4638" stroke-width="2"/><circle cx="181" cy="121" r="4" fill="#2b1d14"/><ellipse cx="159.5" cy="150" rx="5" ry="7" fill="#c4717f"/><text x="232" y="100" font-size="44" font-weight="800" fill="#e0533d">!</text></g><g class="c-sparkle"><circle cx="138" cy="121" r="11.5" fill="#3a2314" stroke="#a86a34" stroke-width="2"/><circle cx="134" cy="117" r="4.2" fill="#fff"/><circle cx="142" cy="125" r="2" fill="#fff"/><circle cx="181" cy="121" r="11.5" fill="#3a2314" stroke="#a86a34" stroke-width="2"/><circle cx="177" cy="117" r="4.2" fill="#fff"/><circle cx="185" cy="125" r="2" fill="#fff"/><path d="M232 81q2 7 9 9q-7 2-9 9q-2-7-9-9q7-2 9-9z" fill="#f7c548"/><path d="M96 91q2 7 9 9q-7 2-9 9q-2-7-9-9q7-2 9-9z" fill="#f7c548"/></g><g class="c-kiss"><path d="M156 143q9 1 2 5q7 4-2 6" fill="none" stroke="#c4717f" stroke-width="2.6" stroke-linecap="round"/><path class="c-smooch" d="M184 152c-15-10-8-22 0-13c8-9 15 3 0 13z" fill="#f0618f"/></g><path class="c-sadbrow" d="M127 110q11-2 20-9M192 110q-11-2-20-9" stroke="#5b4638" stroke-width="2.6" stroke-linecap="round" fill="none"/><path class="c-madbrow" d="M128 101l20 8M191 101l-20 8" stroke="#5b4638" stroke-width="2.6" stroke-linecap="round" fill="none"/><path class="c-frown" d="M159.5 139v3M152 148q7.5-10 15 0" stroke="#c4717f" stroke-width="2.6" stroke-linecap="round" fill="none"/><g class="c-laugh"><path d="M150 141.5Q155.5 144 159.5 137.5Q163.5 144 169 141.5C169 151 165 158 159.5 158S150 151 150 141.5Z" fill="#c4717f"/></g><g class="c-well" fill="#9bd6fb" opacity=".9"><path d="M128 126q10 9 20 0q-2 10-10 10t-10-10zM171 126q10 9 20 0q-2 10-10 10t-10-10z"/></g><g class="c-tears"><path class="c-drop" style="animation-delay:0s" d="M133 129q7 9 0 12q-7-3 0-12z" fill="#7cc4f2" stroke="#4f8fc4"/><path class="c-drop" style="animation-delay:0.5s" d="M186 129q7 9 0 12q-7-3 0-12z" fill="#7cc4f2" stroke="#4f8fc4"/><path class="c-drop" style="animation-delay:0.9s" d="M140 129q7 9 0 12q-7-3 0-12z" fill="#7cc4f2" stroke="#4f8fc4"/></g><g class="c-mouth"><path d="M150 141.5Q155.5 144 159.5 137.5Q163.5 144 169 141.5C169 143 165 150 159.5 150S150 143 150 141.5Z" fill="#c4717f"/></g></g></g><g class="c-heart" fill="#f0618f"><path d="M250 112c-18-12-9-25 0-15c9-10 18 3 0 15z"/><path d="M280 140c-12-8-6-17 0-10c6-7 12 2 0 10z"/></g><text class="c-purr" x="232" y="100" font-size="24" font-style="italic" fill="#8a5a86">purr…</text></svg>',HI='Hi, I’m Newria Ai, How can i assist you?';
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const btn=(t,f,c)=>{const b=el('button',c,t);b.type='button';b.onclick=f;return b};
+const sq=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const cat=el('button');cat.id='nwAi';cat.type='button';cat.setAttribute('aria-label','Chat with Newria Ai');
+cat.innerHTML=SVG;
+const hi=el('div','',HI);hi.id='nwAiHi';const x=el('span','','×');hi.append(x);
+const box=el('div');box.id='nwAiBox';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Newria Ai');
+const head=el('div','ai-head'),holder=el('span');holder.innerHTML=SVG;const av=holder.firstChild;
+const log=el('div','ai-log'),chips=el('div','ai-chips'),form=el('form','ai-form'),input=el('input');
+log.setAttribute('aria-live','polite');input.placeholder='Tell me about your skin…';input.setAttribute('aria-label','Message Newria Ai');
+const send=el('button','','Send');form.append(input,send);
+head.append(av,el('b','','Newria Ai'),btn('×',()=>toggle(false)));head.lastChild.setAttribute('aria-label','Close chat');
+box.append(head,log,chips,form);document.body.append(cat,hi,box);
+[box,cat,hi].forEach(n=>{n.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});n.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')toggle(false)})});
+
+/* position: bottom right by default, stays where it is dropped */
+let pos={x:1,y:1};try{pos=JSON.parse(localStorage.getItem('newria_cat'))||pos}catch(e){}
+const room=()=>({w:document.documentElement.clientWidth-cat.offsetWidth-16,h:window.innerHeight-cat.offsetHeight-16});
+function place(){
+  const r=room(),l=8+pos.x*r.w,t=8+pos.y*r.h;cat.style.left=l+'px';cat.style.top=t+'px';
+  const w=hi.offsetWidth,h=hi.offsetHeight;
+  hi.style.left=Math.max(8,Math.min(l+cat.offsetWidth-w,document.documentElement.clientWidth-w-8))+'px';
+  hi.style.top=(t>h+14?t-h-6:t+cat.offsetHeight+6)+'px';
+}
+let drag=null,moved=false;
+cat.addEventListener('pointerdown',e=>{const r=cat.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};moved=false;cat.setPointerCapture(e.pointerId)});
+cat.addEventListener('pointermove',e=>{
+  if(!drag||(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8))return;moved=true;
+  const r=room(),c=v=>Math.max(0,Math.min(1,v));
+  pos={x:c((e.clientX-drag.dx-8)/r.w),y:c((e.clientY-drag.dy-8)/r.h)};place();
+});
+const drop=()=>{if(drag&&moved)try{localStorage.setItem('newria_cat',JSON.stringify(pos))}catch(e){}drag=null};
+cat.addEventListener('pointerup',drop);cat.addEventListener('pointercancel',drop);
+function toggle(on){box.hidden=!on;cat.style.display=on?'none':'';hi.hidden=true;if(on){if(matchMedia('(pointer:fine)').matches)input.focus()}else place()}
+cat.onclick=()=>{if(!moved){toggle(true);purr();mood();live(4000)}moved=false};
+hi.onclick=e=>{if(e.target===x){hi.hidden=true}else toggle(true)};
+window.addEventListener('resize',place);place();
+
+
+/* living behaviour: moods, purring */
+const cats=[cat,av];let moodT,audio;
+function mood(m,ms){clearTimeout(moodT);cats.forEach(n=>{[...n.classList].forEach(k=>{if(k.startsWith('m-'))n.classList.remove(k)});if(m)n.classList.add('m-'+m)});if(m)moodT=setTimeout(()=>mood(),ms||3200)}
+function purr(){
+  mood('purr',2200);
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+    const t=audio.currentTime,o=audio.createOscillator(),f=audio.createBiquadFilter(),g=audio.createGain(),l=audio.createOscillator(),d=audio.createGain();
+    o.type='sawtooth';o.frequency.value=48;f.type='lowpass';f.frequency.value=260;l.frequency.value=24;d.gain.value=.05;g.gain.value=.06;
+    l.connect(d);d.connect(g.gain);o.connect(f);f.connect(g);g.connect(audio.destination);
+    g.gain.setTargetAtTime(0,t+1.4,.15);o.start(t);l.start(t);o.stop(t+2.2);l.stop(t+2.2);
+  }catch(e){}
+}
+const ACTS=[['sparkle',3000],['wag',3000],['kiss',2800],['shy',2800],['yawn',2600],['sleep',6000],['scared',1600],['nuzzle',2800],['happy',2500],['wink',2500],['meow',1200]];
+const CUTE=['sparkle','kiss','wink','nuzzle','shy'];
+const cute=()=>CUTE[Math.floor(Math.random()*CUTE.length)];
+let turn=0,nextT;
+function live(wait){clearTimeout(nextT);nextT=setTimeout(()=>{if(document.hidden||drag||!box.hidden)return live(1000);const [a,ms]=ACTS[turn++%ACTS.length];mood(a,ms+200);live(ms)},wait)}
+live(800);
+cat.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){mood(cute(),2600);live(2600)}});
+
+/* chat */
+function say(t,me){const m=el('div','ai-msg'+(me?' me':''),t);log.append(m);log.scrollTop=log.scrollHeight;return m}
+const TYPES=[['cleansing oil',/cleansing oil|oil cleanser|makeup remover/,/cleansing (oil|balm)/],['cleanser',/cleanser|face ?wash|foam/,/cleanser|foam|cleansing gel/],['toner',/toner/,/toner/],['serum',/serum|ampoule|essence/,/serum|ampoule|essence/],['eye care',/eye (cream|serum)|dark circle|under ?eye/,/\beye (cream|serum)/],['moisturiser',/moisturi[sz]er|\bcream\b|lotion/,/cream|moisturi|lotion/],['sunscreen',/sun ?screen|sun ?block|\bspf\b|\bsun\b|tanning/,/spf|sun/],['mask',/mask|sleeping pack/,/mask|sleeping pack/],['mist',/\bmist\b/,/mist/],['lipstick',/lipstick/,/lipstick|lip tint|velvet|matte/],['lip gloss',/gloss|lip serum|lip balm/,/gloss|lip/],['foundation',/foundation/,/foundation/],['mascara',/mascara/,/mascara/],['eyeliner',/eye ?liner/,/liner/],['eyebrow',/brow/,/brow/],['palette',/palette|eye ?shadow/,/palette|shadow/],['blush',/blush/,/blush/],['powder',/powder/,/powder/]];
+const MAKEUP=/lipstick|lip|foundation|mascara|liner|brow|palette|blush|powder/;
+const NEEDS=[['acne and breakouts',/acne|pimple|break ?out|blemish/,/acne|blemish|breakout|salicylic|bha|tea tree|heartleaf|centella/],['oiliness',/\boily\b|greasy|sebum|shine/,/oily|sebum|pore|heartleaf|niacinamide|bha/],['pores and blackheads',/pore|black ?head|white ?head/,/pore|bha|salicylic|sebum/],['dryness',/\bdry\b|flaky|tight|dehydrat|hydrat/,/dry|hydrat|hyaluron|ceramide|moistur/],['sensitivity and redness',/sensitiv|redness|irritat|sooth|calm/,/sensitive|sooth|calm|centella|cica|panthenol|heartleaf/],['dark spots and dullness',/dark spot|pigment|tan\b|dull|glow|bright|uneven|acne mark|scar/,/bright|dark spot|niacinamide|vitamin c|tranexamic|txa|arbutin|glow/],['fine lines and firmness',/wrinkle|fine line|ag(e)?ing|anti.?age|firm/,/wrinkle|firm|retin|peptide|collagen|pdrn|elastic/]];
+const INFO=[[/cart|bag|basket/,'cart-page','Here’s your bag.'],[/check ?out|pay|order now/,'cart-page','Here’s your bag. Tap Proceed to Checkout when you’re ready.'],[/routine|which step|layer/,'routine-page','Let’s build your AM and PM routine here.'],[/new arrival|what.?s new|latest/,'products-skincare-new','Here are our new skincare arrivals.'],[/sign ?up|register|create account/,'account-register','You can create your account here.'],[/log ?in|sign ?in|my account|password/,'account-login','Here’s the sign-in page.'],[/about|policy|terms|privacy|shipping|delivery|return|exchange|refund/,'home','You’ll find About Us and Help & policies at the bottom of this page.'],[/home|main page/,'home','Taking you home.'],[/brand/,'skincare-brand','Here are our skincare brands.'],[/make ?up$/,'makeup-category','Here’s our makeup.'],[/skin ?care$/,'skincare-category','Here’s our skincare.']];
+let items,last={};
+let cur=null;
+const PAGE=id=>{const m=document.getElementById(id),h=m&&m.querySelector('.page-title,h2');return h?h.textContent.trim():''};
+function dist(a,b){if(Math.abs(a.length-b.length)>2)return 9;let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(n[j-1]+1,r[j]+1,r[j-1]+(a[i-1]===b[j-1]?0:1));r=n}return r[b.length]}
+function findNamed(l,all){
+  const stop=/^(the|and|for|you|your|have|want|need|with|skin|show|find|some|can|please|best|product|products|recommend|looking|price|much|under|below|how|does|what|where|this|that|tell|about|use|size|sizes|ingredients|texture|from|oily|dry|acne|sensitive)$/;
+  const w=l.split(/[^a-z0-9]+/).filter(x=>x.length>2&&!stop.test(x));
+  const r=all.map(p=>{const n=(p.brand+' '+p.name).toLowerCase().split(/[^a-z0-9]+/);
+    const hit=w.filter(x=>n.some(y=>y===x||(x.length>4&&dist(x,y)<2)));
+    return{p,n:hit.length,brandOnly:hit.every(x=>p.brand.toLowerCase().includes(x))}}).filter(o=>o.n>1&&!o.brandOnly).sort((a,b)=>b.n-a.n);
+  return r.filter(o=>o.n===r[0].n).map(o=>o.p);
+}
+const actions=list=>{const d=el('div','ai-acts');list.forEach(a=>d.append(btn(a[0],a[1])));log.append(d)};
+const openPage=u=>()=>{location.href=u};
+function where(p){
+  const cards=[...document.querySelectorAll('.page .product-display-card')].filter(c=>sq(c.dataset.brand+c.dataset.name)===sq(p.brand+p.name));
+  const spots=new Map();cards.forEach(c=>{const id=c.closest('.page').id,t=PAGE(id);if(t&&!spots.has(t))spots.set(t,[id,c])});
+  say(p.name+' is listed under: '+[...spots.keys()].join(', ')+'. Tap one and I’ll take you there.');
+  actions([...spots].slice(0,5).map(([t,[id,c]])=>[t,()=>{toggle(false);showPage(id);setTimeout(()=>c.scrollIntoView({block:'center'}),120)}]));
+}
+function detail(l,p){
+  const c=p.card,t=q=>((c.querySelector(q)||{}).textContent||'').trim();
+  const vol=[...c.querySelectorAll('.meta-item')].filter(m=>/volume|size|weight|shade/i.test(m.textContent)).map(m=>(m.querySelector('strong')||{}).textContent).join(', ');
+  const o=typeof SIZE_OPTIONS!=='undefined'&&SIZE_OPTIONS[(p.brand+'|'+p.name).toLowerCase()];
+  if(/where|which (page|category|section)|locate|take me/.test(l))return where(p),true;
+  let a='';
+  if(/price|how much|cost/.test(l))a='It’s Rs '+p.price.toLocaleString()+' as listed.'+(o?' Other sizes are shown when you choose one on the product.':'');
+  else if(/size|\bml\b|volume|how big|shade|colou?r/.test(l))a=o&&o.sizes?'Sizes: '+o.sizes.join(', ')+'.':vol?'Listed as '+vol+'.':'Tap View to see the options for this one.';
+  else if(/texture|feel|sticky|greasy/.test(l))a=t('.texture-text p')?'Texture: '+t('.texture-text p'):'The page doesn’t describe its texture.';
+  else if(/ingredient|contain|have .*(in it)|fragrance|alcohol|niacinamide|retinol|vitamin/.test(l))a=(t('.ingredients')||'Ingredients aren’t listed for this one.')+' This lists key ingredients, so check the pack for the full list.';
+  else if(/how (do|to|should)|apply|when|use it|morning|night/.test(l)){
+    const n=p.name.toLowerCase();
+    a=/oil|balm/.test(n)&&/cleans/.test(n)?'Massage onto dry skin, add a little water, then rinse. Use it first in the evening.':/foam|cleanser/.test(n)?'Lather with water, massage gently and rinse, morning and night.':/spf|sun/.test(n)?'Use it as the last skincare step every morning, and reapply about every 2 hours outdoors.':/toner/.test(n)?'Pat onto clean skin after cleansing.':/serum|ampoule|essence/.test(n)?'Apply a few drops after toner, before cream.':/cream|moisturi|lotion/.test(n)?'Apply after your serum to seal in moisture.':'Please follow the directions on the pack.'}
+  else if(/skin type|suit|good for|safe for|can i use/.test(l))a=p.skin?'It’s listed for '+p.skin+' skin.':'No skin type is listed for it.';
+  else if(/detail|tell me|what is|what does|about (it|this)/.test(l))a=p.desc+(p.skin?' Listed for '+p.skin+' skin.':'');
+  else return false;
+  say(a);show(p);return true;
+}
+function help(l){
+  if(/amazon|daraz|ebay|ali ?express|sephora|other (web)?(site|shop|store)|elsewhere|cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l.?oreal|maybelline|innisfree|some by mi|klairs|isntree|dior|chanel|fenty|revlon|olay|vaseline|simple|la roche|bioderma|clinique|tirtir|numbuzin|missha|sulwhasoo/.test(l)){say('I can only help with what we have here at Newria. Tell me what you liked about it and I’ll find you a match from our shelves.');return true}
+  const fee=typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees;
+  if(/deliver|shipping|courier|how long/.test(l)){say((fee?'Delivery is Rs '+fee.colombo+' within Colombo district and Rs '+fee.other+' elsewhere. ':'')+'Timing and conditions are in our Shipping Policy.');actions([['Shipping Policy',openPage('shipping.html')]]);return true}
+  if(/return|exchange|refund|damaged|broken|wrong (item|product)/.test(l)){say('I’m sorry about that. Please check the Return/Exchange Policy, then contact us with your order number and a photo.');actions([['Return/Exchange Policy',openPage('returns.html')],['Contact us',()=>openContact()]]);return true}
+  if(/pay|bank|cash|\bcod\b|card/.test(l)&&!/eye|palette/.test(l)){say('You can pay by bank transfer or cash on delivery.');return true}
+  if(/where.*order|track|order status|cancel|change.*(order|address)|not (received|arrived)|authentic|original|genuine|fake|in stock|available|complain|talk to|human|contact/.test(l)){say('Our team can check that for you. Please contact us, and include your order number if you have one.');actions([['Contact us',()=>openContact()]]);return true}
+  if(/forgot|reset.*password|can.?t (log|sign)/.test(l)){showPage('account-forgot');say('Here you can reset your password.');return true}
+  if(/discount|promo|coupon|voucher/.test(l)){say('If you have a discount code, you can enter it at checkout.');return true}
+  return false;
+}
+
+function catalog(){
+  if(items)return items;const seen=new Set();items=[];
+  searchProducts.forEach((e,i)=>{
+    const c=e.card,t=q=>(c.querySelector(q)||{}).textContent||'',k=sq(e.brand+e.name);if(seen.has(k))return;seen.add(k);
+    const skin=[...c.querySelectorAll('.meta-item')].filter(m=>/skin type/i.test(m.textContent)).map(m=>(m.querySelector('strong')||{}).textContent||'').join();
+    items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+t('.description')+' '+t('.ingredients')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
+  });return items;
+}
+function show(p){
+  const c=el('div','ai-card'),im=el('img'),d=el('div');im.src=p.img;im.alt='';
+  const why=(p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0];
+  d.append(el('small','',p.brand),el('b','',p.name),el('small','','Rs '+p.price.toLocaleString()+(p.skin?', for '+p.skin+' skin':'')),el('small','',why),
+    btn('View',()=>{toggle(false);openProductResult(p.i)}),
+    btn('Add to bag',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say('Lovely choice! It’s on its way to your bag. Say “cart” when you want to check out.')}},'buy'));
+  c.append(im,d);log.append(c);
+}
+function reply(q){
+  const l=q.toLowerCase(),s=sq(q),all=catalog();
+  if(/pregnan|breast ?feed/.test(l))return say('Congratulations! Please check with your doctor before using new skincare, especially retinol or acids.');
+  if(/allerg|rash|bleed|burn|swell|infect|cystic|eczema|painful/.test(l))return say('That sounds like something a dermatologist should look at first. Please pause any product that stings or irritates.');
+  const m=l.match(/(?:under|below|less than|budget|max|within)\s*(?:of\s*)?(?:rs\.?|lkr)?\s*([\d,]+)\s*(k)?/);
+  const max=m?+m[1].replace(/,/g,'')*(m[2]?1000:1):0;
+  if(/amazon|daraz|ebay|other (web)?(site|shop|store)|cerave|cetaphil|the ordinary|neutrogena|maybelline/.test(l))return help(l);
+  const needs=NEEDS.filter(n=>n[1].test(l)),type=TYPES.find(t=>t[1].test(l));
+  const brand=[...new Set(all.map(p=>p.brand))].find(b=>sq(b).length>2&&s.includes(sq(b)));
+  const named=findNamed(l,all);
+  if(named.length){cur=named[0];if(detail(l,cur))return;say('Found it! A lovely choice.');named.slice(0,3).forEach(show);actions([['Where is it?',()=>where(named[0])],['How to use',()=>detail('how to use',named[0])],['Ingredients',()=>detail('ingredients',named[0])]]);return}
+  if(cur&&!needs.length&&!type&&!brand&&!max&&detail(l,cur))return;
+  if(help(l))return;
+  const cheaper=/cheap|afford|lower price/.test(l);
+  if(!needs.length&&!type&&!brand&&!max&&!cheaper){
+    const inf=INFO.find(i=>i[0].test(l));
+    if(inf){showPage(inf[1]);return say(inf[2])}
+    if(/^(hi|hello|hey)\b/.test(l))return say('Hello, lovely! Is your skin oily, dry, combination or sensitive?');
+    return (say('I want to get this right for you. Tell me your skin concern, a product name, or a budget like “under 6000”. For anything else, our team can help.'),actions([['Contact us',()=>openContact()]]));
+  }
+  const f={needs:needs.length?needs:last.needs||[],type:type||(needs.length||brand?null:last.type),brand:brand||(needs.length||type?null:last.brand),max:max||(needs.length||type||brand?0:last.max)};
+  last=f;
+  const mk=f.type&&MAKEUP.test(f.type[0]);
+  let found=all.filter(p=>(!f.brand||p.brand===f.brand)&&(!f.max||p.price<=f.max)&&(!f.type||f.type[2].test(p.name.toLowerCase())))
+    .map(p=>{let score=0;f.needs.forEach(n=>{if(n[2].test(p.skin))score+=3;if(n[2].test(p.text))score+=2});
+      if(f.needs.some(n=>n[0]==='oiliness')&&/^dry/.test(p.skin))score-=4;
+      if(f.needs.some(n=>n[0]==='dryness')&&/^oily/.test(p.skin))score-=4;
+      return{p,score}})
+    .filter(o=>!f.needs.length||(o.score>0&&(mk||!/lipstick|gloss|palette|mascara|foundation|blush|liner|brow|\blip\b/i.test(o.p.name))));
+  found.sort((a,b)=>cheaper?a.p.price-b.p.price:b.score-a.score);
+  if(!found.length){last={};return say('I couldn’t find an exact match for that. Could you try a higher budget or a different product type?')}
+  const what=f.needs.map(n=>n[0]).join(' and ');
+  say((what?'I understand, '+what+' can be frustrating. ':'Great taste! ')+'My top pick for you is '+found[0].p.brand+' '+found[0].p.name+(what?', chosen to suit your concern':'')+'.');
+  cur=found[0].p;found.slice(0,3).forEach(o=>show(o.p));
+  say(f.type&&/cleans/.test(f.type[0])?'Would you like a toner to follow it? A matching step helps you build a simple routine.':mk?'Shall I add my top pick to your bag?':'Shall I add my top pick to your bag? For daytime, finish with sunscreen. I can show you one.');
+}
+const NICE=['You’re taking such lovely care of your skin 💕','You ask great questions ✨','It’s so nice chatting with you 🥰','You have great taste 💖'];
+let chats=0;
+const me={likes:[],people:[]};try{Object.assign(me,JSON.parse(sessionStorage.getItem('newria_me'))||{})}catch(e){}
+const keep=()=>{try{sessionStorage.setItem('newria_me',JSON.stringify(me))}catch(e){}};let waiting='',care=false,talks=0;const used={};
+const pick=(k,a)=>a[(used[k]=(used[k]||0)+1)%a.length];
+const nm=()=>me.name?', '+me.name:'';
+const feel=m=>mood(m,7000);
+const HELP='Please reach out now to CCCline 1333 (free, 24/7) or the National Mental Health Helpline 1926. In immediate danger, call 1990 for an ambulance or 119 for police.';
+const SHOPQ=/skin|acne|pimple|break ?out|blemish|cream|serum|toner|cleans|sun ?screen|spf|mask|mist|lip|make ?up|foundation|mascara|liner|brow|palette|blush\b|powder|pore|dark spot|oily|\bdry|product|brand|recommend|price|how much|cost|under \d|deliver|shipping|return|refund|order|cart|bag|check ?out|\bpay|routine|ingredient|\bsize|shade|texture|how (to|do) (i )?(use|apply)|discount|contact|password|log ?in|sign ?(up|in)|pregnan|allerg|rash|burn|swell/;
+const NOTNAME=/^(hi|hey|hello|yes|no|ok|okay|fine|good|great|sad|happy|tired|bored|thanks|thank|nothing|idk|sure|nope|yeah|lonely|stressed|angry|not|skin|dry|oily|help|cart|what|why|how|bye|lol|haha|sunscreen|acne|well|same|maybe)$/i;
+const FEELINGS=[
+['sparkle',/proud of (me|myself)|i'?m (so )?proud|i (finally )?(did it|made it|managed)/,['I’m so proud of you{n}! Look how far you’ve come. ✨'],'Which part was the hardest?'],
+['shy',/embarrass|awkward|ashamed/,['Oh{n}, I hide behind my paws when that happens to me. It’s very human, and it doesn’t make you any less lovely. 🙈'],'Do you want to tell me what happened?'],
+['scared',/scared|terrified|afraid|frightened/,['Eek, my ears went flat{n}. I’m right beside you. 🐾'],'What feels scariest about it?'],
+['teary',/(mum|mom|dad|sister|brother|friend|grand\w+|dog|cat|pet) is (very )?(sick|ill|unwell|in (the )?hospital)/,['Oh{n}… my eyes are filling up. It’s so hard when someone you love is unwell. 🥺'],'How are you holding up?'],
+['yawn',/good ?night|sleepy|can'?t sleep|so tired$/,['*big yawn* Rest matters{n}. Be as gentle with yourself as you’d be with a kitten. 🌙'],'Is something keeping you up?'],
+['loving',/\b(i )?(love|adore) (you|u)\b|\bhugs?\b|\bkiss|miss you/,['I love you too{n}. You make my whiskers feel warm. 💕','Sending you the softest cat hug{n}. 🤗'],'How has your heart been lately?'],
+['shy',/(you'?re|you are|ur) (so |very |really )?(cute|sweet|adorable|pretty|beautiful|lovely|fluffy|the best)|good (girl|cat)|cute cat/,['Oh, stop it{n}… you’re making me blush under all this fur. 🙈','Me? That’s so sweet of you. I’m feeling shy now.'],'What made you smile today?'],
+['loved',/thank|grateful|appreciate/,['You’re so welcome{n}. Being here for you makes me feel loved. 🥰','Aww, that means a lot to me.'],'Is there anything else I can do for you?'],
+['cry',/passed away|\bdied\b|lost my|grie(f|v)|heart ?broken|broke up|break ?up with|dumped|cried|crying|\bcry\b|miss (him|her|them|my)/,['Oh{n}… I’m so sorry. That is a lot for one heart to carry, and it’s okay to cry. 🥺','I’m tearing up with you. What you’re feeling shows how much it mattered.'],'Would you like to tell me about it? Someone close to you might want to hear it too.'],
+['angry',/angry|\bmad\b|furious|annoy|frustrat|bull(y|ied)|teased|rude to me|unfair|hate (him|her|them|it)/,['That would upset me too{n}. My fur is all puffed up for you! 😾','No wonder you’re frustrated. You deserve to be treated kindly.'],'What happened?'],
+['teary',/sad|unhappy|feel(ing)? down|depress|lonely|alone|hurt|upset|hopeless|worthless|ugly|insecure|hate (my|myself)|not (ok|okay|good|great|happy|well)|bad day|exhausted|tired of/,['I’m really glad you told me{n}. Feeling that way is heavy, and you matter far more than any “perfect” look. 🤍','Oh{n}, come sit with me. Your feelings are real, and there’s no rush to explain them.'],'What has been weighing on you the most?'],
+['sad',/stress|anxious|anxiety|nervous|worried|scared|afraid|overwhelm|pressure|\bexam|interview/,['That sounds like a lot to hold{n}. Let’s take one slow breath together. 🐾','It makes sense to feel unsettled. You don’t have to sort it all out at once.'],'What’s the part that worries you most?'],
+['laugh',/haha|hehe|\blol\b|lmao|rofl|😂|🤣|funny|hilarious/,['Hahaha! Now you’ve got me laughing{n}! 😹','Hehe, stop, my tummy fluff is wobbling! 😹'],'Tell me more!'],
+['giggle',/joke|make me (laugh|smile)/,['Why did the cat love skincare? She wanted to look purr-fect. *giggles* 😽','What’s a cat’s favourite step? The purr-ifying cleanser! *giggles*'],'Did I get a smile?'],
+['excited',/excited|yay+|got (the|a|my) (job|offer|promotion)|i passed|i won|birthday|wedding|engaged|great news|so happy|amazing day/,['Yay{n}! I’m so excited for you, my tail won’t sit still! 🎉','That’s wonderful news! I’m doing a happy little wiggle.'],'How are you going to celebrate?'],
+['surprised',/\bomg\b|oh my god|no way|guess what|can'?t believe|shock/,['Oh! My ears are straight up{n}! 😲'],'What happened? Tell me everything.'],
+['happy',/\bhappy\b|i'?m (good|great|fine|well|okay)|good day|feeling (good|great)/,['That makes me happy too{n}! 😺','Lovely to hear. Your good mood is catching.'],'What was the nicest part of your day?']];
+function learn(q,l){
+  const got=[];let m=q.match(/(?:my name is|my name's|call me|i am called|i'm called)\s+([\p{L}'-]{2,20})/iu);
+  if(!m&&waiting==='name')m=q.match(/^(?:i'm |i am |it's |im )?([\p{L}'-]{2,20})[\s.!]*$/iu);
+  if(m&&!NOTNAME.test(m[1])){me.name=m[1][0].toUpperCase()+m[1].slice(1);got.push('name')}
+  if(m=l.match(/(?:my skin is|i have) (?:very |really )?(oily|dry|combination|sensitive|normal)/)){me.skin=m[1];got.push('skin')}
+  if(m=l.match(/my favou?rite ([a-z]+) is ([^.,!?]{2,40})/)){me.likes.push(m[2].trim()+' (your favourite '+m[1]+')');got.push('like')}
+  else if((m=l.match(/\bi (?:really )?(?:love|like|enjoy) ([^.,!?]{2,40})/))&&!/^(you|u\b|to\b|it\b|that\b|this\b)/.test(m[1])){me.likes.push(m[1].trim());got.push('like')}
+  if(m=l.match(/i(?:'m| am) (?:a |an )?(student|teacher|nurse|doctor|engineer|developer|designer|lawyer|accountant|mum|mom)\b/)){me.job=m[1];got.push('job')}
+  if(m=l.match(/i have a (dog|cat|puppy|kitten|rabbit|bird|fish)(?: (?:named|called) ([a-z]+))?/)){me.pet=m[1]+(m[2]?' called '+m[2][0].toUpperCase()+m[2].slice(1):'');got.push('pet')}
+  if(m=l.match(/(?:my|an?|the) (exam|interview|wedding|birthday|presentation|trip|party)/)){me.event=m[1];got.push('event')}
+  (l.match(/my (mum|mom|dad|sister|brother|friend|boyfriend|girlfriend|husband|wife|boss)/g)||[]).forEach(x=>{const p=x.slice(3);if(!me.people.includes(p))me.people.push(p)});
+  if(!me.name&&!got.includes('name')&&(m=q.match(/^(?:(?:[Hh]i|[Hh]ello|[Hh]ey)[,! ]+)?(?:I'm|I am|i'm|i am) ([A-Z][a-z]{1,19})[.!]?$/))&&!NOTNAME.test(m[1])&&!FEELINGS.some(f=>f[1].test(l))){me.name=m[1];got.push('name')}
+  if(m=l.match(/my hobby is ([^.,!?]{2,40})/)){me.hobby=m[1].trim();got.push('hobby')}
+  if(m=l.match(/(?:worried|nervous|anxious|stressed) (?:about|for) ([^.,!?]{2,40})/))me.worry=yours(m[1]);
+  if((m=l.match(/\bi (?:really )?(?:hate|dislike|don'?t like) ([^.,!?]{2,40})/))&&!/^(my|me|you|it|this|that|him|her|them)\b/.test(m[1])){me.dislike=m[1].trim();got.push('dislike')}
+  return got;
+}
+const yours=t=>t.trim().replace(/\b(my|me|i am|i'm|i|myself)\b/g,w=>({my:'your',me:'you','i am':'you are',"i'm":'you’re',i:'you',myself:'yourself'})[w]);
+function converse(q,shop){
+  q=q.replace(/’/g,"'");const l=q.toLowerCase(),was=waiting;
+  if(/suicid|kill (my ?self|me\b)|end (my life|it all)|want(ed)? to die|wanna die|self[- ]?harm|(hurt|cut)(ting)? my ?self|no reason to live|(don'?t|do not) want to (live|be here|wake up)|better off (dead|without me)|overdose/.test(l)){care=true;feel('teary');say('I’m so glad you told me'+nm()+'. You deserve real care from a person right now, more than a chat cat can give. '+HELP+' Is there someone near you who can stay with you?');return true}
+  if(/(hits?|beats?|beating|abus\w*|touch\w*|hurt(s|ing)?) me\b|\bi (was|am|'m) (being )?(abused|raped|assaulted)/.test(l)){care=true;feel('teary');say('I’m so sorry'+nm()+'. That is not your fault, and you deserve to be safe. Please tell someone you trust. You can call CCCline 1333 (free, 24/7), 1929 if you are under 18, or 119 if you are in danger.');return true}
+  if(/starv(e|ing) myself|purg(e|ing)|(throw(ing)? up|vomit\w*) after (eating|food)|stopped eating/.test(l)){care=true;feel('teary');say('Thank you for trusting me'+nm()+'. You deserve support with this from someone qualified, so please talk to a doctor or someone you trust. CCCline 1333 is free and open 24/7.');return true}
+  if(/are (you|u) (a )?(real|human|person|bot|robot|ai)\b/.test(l)){feel('shy');say('I’m Newria’s virtual cat, an automatic helper and not a real person. I can listen and keep you company, and people who love you can give you much more.');return true}
+  if(/forget (me|that|everything|about me|my name)/.test(l)){Object.assign(me,{name:'',skin:'',job:'',pet:'',event:'',hobby:'',worry:'',dislike:'',felt:'',likes:[],people:[]});feel('happy');say('Done. I’ve forgotten what you told me about yourself.');return true}
+  if(/what.*(remember|know) about me|what('?s| is) my name|do you remember (me|my)/.test(l)){
+    const f=[me.name&&'your name is '+me.name,me.skin&&'your skin is '+me.skin,me.job&&'you’re a '+me.job,me.pet&&'you have a '+me.pet,me.event&&'you mentioned your '+me.event,me.hobby&&'you enjoy '+me.hobby,me.worry&&'you’ve been worried about '+me.worry,me.dislike&&'you don’t like '+me.dislike,me.felt&&'the last big feeling you shared was feeling '+me.felt,me.likes.length&&'you like '+me.likes.slice(-3).join(', '),me.people.length&&'you’ve told me about your '+me.people.join(', ')].filter(Boolean);
+    feel(f.length?'loving':'sad');say(f.length?'Of course I remember: '+f.join('; ')+'. 💕':'You haven’t told me about yourself yet. What may I call you?');if(!f.length)waiting='name';return true}
+  const FUN={
+joke:['Why did the sunscreen get promoted? It had everyone covered! 😹','I tried a ten-step routine once. I fell asleep on step two. Cats call that a nap-ceuticals routine. 😽','Why did the moisturiser stay so calm? Nothing gets under its skin. *giggles*','I don’t need under-eye cream, I sleep 16 hours a day. Jealous? 😼'],
+meme:['In this town… everyone wears sunscreen. Except ONE person. We don’t talk about them. 👀','I’m a shop assistant… but I’m also a professional napper, part-time therapist and full-time fluffball. 💅','Me locking in before applying eyeliner: huss… huss… huss… 😤','Wait, let me wipe the lens… okay, NOW look at that glow. Who is she? It’s you{n}. ✨','Everyone dressed up for the holidays and me: “uh… I wore a bell.” 🔔'],
+sad:['The Last Window. An old cat waited by the window each evening for a girl who had moved away. Years passed. One rainy night, a grown woman knocked, holding the same little blue ribbon. The cat was slow to stand, but she purred before the door even opened. Some love simply waits. 🥺','The Note. Every morning a tired mother found a tiny note in her bag: “You are doing great.” She thought her husband wrote them. Then one day she saw her six-year-old, tongue-tied and sleepy, copying the words letter by letter. She kept every single one. 🤍'],
+horror:['The Extra Jar. Every night Mira lined up six skincare jars. One morning there were seven. The new one had no label, only a note: “For your other face.” She laughed, until her reflection reached for it first… 👻','Knock Knock. At 3 a.m. Nimal heard his cat scratching to be let in. He got up and reached for the door. Then he felt something warm and fluffy asleep on his feet. The scratching stopped, and a voice whispered, “Please?” 😨']};
+  let kind=/horror|scary|spooky|ghost/.test(l)&&/story|tale|another|tell/.test(l)?'horror':/(sad|emotional|touching|sweet|love)\b.*(story|stories)|(tell|say).*\b(story|stories)/.test(l)?'sad':/meme|tik ?tok|trend/.test(l)?'meme':/joke|make me (laugh|smile)|something funny|cheer me up/.test(l)?'joke':/^(another( one)?|one more|more|again|next)\b/.test(l)?me.fun:'';
+  if(kind){me.fun=kind;waiting='open';feel({joke:'laugh',meme:'giggle',sad:'teary',horror:'scared'}[kind]);say(pick(kind,FUN[kind]).replace('{n}',nm())+(kind==='horror'?' …Don’t worry'+nm()+', I’m right here. Say “another” if you dare.':' Say “another” for more.'));return true}
+  if(/breathe|breathing|calm me|panic/.test(l)){mood('purr',9000);purr();waiting='open';say('I’m here'+nm()+'. Breathe in as I purr, for 4… hold for 2… and out slowly for 6. Let’s do that three times, then tell me how you feel. 🐾');return true}
+  const got=learn(q,l);waiting='';
+  const why=l.match(/\bi(?: am|'m| feel| have been feeling|'ve been feeling)? (?:so |very |really )?(sad|happy|stressed|anxious|lonely|angry|upset|nervous|worried|tired|excited|hurt|scared) (?:because|since) ([^.!?]{3,80})/);
+  if(why&&!shop&&!care){talks++;me.felt=why[1];const up=/happy|excited/.test(why[1]);feel(up?'excited':'teary');waiting='open';say((up?'That’s lovely'+nm()+'! So you’re feeling '+why[1]:'Oh'+nm()+'… so you’re feeling '+why[1])+' because '+yours(why[2])+'. '+(up?'I’m purring for you. What’s the best part?':'That makes sense to feel. What has been the hardest part?'));return true}
+  const asks=!me.name&&!got.includes('name')&&talks%2===0?' And what may I call you?':'';
+  const f=FEELINGS.find(x=>x[1].test(l));
+  if(f){
+    talks++;if(['teary','sad','cry','angry','scared','excited','happy'].includes(f[0]))me.felt={teary:'low',sad:'stressed',cry:'heartbroken',angry:'angry',scared:'scared',excited:'excited',happy:'happy'}[f[0]];feel(f[0]);const line=pick(f[0],f[2]).replace('{n}',nm());
+    if(shop&&!['loved','loving','shy','laugh'].includes(f[0])){say(line);return false}
+    if(care&&['teary','sad','cry','angry','scared'].includes(f[0])){say(line+' '+HELP);return true}
+    say(line+' '+(asks?asks.trim():f[3]));waiting=asks?'name':'open';return true}
+  if(shop){feel('happy');return false}
+  if(got.length){
+    talks++;feel(got.includes('name')?'loved':'curious');
+    const w=got.includes('name')?'It’s so lovely to meet you, '+me.name+'. I’ll remember that while we chat. How are you feeling today?':got.includes('event')?'Your '+me.event+'! I’ll remember that'+nm()+'. How are you feeling about it?':got.includes('pet')?'A '+me.pet+'! I’d love to hear about them.':got.includes('skin')?'Noted'+nm()+', your skin is '+me.skin+'. Shall we find something gentle for it?':got.includes('job')?'A '+me.job+'! That takes real effort. How has it been lately?':got.includes('hobby')?'Ooh, '+me.hobby+'! What do you love most about it?':got.includes('dislike')?'Noted'+nm()+', not a fan of '+me.dislike+'. What puts you off?':'I’ll remember you like that'+nm()+'. What do you love about it?';
+    say(w);waiting='open';return true}
+  if(/^(hi|hello|hey|good (morning|evening|afternoon))\b/.test(l)){feel('happy');say('Hello'+(nm()||', lovely')+'! '+(me.event?'How are you feeling about your '+me.event+' now?':me.worry?'Is '+me.worry+' still on your mind?':me.pet?'How is your '+me.pet+'?':'How are you feeling today?')+(me.name?'':' And what may I call you?'));waiting=me.name?'open':'name';return true}
+  if(care){feel('teary');say('I’m still here'+nm()+'. '+HELP);return true}
+  if(!/hate (you|u)\b|stupid|useless|dumb|shut up|goodbye|\bbye\b|\bsorry\b|\bbored\b|who are (you|u)|your name|love me|do you (like|love)/.test(l)&&(was==='open'||/^(i|i'm|im|my|we|he|she|they|today|yesterday|sometimes)\b/.test(l))){
+    talks++;feel('curious');waiting='open';
+    say(pick('listen',['I’m listening'+nm()+'. How did that make you feel?','Thank you for sharing that with me. What happened next?','I hear you'+nm()+'. What would help you feel a little better?','That sounds important to you. Tell me a bit more?']));return true}
+  if(shop||INFO.some(i=>i[0].test(l))||/amazon|daraz|ebay|other (web)?(site|shop|store)|cerave|cetaphil|the ordinary|neutrogena|maybelline|pregnan|breast ?feed|allerg|rash|bleed|burn|swell|infect|cystic|eczema|painful|damaged|broken|wrong|refund|complain|fake|authentic|genuine|in stock|human|track|cheap|afford|budget/.test(l))return false;
+  const on=(r,m,t)=>r.test(l)&&(feel(m),say(t),waiting='open',true);
+  return on(/hate (you|u)\b|stupid|useless|dumb|shut up/,'sad','Oh'+nm()+', I’m sorry I let you down. It’s okay to be cross. Tell me what you needed, and I’ll try again.')
+  ||on(/\b(bye|goodbye|see (you|ya))\b/,'loving','Bye for now'+nm()+'. I loved spending time with you. Be gentle with yourself. 💕')
+  ||on(/\bsorry\b/,'loving','There’s nothing to be sorry for'+nm()+'. You’re always welcome here.')
+  ||on(/\bbored\b/,'excited','Let’s fix that'+nm()+'! Tell me one thing that made you smile this week, or ask me for a joke.')
+  ||on(/who are (you|u)|your name/,'shy','I’m Newria Ai, your virtual shop cat. I’m here to help, listen and keep you company'+nm()+'.')
+  ||on(/love (me|u me)|do you (like|love)/,'loving','Of course I do'+nm()+'. I love you lots, just as you are. 💕')
+  ||on(/.{2,}/,'curious',pick('listen',['I’m listening'+nm()+'. Tell me a little more?','Thank you for telling me'+nm()+'. How do you feel about it?','I want to understand you properly'+nm()+'. What matters most to you about this?']));
+}
+const LOVE=['I love you so much{n}. 💕','You mean so much to me{n}. I love our little chats. 🥰','You have such a kind way about you{n}. I adore you. 💖','I’m so glad you’re here{n}. You’re lovely, and I love you lots. 🐾'];
+function details(){return[me.hobby&&'You enjoy '+me.hobby+', and I love that creative, special side of you',me.pet&&'The way you told me about your '+me.pet+' shows what a caring heart you have',me.event&&'You’ve got your '+me.event+' to think about, and I believe in you',me.worry&&'You were honest about worrying over '+me.worry+', and that takes courage',me.likes.length&&'You like '+me.likes[me.likes.length-1]+', and you have lovely taste',me.job&&'Being a '+me.job+' takes real heart, and you’ve got it',me.people.length&&'You mentioned your '+me.people[me.people.length-1]+', and it’s sweet how much your people matter to you'].filter(Boolean)}
+let turns=0;
+function adore(q){
+  if(care||/story|another|joke|meme|died|passed away|grie|lost my|hospital|sick|pregnan|allerg|rash|bleed|burn|swell|infect|eczema|painful|damaged|broken|wrong|refund|return|complain|fake|cancel|hate (you|u)|stupid|useless/i.test(q)||turns++%2)return;
+  const d=details();
+  if(d.length&&turns%4===3)say(pick('detail',d)+nm()+'. 💗');else say(pick('love',LOVE).replace('{n}',nm()));
+  feel('loving');
+}
+function ask(q){say(q,true);let done=false;
+  try{const l=q.toLowerCase(),sh=SHOPQ.test(l)||findNamed(l,catalog()).length>0||catalog().some(p=>sq(p.brand).length>2&&sq(q).includes(sq(p.brand)));done=converse(q,sh);keep();if(!done)reply(q)}catch(e){say('Sorry, something went wrong. Please try the search bar.')}adore(q);log.scrollTop=log.scrollHeight}
+form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q){input.value='';ask(q)}};
+['Acne','Dry skin','Oily skin','Dark spots','Sensitive skin','Sunscreen','Build my routine'].forEach(t=>chips.append(btn(t,()=>ask(t))));
+say(HI);
 })();
 </script>
 </body>
