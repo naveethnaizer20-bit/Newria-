@@ -1611,10 +1611,16 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <div class="hero-text">
                 <h1>Renew, Rejuvenate<br>& Revive</h1>
                 <div class="search-container">
-                    <input type="text" class="search-bar" id="searchInput" placeholder="Search products or brands..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" autocomplete="off">
+                    <input type="text" class="search-bar" id="searchInput" placeholder="Search for anything" oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)" autocomplete="off">
                     <div class="search-results" id="searchResults"></div>
                 </div>
             </div>
+            <section class="nwb" id="nwBanner" aria-roledescription="carousel" aria-label="Featured offers">
+                <div class="nwb-track"></div>
+                <button type="button" class="nwb-arrow nwb-prev" aria-label="Previous banner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <button type="button" class="nwb-arrow nwb-next" aria-label="Next banner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+                <div class="nwb-dots"></div>
+            </section>
             <div class="home-actions">
             <div class="category-cards">
                 <div class="card" onclick="showPage('skincare-category')">
@@ -2403,7 +2409,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <div id="myrSteps"></div>
             <button type="button" class="myr-add" id="myrAddBtn">+ Add a product</button>
             <div class="myr-picker" id="myrPicker" hidden>
-                <input id="myrSearch" type="search" placeholder="Search products or brands" aria-label="Search products" autocomplete="off">
+                <input id="myrSearch" type="search" placeholder="Search for anything" aria-label="Search for anything" autocomplete="off">
                 <div id="myrList" class="myr-list"></div>
                 <button type="button" class="myr-done" id="myrDone">Done</button>
             </div>
@@ -7330,5 +7336,220 @@ main.page>.page-title+#deskSearchSlot{padding-top:14px!important}
 #nwComm .nwc-gb button{flex:1;padding:11px 10px;border:0;border-radius:30px;background:#111;color:#fff;font:600 13px var(--font-sans);cursor:pointer}
 #nwComm .nwc-gb button.alt{background:rgba(255,255,255,.9);color:#111}
 </style>
+<style id="nw-banner-css">
+/* ===== Home banner (3 slides): full-width banner look, product big and tilted, "Shop now" bottom right ===== */
+/* "All" box next to the search bar (laptop): black outline, same as the search bar */
+@media (min-width:900px){ body.on-home header .nw-cat>button{ border:1px solid #000!important; } }
+/* Story circles: closer together, but the gap after "Add to story" stays as it was */
+#nwStories{ gap:8px; }
+#nwStories>.nw-story.add{ margin-right:6px; }
+
+#home .home-content{ padding-bottom:0; }
+#home .desk-banners{ margin-top:30px; }
+.nwb{ position:relative; z-index:2; container-type:inline-size; margin:44px 0 0; overflow:hidden; background:#efe9e2; text-align:left; aspect-ratio:100/104; -webkit-tap-highlight-color:transparent;
+      width:calc(100% + 32px); margin-left:-16px; border-radius:0; }
+.nwb-slide{ position:absolute; inset:0; color:var(--ink,#1d1d1f); background:linear-gradient(120deg,var(--a,#f4e4d0),var(--b,#e9c9a6)); opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s .6s; overflow:hidden; font-family:var(--font-sans); }
+.nwb-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
+.nwb-slide::before{ content:''; position:absolute; width:90cqw; height:90cqw; right:-20cqw; top:-14cqw; border-radius:50%; background:radial-gradient(closest-side,rgba(255,255,255,.7),rgba(255,255,255,0)); pointer-events:none; }
+.nwb-slide::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg,rgba(255,255,255,0) 52%,rgba(255,255,255,.28) 66%,rgba(255,255,255,0) 78%); pointer-events:none; }
+.nwb-pill{ position:absolute; z-index:3; left:5cqw; top:5cqw; display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.92); color:#1d1d1f; font:500 13px var(--font-sans); padding:8px 14px 8px 12px; border-radius:12px; }
+.nwb-pill i{ width:9px; height:9px; border-radius:50%; background:var(--ac,#b4561f); }
+.nwb-art{ position:absolute; right:-6cqw; top:12cqw; width:74%; height:62%; display:flex; justify-content:center; align-items:center; pointer-events:none; }
+.nwb-art img{ height:100%; max-width:100%; object-fit:contain; mix-blend-mode:multiply; transform:rotate(14deg); transform-origin:center; }
+.nwb-copy{ position:absolute; z-index:3; left:6cqw; bottom:7cqw; width:56%; }
+.nwb-copy h2{ font-family:var(--font-serif); font-weight:600; font-size:9.4cqw; line-height:1.05; letter-spacing:-.02em; margin:0 0 6px; color:var(--ink); text-wrap:balance; }
+.nwb-copy p{ font-size:3.4cqw; line-height:1.4; margin:0; color:var(--ink); opacity:.85; }
+.nwb-btn{ appearance:none; -webkit-appearance:none; border:0; cursor:pointer; position:absolute; z-index:4; right:5cqw; bottom:7cqw; background:#1d1d1f; color:#fff; font:500 13px var(--font-sans); letter-spacing:.2px; padding:11px 22px; border-radius:999px; transition:transform .2s ease, background .2s ease; }
+.nwb-btn:hover{ background:#000; transform:translateY(-1px); }
+.nwb-btn:focus-visible, .nwb-arrow:focus-visible, .nwb-dot:focus-visible{ outline:2px solid #000; outline-offset:2px; }
+.nwb-slide.poster{ background-color:#efe9e2; background-size:cover; background-position:center; }
+.nwb-slide.poster::before, .nwb-slide.poster::after{ display:none; }
+.nwb-arrow{ position:absolute; z-index:6; top:50%; margin-top:-15px; width:30px; height:30px; padding:0; display:grid; place-items:center; border-radius:50%; border:1px solid #000; background:rgba(255,255,255,.92); color:#000; cursor:pointer; transition:background .2s ease, transform .2s ease; }
+.nwb-arrow:hover{ background:#fff; transform:scale(1.08); }
+.nwb-arrow svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.nwb-prev{ left:8px; } .nwb-next{ right:8px; }
+.nwb-dots{ position:absolute; z-index:6; right:5cqw; top:calc(5cqw + 13px); display:flex; gap:7px; pointer-events:none; }
+.nwb-dot{ pointer-events:auto; width:7px; height:7px; padding:0; border:0; border-radius:999px; background:rgba(0,0,0,.28); cursor:pointer; transition:width .3s ease, background .3s ease; }
+.nwb-dot.on{ width:22px; background:#000; }
+
+/* Laptop and tablet */
+@media (min-width:600px){
+  .nwb{ width:100%; margin:30px 0 0; border-radius:16px; aspect-ratio:3.3/1; max-height:440px; box-shadow:var(--shadow-card); }
+  .nwb-pill{ left:4.5cqw; top:3cqw; font-size:clamp(12px,1.15cqw,14px); }
+  .nwb-art{ right:5cqw; top:-8%; width:34%; height:116%; }
+  .nwb-copy{ left:4.5cqw; bottom:4.2cqw; width:52%; }
+  .nwb-copy h2{ font-size:clamp(28px,5cqw,66px); margin-bottom:clamp(6px,.9cqw,12px); }
+  .nwb-copy p{ font-size:clamp(13px,1.4cqw,18px); max-width:30em; }
+  .nwb-btn{ right:4.5cqw; bottom:4.2cqw; font-size:clamp(13px,1.2cqw,15px); padding:clamp(10px,1.1cqw,14px) clamp(22px,2.4cqw,32px); }
+  .nwb-arrow{ margin-top:-17px; width:34px; height:34px; }
+  .nwb-prev{ left:14px; } .nwb-next{ right:14px; }
+  .nwb-dots{ right:4.5cqw; top:calc(3cqw + 14px); }
+}
+
+/* ===== Layout polish ===== */
+/* Laptop: logo and Contact us closer to the corners, larger profile and cart icons */
+@media (min-width:900px){
+  body>header{ padding-left:20px!important; padding-right:20px!important; }
+  .header-actions .cart-icon-btn{ padding:5px; }
+  .header-actions .cart-icon-btn svg{ width:34px; height:34px; }
+  .hdr-avatar{ width:34px; height:34px; }
+  .profile-icon-btn.has-initials .hdr-avatar{ font-size:13px; }
+}
+/* Our brands: heading and both tiles centred (laptop and phone) */
+.hm-brand{ align-items:center; text-align:center; }
+.hm-brand b{ text-align:center; }
+/* Create your own routine: Add a product on its own row, Save routine and Start over side by side below it (same height) */
+#routine-page .myr-add{ display:block; box-sizing:border-box; width:100%; min-width:0; height:48px; padding:0 14px; margin:2px 0 4px; border-radius:16px; font-size:14px; }
+#routine-page .myr-actions{ display:flex; flex-direction:row; justify-content:stretch; gap:10px; margin-top:14px; }
+#routine-page .myr-save{ flex:1 1 auto; min-width:0; width:auto; height:48px; padding:0 14px; border-radius:999px; font-size:14px; }
+#routine-page .myr-ghost{ flex:0 0 auto; width:auto; height:48px; padding:0 24px; border-radius:999px; font-size:14px; }
+@media (min-width:900px){
+  #routine-page .myr-add, #routine-page .myr-actions{ max-width:420px; margin-left:auto; margin-right:auto; }
+  #routine-page .myr-add{ margin-top:12px; }
+  /* search bar in the middle of the page */
+  #routine-page>.desk-search-slot.nw-inl{ margin:2px auto 18px!important; justify-self:center; }
+}
+/* Space under the search bar on inner pages (not the front screen, not Create your own routine) */
+.desk-search-slot.nw-inl{ margin-bottom:34px!important; }
+#routine-page>.desk-search-slot.nw-inl{ margin-bottom:18px!important; }
+/* Less empty space above About Us on inner pages */
+.page:not(#home){ padding-bottom:16px; }
+@media (min-width:900px){ .page:not(#home){ padding-bottom:20px; } }
+body:not(.on-home) .about-section{ margin-top:8px; }
+
+/* ===== Newria Community: transparent glass message box, home page visible through it ===== */
+#nwComm .nwc-scrim{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#nwComm .nwc-panel{ left:0; right:0; top:0; bottom:0; width:100%; max-width:none; height:100%; max-height:100dvh; box-sizing:border-box; padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px); border-radius:0;
+  background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,.14)); -webkit-backdrop-filter:blur(16px) saturate(1.35); backdrop-filter:blur(16px) saturate(1.35);
+  border:0; box-shadow:none; opacity:0; transform:translateX(-100%); transition:transform .32s cubic-bezier(.22,.8,.3,1), opacity .25s ease; }
+#nwComm.open .nwc-panel{ opacity:1; transform:none; }
+/* header (logo, title, close), emoji reactions and the "messaging is restricted" note */
+#nwComm .nwc-head{ position:static; padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px 16px; border-bottom:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.78); }
+#nwComm .nwc-list{ flex:1 1 auto; min-height:0; padding:14px 14px 16px; }
+#nwComm .nwc-bub{ background:rgba(255,255,255,.62); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.75); box-shadow:0 4px 18px rgba(0,0,0,.07); }
+#nwComm .nwc-comp{ background:rgba(255,255,255,.78); border-top:1px solid rgba(0,0,0,.08); }
+#nwComm .nwc-in input{ background:rgba(255,255,255,.72); }
+/* full screen on laptop: messages kept in a comfortable centred column */
+@media (min-width:900px){ #nwComm .nwc-panel{ top:0; width:100%; max-height:100dvh; box-shadow:none; }
+  #nwComm .nwc-head{ padding-left:max(16px,calc((100% - 760px) / 2)); padding-right:max(14px,calc((100% - 760px) / 2)); }
+  #nwComm .nwc-list{ padding-left:max(14px,calc((100% - 760px) / 2)); padding-right:max(14px,calc((100% - 760px) / 2)); }
+  #nwComm .nwc-comp{ padding-left:max(12px,calc((100% - 760px) / 2)); padding-right:max(12px,calc((100% - 760px) / 2)); } }
+@media (prefers-reduced-motion:reduce){ #nwComm .nwc-panel{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ .nwb-slide, .nwb-slide.on, .nwb-btn, .nwb-arrow, .nwb-dot{ transition:none; } }
+</style>
+<script id="nw-banner-js">
+/* =====================================================================
+   HOME BANNER: edit the list below to change or replace the 3 banners.
+   Each banner:
+     product : exact product name (as on the site). "Shop now" opens that product.
+     brand   : (optional) brand, only needed if two products share a name
+     page    : (optional) a page id such as 'skincare-category' or 'makeup-category',
+               used when there is no product
+     tag, title, text, button : the words on the banner
+     a, b    : background gradient colours (from, to)   ink : text colour   accent : tag colour
+     image   : (optional) your own product picture URL. Leave '' to use the product's own photo.
+     poster  : (optional) a finished banner picture URL (for example made in Canva).
+               When set, it replaces the designed banner and only the Shop now button is added.
+   ===================================================================== */
+(function () {
+    var BANNERS = [
+        { product: 'Glow Serum: Propolis + Niacinamide', tag: 'Skincare', title: 'Glow, bottled.',
+          text: 'A calm, dewy-finish serum with propolis and niacinamide.', button: 'Shop now',
+          a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412', accent: '#b4561f', image: '', poster: '' },
+        { product: 'Water Sleeping Mask', tag: 'Skincare', title: 'Drink up, skin.',
+          text: 'An overnight mask that wakes you up to soft, hydrated skin.', button: 'Shop now',
+          a: '#e3eefa', b: '#b7d2ee', ink: '#14304d', accent: '#2f6aa8', image: '', poster: '' },
+        { product: 'Dewyful Water Tint', tag: 'Makeup', title: 'Juicy lips, fresh finish.',
+          text: 'A water-light tint for a just-bitten look in a single swipe.', button: 'Shop now',
+          a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522', accent: '#d6405c', image: '', poster: '' }
+    ];
+    var AUTOPLAY_MS = 6000;
+
+    var root = document.getElementById('nwBanner'), track = root && root.querySelector('.nwb-track');
+    if (!root || !track) return;
+
+    function findIdx(c) {
+        try { return searchProducts.findIndex(function (e) { return e.name === c.product && (!c.brand || e.brand === c.brand); }); } catch (_) { return -1; }
+    }
+    function shop(c) {
+        var i = findIdx(c);
+        if (i >= 0) { openProductResult(i); return; }
+        if (c.page) showPage(c.page);
+    }
+    function photo(c) {
+        if (c.image) return c.image;
+        var i = findIdx(c); if (i < 0) return '';
+        var p = searchProducts[i].card.querySelector('.product-photo');
+        return p ? p.getAttribute('src') : '';
+    }
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+    var slides = [], dotsBox = root.querySelector('.nwb-dots');
+    BANNERS.forEach(function (c, n) {
+        var s = document.createElement('div'); s.className = 'nwb-slide';
+        s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', (n + 1) + ' of ' + BANNERS.length);
+        var btn = '<button type="button" class="nwb-btn">' + esc(c.button || 'Shop now') + '</button>';
+        if (c.poster) {
+            s.classList.add('poster'); s.style.backgroundImage = 'url("' + String(c.poster).replace(/"/g, '%22') + '")'; s.innerHTML = btn;
+        } else {
+            s.style.setProperty('--a', c.a); s.style.setProperty('--b', c.b); s.style.setProperty('--ink', c.ink); s.style.setProperty('--ac', c.accent);
+            var src = photo(c);
+            s.innerHTML = '<span class="nwb-pill"><i></i>' + esc(c.tag) + '</span>' +
+                '<div class="nwb-art" aria-hidden="true">' + (src ? '<img alt="" src="' + esc(src) + '">' : '') + '</div>' +
+                '<div class="nwb-copy"><h2>' + esc(c.title) + '</h2><p>' + esc(c.text) + '</p></div>' + btn;
+            var im = s.querySelector('img'); if (im) im.onerror = function () { im.style.visibility = 'hidden'; };
+        }
+        s.querySelector('.nwb-btn').addEventListener('click', function () { shop(c); });
+        track.appendChild(s); slides.push(s);
+        var d = document.createElement('button'); d.type = 'button'; d.className = 'nwb-dot'; d.setAttribute('aria-label', 'Show banner ' + (n + 1));
+        d.addEventListener('click', function () { show(n, true); }); dotsBox.appendChild(d);
+    });
+    if (!slides.length) { root.hidden = true; return; }
+
+    var cur = 0, timer = null, dots = dotsBox.children;
+    function show(n, user) {
+        cur = (n + slides.length) % slides.length;
+        slides.forEach(function (s, i) {
+            var on = i === cur; s.classList.toggle('on', on); s.setAttribute('aria-hidden', on ? 'false' : 'true');
+            if ('inert' in s) s.inert = !on;
+            dots[i].classList.toggle('on', on); if (on) dots[i].setAttribute('aria-current', 'true'); else dots[i].removeAttribute('aria-current');
+        });
+        if (user) restart();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function restart() {
+        stop();
+        if (slides.length < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        timer = setInterval(function () { if (!document.hidden) show(cur + 1); }, AUTOPLAY_MS);
+    }
+    root.querySelector('.nwb-prev').addEventListener('click', function () { show(cur - 1, true); });
+    root.querySelector('.nwb-next').addEventListener('click', function () { show(cur + 1, true); });
+    if (slides.length < 2) { root.querySelector('.nwb-prev').hidden = root.querySelector('.nwb-next').hidden = true; dotsBox.hidden = true; }
+    root.addEventListener('mouseenter', stop); root.addEventListener('mouseleave', restart);
+    root.addEventListener('focusin', stop); root.addEventListener('focusout', restart);
+    root.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') show(cur - 1, true); else if (e.key === 'ArrowRight') show(cur + 1, true); });
+    var x0 = null, y0 = 0;
+    root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; stop(); }, { passive: true });
+    root.addEventListener('touchend', function (e) {
+        if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1), true); else restart();
+    }, { passive: true });
+    show(0); restart();
+})();
+</script>
+<script id="nw-laptop-scale">
+/* Laptop default view: the page is shown at 90%. Phones are not changed. (A website cannot set a browser's own
+   zoom limits, so this only sets the starting size; the browser's zoom keys still work as normal.) */
+(function () {
+    var r = document.documentElement, BASE = 1440, DEFAULT = 0.9;
+    function fit() {
+        var w = window.innerWidth || r.clientWidth;
+        var z = (w > BASE ? Math.min(w / BASE, 8) : 1) * (w >= 900 ? DEFAULT : 1);
+        r.style.setProperty('--z', z.toFixed(4));
+        if (Math.abs(z - 1) > 0.0001) r.setAttribute('data-zoomed', ''); else r.removeAttribute('data-zoomed');
+    }
+    fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+})();
+</script>
 </body>
 </html>
