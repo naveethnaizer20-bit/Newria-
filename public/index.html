@@ -5222,7 +5222,7 @@ function openAdd(tryIt){
       if(preview){err.textContent='Preview only: there is no server here to check the photo, so nothing is posted.';return}
       post.disabled=true;err.textContent='Checking your photo and review…';
       const r=await acctApi('stories',{image:img,rating:stars,review:ta.value.trim(),photoRule:'product-and-hands-only'});
-      if(r.ok&&r._json){shut();loadStories()}else{err.textContent=r.error||'Could not post. Please try again.';post.disabled=false}
+      if(r.ok&&r._json){shut();loadStories();if(r.pending)alert('Thank you! Your story was sent to the Newria team and will appear once it is approved.')}else{err.textContent=r.error||'Could not post. Please try again.';post.disabled=false}
     });
     const check=()=>{const p=problem(ta.value);err.textContent=p;post.disabled=!!p||!stars||ta.value.trim().length<3};
     for(let n=1;n<=5;n++){const b=btn('★',()=>{stars=n;[...row.children].forEach((x,i)=>x.classList.toggle('on',i<n));check()});b.setAttribute('aria-label',n+' stars');row.append(b)}
