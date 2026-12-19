@@ -7,7 +7,7 @@ const read = () => { try { const d = JSON.parse(fs.readFileSync(DB, 'utf8')); re
 const write = d => fs.writeFileSync(DB, JSON.stringify(d));
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
-const catalogue = () => [...new Set([...fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')
+const catalogue = () => [...new Set([...fs.readFileSync(fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public', 'index.html') : path.join(__dirname, 'index.html'), 'utf8')
   .matchAll(/data-name="([^"]+)" data-brand="([^"]+)"/g)].map(m => m[2] + ': ' + m[1]))].join('\n');
 
 async function moderate(data, review) {
