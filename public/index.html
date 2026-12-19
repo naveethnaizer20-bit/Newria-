@@ -7340,8 +7340,20 @@ body.on-home #searchInput{padding-right:52px}
             return;
         }
         drawList(true);
+        startPoll();
     }
-    function close() { if (root) root.classList.remove('open'); }
+    /* while the channel is open, new messages from the team appear on their own (checked every 20 seconds) */
+    var poll = null;
+    function stopPoll() { if (poll) { clearInterval(poll); poll = null; } }
+    function startPoll() {
+        stopPoll();
+        poll = setInterval(async function () {
+            if (!root || !root.classList.contains('open') || document.hidden || sending || preview) return;
+            if (list.contains(document.activeElement)) return;
+            if (await load()) drawList(false);
+        }, 20000);
+    }
+    function close() { stopPoll(); if (root) root.classList.remove('open'); }
     function logoClick() { if (document.body.classList.contains('on-home')) open(); else resetToHome(); }
     logo.removeAttribute('onclick');
     logo.setAttribute('role', 'button'); logo.tabIndex = 0;
@@ -7662,6 +7674,9 @@ body{padding-top:0!important}
 .tk-poster{position:relative;display:block;width:100%;aspect-ratio:9/12;padding:0;border:0;cursor:pointer;overflow:hidden;background:linear-gradient(170deg,var(--a,#f4e4d0),var(--b,#e9c9a6));-webkit-tap-highlight-color:transparent}
 .tk-poster::before{content:'';position:absolute;width:130%;aspect-ratio:1;left:-15%;top:-30%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.7),rgba(255,255,255,0))}
 .tk-poster img{position:absolute;left:50%;bottom:7%;height:70%;max-width:78%;object-fit:contain;transform:translateX(-50%) rotate(6deg);mix-blend-mode:multiply;filter:drop-shadow(0 16px 14px rgba(0,0,0,.2))}
+.tk-poster img.tk-cover{left:0;bottom:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 28%;transform:none;mix-blend-mode:normal;filter:none;background:#e9e9ec}
+.tk-poster.has-cover::before,.tk-poster.has-cover .tk-fb{display:none}
+.tk-fb{position:absolute;z-index:1;left:0;right:0;bottom:24%;padding:0 18px;text-align:center;font:600 13px/1.35 var(--font-sans);color:var(--ink,#222);opacity:.75}
 .tk-handle{position:absolute;z-index:2;left:12px;top:12px;max-width:calc(100% - 24px);padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.9);font:600 11.5px/1 var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink,#222)}
 .tk-play{position:absolute;z-index:2;right:12px;bottom:12px;width:46px;height:46px;border-radius:50%;background:rgba(17,17,17,.88);display:grid;place-items:center;transition:transform .2s ease}
 .tk-play svg{width:19px;height:19px;fill:#fff;margin-left:3px}
@@ -7690,18 +7705,55 @@ body{padding-top:0!important}
 (function () {
     var rail = document.getElementById('nwTok'); if (!rail) return;
     /* TikTok videos: the video is only loaded from TikTok when someone taps Watch, so the page stays light.
-       To change one, edit its line: id is the number at the end of the TikTok link. */
+       To change one, edit its line: id is the number at the end of the TikTok link, user is the creator's handle. */
     var VIDEOS = [
-        { id: '7508830858460073247', user: 'rhode', brand: 'Rhode', product: 'Glazing Milk Ceramide Facial Essence', text: 'A soft, milky prep step for a lit-from-within glow.', a: '#fff1e8', b: '#f7c3ad', ink: '#3a1a12' },
-        { id: '7514804408757177646', user: 'skin1004_official', brand: 'SKIN1004', product: 'Madagascar Centella Ampoule', text: 'The calming centella ampoule, shown in every size.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d' },
-        { id: '7312488934330600737', user: 'cosrx_uk', brand: 'COSRX', product: 'Advanced Snail 96 Mucin Power Essence', text: 'See how skin looks after a routine built around snail essence.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' },
-        { id: '7614534806562508062', user: 'hudabeauty', brand: 'Huda Beauty', product: 'Easy Bake Loose Baking & Setting Powder', text: 'A fresh Easy Bake shade made to calm redness.', a: '#fde7f1', b: '#efb7d4', ink: '#4a1030' },
-        { id: '7322025831738445086', user: 'romand_us', brand: 'Rom&nd', product: 'The Juicy Lasting Tint', text: 'The juicy tint in a cherry shade, worn in a single swipe.', a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522' },
-        { id: '7452623195363904786', user: 'beautyofjoseon_official', brand: 'Beauty of Joseon', product: 'Relief Sun Aqua-Fresh: Rice + B5 SPF 50+', text: 'Light, fresh sun care that layers well over winter skincare.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412' }
+        { id: '7302199434115484974', user: 'tanupaslife', brand: 'Rhode', product: 'Peptide Glazing Fluid Dewy Gel Serum', text: 'A brutally honest review of Rhode skincare, glazing fluid included.', a: '#fff1e8', b: '#f7c3ad', ink: '#3a1a12' },
+        { id: '7362207445856341290', user: 'jennileeashlee', brand: 'Beauty of Joseon', product: 'Glow Serum: Propolis + Niacinamide', text: 'Honey-like but not sticky, and a real glow on dull skin days.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412' },
+        { id: '7550897272951721246', user: 'terrancewilliamsdesigns', brand: 'Laneige', product: 'Water Sleeping Mask', text: 'Lightweight overnight gel: soft, plump skin by morning, never heavy.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' },
+        { id: '7226045349021109550', user: 'thelipsticklesbians', brand: 'COSRX', product: 'Advanced Snail 96 Mucin Power Essence', text: 'One week in: surprisingly soft, bouncy and well-hydrated skin.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' },
+        { id: '7375825298291428625', user: 'skincaredavey', brand: 'Anua', product: 'Heartleaf 77 Soothing Toner', text: 'A brutally honest take on the viral heartleaf toner.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d' },
+        { id: '7504188732501806343', user: 'xianchva', brand: 'Medicube', product: 'PDRN Pink Peptide Serum', text: 'An unsponsored, honest story of what the Pink PDRN serum did for her skin.', a: '#fde7f1', b: '#efb7d4', ink: '#4a1030' },
+        { id: '7549833314887093535', user: 'maitchii', brand: 'SKIN1004', product: 'Madagascar Centella Ampoule', text: 'Bought it herself, then repurchased bigger: calming and breakout-safe.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d' },
+        { id: '7294273191717948674', user: 'hyui_na', brand: 'Anua', product: 'Peach 77% Niacin Essence Toner', text: 'The new peach toner vs the viral heartleaf, and why she layers both.', a: '#fee6d8', b: '#f6c0a2', ink: '#4a2012' },
+        { id: '7459080244914392362', user: 'withduyen', brand: 'Rom&nd', product: 'Dewyful Water Tint', text: 'A chatty try-on: lightweight, shiny and a lovely my-lips-but-better shade.', a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522' },
+        { id: '7406250115633138951', user: 'sissel_ab', brand: 'Beauty of Joseon', product: 'Relief Sun Aqua-Fresh: Rice + B5 SPF 50+', text: 'Unpaid first impressions: silky, blends fast and no sting.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412' },
+        { id: '7398109033418231046', user: 'jhenes_', brand: 'Medicube', product: 'Zero Pore Pad 2.0', text: 'Honest results after 7 days: smoother texture and less obvious pores.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' }
     ];
     function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function findIdx(v) { try { return searchProducts.findIndex(function (e) { return e.name === v.product; }); } catch (_) { return -1; } }
     function photo(v) { var i = findIdx(v); if (i < 0) return ''; var p = searchProducts[i].card.querySelector('.product-photo'); return p ? p.getAttribute('src') : ''; }
+    /* Original TikTok cover of each review. TikTok's cover links expire, so they are fetched fresh from TikTok
+       (with a backup service) when the card is about to be seen. If it can't load, the card keeps a plain colour poster. */
+    function coverUrl(v) {
+        try { var c = sessionStorage.getItem('nwTikCover:' + v.id); if (c) return Promise.resolve(c); } catch (_) {}
+        var page = 'https://www.tiktok.com/@' + v.user + '/video/' + v.id;
+        var eps = ['https://www.tiktok.com/oembed?url=', 'https://noembed.com/embed?url='];
+        function at(i) {
+            if (i >= eps.length) return Promise.resolve('');
+            try {
+                return fetch(eps[i] + encodeURIComponent(page)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                    var u = j && j.thumbnail_url ? String(j.thumbnail_url).replace(/^http:/, 'https:') : '';
+                    if (u) { try { sessionStorage.setItem('nwTikCover:' + v.id, u); } catch (_) {} return u; }
+                    return at(i + 1);
+                }).catch(function () { return at(i + 1); });
+            } catch (_) { return at(i + 1); }
+        }
+        return at(0);
+    }
+    function loadCover(v, poster) {
+        function go() {
+            coverUrl(v).then(function (u) {
+                if (!u) return;
+                var im = new Image(); im.className = 'tk-cover'; im.alt = 'TikTok review thumbnail: ' + v.product; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+                im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); };
+                im.src = u;
+            });
+        }
+        if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: '400px' });
+            io.observe(poster);
+        } else go();
+    }
     var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.500z"/></svg>';
 
     var modal = null, frame = null, link = null, last = null;
@@ -7733,9 +7785,9 @@ body{padding-top:0!important}
         var card = el('article', 'tk-card'); card.style.setProperty('--a', v.a); card.style.setProperty('--b', v.b); card.style.setProperty('--ink', v.ink);
         var poster = el('button', 'tk-poster'); poster.type = 'button'; poster.setAttribute('aria-label', 'Watch TikTok video: ' + v.product);
         var src = photo(v);
-        poster.innerHTML = '<span class="tk-handle"></span>' + (src ? '<img alt="" loading="lazy" decoding="async">' : '') + '<span class="tk-play">' + PLAY + '</span>';
+        poster.innerHTML = '<span class="tk-handle"></span><span class="tk-fb">Tap to watch this review</span><span class="tk-play">' + PLAY + '</span>';
         poster.querySelector('.tk-handle').textContent = '@' + v.user;
-        var im = poster.querySelector('img'); if (im) { im.src = src; im.onerror = function () { im.style.visibility = 'hidden'; }; }
+        loadCover(v, poster);
         poster.onclick = function () { open(v, poster); };
         var body = el('div', 'tk-body'), who = el('div', 'tk-who'), th = el('button', 'tk-thumb'), txt = el('div'), btns = el('div', 'tk-btns');
         th.type = 'button'; th.setAttribute('aria-label', 'View product: ' + v.product);
@@ -7754,6 +7806,14 @@ body{padding-top:0!important}
 <style id="nw-avatar-ring">
 /* Newria Community: black circle around the Newria profile image (header and messages) */
 #nwComm .nwc-badge,#nwComm .nwc-av{box-shadow:0 0 0 2px #000!important}
+</style>
+<style id="nw-expanded-buttons">
+/* "View details" open: Add to routine sits in the middle and Add (to cart) moves to the right corner.
+   With details hidden, the buttons stay exactly as they were. Same on phone and laptop. */
+.product-display-card.cd-open .price-row{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;column-gap:8px;flex-wrap:nowrap}
+.product-display-card.cd-open .price-row .price-tag{grid-column:1;grid-row:1;justify-self:start}
+.product-display-card.cd-open .price-row .atr-btn{grid-column:2;grid-row:1;justify-self:center}
+.product-display-card.cd-open .price-row .add-to-cart-btn{grid-column:3;grid-row:1;justify-self:end}
 </style>
 </body>
 </html>
