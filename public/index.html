@@ -7707,52 +7707,54 @@ body{padding-top:0!important}
     /* TikTok videos: the video is only loaded from TikTok when someone taps Watch, so the page stays light.
        To change one, edit its line: id is the number at the end of the TikTok link, user is the creator's handle. */
     var VIDEOS = [
-        { id: '7302199434115484974', user: 'tanupaslife', brand: 'Rhode', product: 'Peptide Glazing Fluid Dewy Gel Serum', text: 'A brutally honest review of Rhode skincare, glazing fluid included.', a: '#fff1e8', b: '#f7c3ad', ink: '#3a1a12' },
-        { id: '7362207445856341290', user: 'jennileeashlee', brand: 'Beauty of Joseon', product: 'Glow Serum: Propolis + Niacinamide', text: 'Honey-like but not sticky, and a real glow on dull skin days.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412' },
-        { id: '7550897272951721246', user: 'terrancewilliamsdesigns', brand: 'Laneige', product: 'Water Sleeping Mask', text: 'Lightweight overnight gel: soft, plump skin by morning, never heavy.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' },
-        { id: '7226045349021109550', user: 'thelipsticklesbians', brand: 'COSRX', product: 'Advanced Snail 96 Mucin Power Essence', text: 'One week in: surprisingly soft, bouncy and well-hydrated skin.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' },
-        { id: '7375825298291428625', user: 'skincaredavey', brand: 'Anua', product: 'Heartleaf 77 Soothing Toner', text: 'A brutally honest take on the viral heartleaf toner.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d' },
-        { id: '7504188732501806343', user: 'xianchva', brand: 'Medicube', product: 'PDRN Pink Peptide Serum', text: 'An unsponsored, honest story of what the Pink PDRN serum did for her skin.', a: '#fde7f1', b: '#efb7d4', ink: '#4a1030' },
-        { id: '7549833314887093535', user: 'maitchii', brand: 'SKIN1004', product: 'Madagascar Centella Ampoule', text: 'Bought it herself, then repurchased bigger: calming and breakout-safe.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d' },
-        { id: '7294273191717948674', user: 'hyui_na', brand: 'Anua', product: 'Peach 77% Niacin Essence Toner', text: 'The new peach toner vs the viral heartleaf, and why she layers both.', a: '#fee6d8', b: '#f6c0a2', ink: '#4a2012' },
-        { id: '7459080244914392362', user: 'withduyen', brand: 'Rom&nd', product: 'Dewyful Water Tint', text: 'A chatty try-on: lightweight, shiny and a lovely my-lips-but-better shade.', a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522' },
-        { id: '7406250115633138951', user: 'sissel_ab', brand: 'Beauty of Joseon', product: 'Relief Sun Aqua-Fresh: Rice + B5 SPF 50+', text: 'Unpaid first impressions: silky, blends fast and no sting.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412' },
-        { id: '7398109033418231046', user: 'jhenes_', brand: 'Medicube', product: 'Zero Pore Pad 2.0', text: 'Honest results after 7 days: smoother texture and less obvious pores.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d' }
+        { id: '7302199434115484974', user: 'tanupaslife', brand: 'Rhode', product: 'Peptide Glazing Fluid Dewy Gel Serum', text: 'A brutally honest review of Rhode skincare, glazing fluid included.', a: '#fff1e8', b: '#f7c3ad', ink: '#3a1a12', alts: [{ id: '7259762385941024046', user: 'thehennaali', text: 'Nine months with Rhode skin, plus the new glazing milk.' }] },
+        { id: '7362207445856341290', user: 'jennileeashlee', brand: 'Beauty of Joseon', product: 'Glow Serum: Propolis + Niacinamide', text: 'Honey-like but not sticky, and a real glow on dull skin days.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412', alts: [{ id: '7197816329712241925', user: 'bubargum', text: 'Glow Serum vs Glow Deep Serum, and which one she would repurchase.' }] },
+        { id: '7550897272951721246', user: 'terrancewilliamsdesigns', brand: 'Laneige', product: 'Water Sleeping Mask', text: 'Lightweight overnight gel: soft, plump skin by morning, never heavy.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d', alts: [{ id: '7318439580896693510', user: 'mirellafabri', text: 'A night mask with no comedogenic ingredients, found and loved.' }] },
+        { id: '7226045349021109550', user: 'thelipsticklesbians', brand: 'COSRX', product: 'Advanced Snail 96 Mucin Power Essence', text: 'One week in: surprisingly soft, bouncy and well-hydrated skin.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d', alts: [{ id: '7269503972187114784', user: 'alexboltonfit', text: 'One month of snail mucin: moisturised skin and calmer acne scars.' },{ id: '7433167432652524842', user: 'getglamfam', text: 'First impressions of the COSRX snail mucin line: worth the hype.' }] },
+        { id: '7375825298291428625', user: 'skincaredavey', brand: 'Anua', product: 'Heartleaf 77 Soothing Toner', text: 'A brutally honest take on the viral heartleaf toner.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d', alts: [{ id: '7434117404810136840', user: 'glamwithgracey', text: 'A personal review of the Anua heartleaf soothing toner.' },{ id: '7214967808810175790', user: 'callmezia', text: 'A month on oily, acne-prone skin before giving a fair verdict.' },{ id: '7321060825643420933', user: 'sahelianbabe', text: 'A keep-or-skip verdict on the Anua heartleaf range.' }] },
+        { id: '7504188732501806343', user: 'xianchva', brand: 'Medicube', product: 'PDRN Pink Peptide Serum', text: 'An unsponsored, honest story of what the Pink PDRN serum did for her skin.', a: '#fde7f1', b: '#efb7d4', ink: '#4a1030', alts: [{ id: '7418614482366188843', user: 'nphiynhi', text: 'A first look at the Pink Peptide PDRN serum.' },{ id: '7423038092480711978', user: '_lilyis', text: 'No breakouts and a visible glow the morning after.' }] },
+        { id: '7549833314887093535', user: 'maitchii', brand: 'SKIN1004', product: 'Madagascar Centella Ampoule', text: 'Bought it herself, then repurchased bigger: calming and breakout-safe.', a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d', alts: [] },
+        { id: '7294273191717948674', user: 'hyui_na', brand: 'Anua', product: 'Peach 77% Niacin Essence Toner', text: 'The new peach toner vs the viral heartleaf, and why she layers both.', a: '#fee6d8', b: '#f6c0a2', ink: '#4a2012', alts: [{ id: '7516677382904859946', user: 'rancobeauty', text: 'Glass-skin glow and brighter dark spots from the peach toner.' },{ id: '7303674730962242858', user: 'sokitbeauty', text: 'Smells great and helps makeup go on flawlessly.' }] },
+        { id: '7459080244914392362', user: 'withduyen', brand: 'Rom&nd', product: 'Dewyful Water Tint', text: 'A chatty try-on: lightweight, shiny and a lovely my-lips-but-better shade.', a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522', alts: [{ id: '7360649580419091718', user: 'delmundolouise', text: 'Swatch and review of Dewyful Water Tint in 13 Custard Mauve.' },{ id: '7440743739766689031', user: 'itseye.n', text: 'A pretty colour, a glossy stain and a lovely scent.' }] },
+        { id: '7406250115633138951', user: 'sissel_ab', brand: 'Beauty of Joseon', product: 'Relief Sun Aqua-Fresh: Rice + B5 SPF 50+', text: 'Unpaid first impressions: silky, blends fast and no sting.', a: '#fbe9cf', b: '#f1c79f', ink: '#3a2412', alts: [{ id: '7404203800313040170', user: 'annaytime', text: 'First impressions: lighter and faster-blending than the classic Relief Sun.' },{ id: '7404937588148145439', user: 'ivanbaaaaah', text: 'Silky, blends quickly and does not sting the eyes.' },{ id: '7410392108860755216', user: 'jasmineflowerable', text: 'Honest thoughts after an allergic reaction to the original.' }] },
+        { id: '7398109033418231046', user: 'jhenes_', brand: 'Medicube', product: 'Zero Pore Pad 2.0', text: 'Honest results after 7 days: smoother texture and less obvious pores.', a: '#e3eefa', b: '#b7d2ee', ink: '#14304d', alts: [{ id: '7473220261911809323', user: 'madelinenblack', text: 'Worth the hype? Texture and pores after a week.' },{ id: '7627935632727477527', user: 'luisazissman', text: 'Repurchased again and again.' },{ id: '7290754005255343367', user: 'natethnl', text: 'His number one K-beauty recommendation for pores.' }] }
     ];
     function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function findIdx(v) { try { return searchProducts.findIndex(function (e) { return e.name === v.product; }); } catch (_) { return -1; } }
     function photo(v) { var i = findIdx(v); if (i < 0) return ''; var p = searchProducts[i].card.querySelector('.product-photo'); return p ? p.getAttribute('src') : ''; }
-    /* Original TikTok cover of each review. TikTok's cover links expire, so they are fetched fresh from TikTok
-       (with a backup service) when the card is about to be seen. If it can't load, the card keeps a plain colour poster. */
-    function coverUrl(v) {
-        try { var c = sessionStorage.getItem('nwTikCover:' + v.id); if (c) return Promise.resolve(c); } catch (_) {}
+    /* Each product lists its best review first, then back-ups. When the page loads it asks TikTok whether the video still exists
+       (TikTok also returns its original cover picture). A removed or private video is skipped for the next back-up; if every
+       video of a product is gone, that card is hidden. If TikTok can't be asked, the first video stays as it is. */
+    function probe(v) {
+        try { var c = sessionStorage.getItem('nwTik2:' + v.id); if (c) { var o = JSON.parse(c); if (o && o.s) return Promise.resolve(o); } } catch (_) {}
         var page = 'https://www.tiktok.com/@' + v.user + '/video/' + v.id;
         var eps = ['https://www.tiktok.com/oembed?url=', 'https://noembed.com/embed?url='];
         function at(i) {
-            if (i >= eps.length) return Promise.resolve('');
-            try {
-                return fetch(eps[i] + encodeURIComponent(page)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-                    var u = j && j.thumbnail_url ? String(j.thumbnail_url).replace(/^http:/, 'https:') : '';
-                    if (u) { try { sessionStorage.setItem('nwTikCover:' + v.id, u); } catch (_) {} return u; }
-                    return at(i + 1);
-                }).catch(function () { return at(i + 1); });
-            } catch (_) { return at(i + 1); }
+            if (i >= eps.length) return Promise.resolve({ s: 'unknown', t: '' });
+            var f; try { f = fetch(eps[i] + encodeURIComponent(page)); } catch (_) { return at(i + 1); }
+            return f.then(function (r) {
+                return r.json().catch(function () { return null; }).then(function (j) {
+                    var t = j && j.thumbnail_url ? String(j.thumbnail_url).replace(/^http:/, 'https:') : '';
+                    var res = t ? { s: 'ok', t: t } : (r.status === 400 || r.status === 404 || (j && (j.error || j.code))) ? { s: 'dead', t: '' } : null;
+                    if (!res) return at(i + 1);
+                    try { sessionStorage.setItem('nwTik2:' + v.id, JSON.stringify(res)); } catch (_) {}
+                    return res;
+                });
+            }).catch(function () { return at(i + 1); });
         }
         return at(0);
     }
-    function loadCover(v, poster) {
-        function go() {
-            coverUrl(v).then(function (u) {
-                if (!u) return;
-                var im = new Image(); im.className = 'tk-cover'; im.alt = 'TikTok review thumbnail: ' + v.product; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
-                im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); };
-                im.src = u;
+    function resolveVideo(v, ui) {
+        var list = [{ id: v.id, user: v.user, text: v.text }].concat(v.alts || []), k = 0;
+        (function next() {
+            if (k >= list.length) { ui.card.remove(); return; }
+            var c = list[k++];
+            probe(c).then(function (r) {
+                if (r.s === 'dead') return next();
+                v.id = c.id; v.user = c.user; v.text = c.text; ui.sync();
+                if (r.t) ui.cover(r.t);
             });
-        }
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: '400px' });
-            io.observe(poster);
-        } else go();
+        })();
     }
     var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.500z"/></svg>';
 
@@ -7787,7 +7789,6 @@ body{padding-top:0!important}
         var src = photo(v);
         poster.innerHTML = '<span class="tk-handle"></span><span class="tk-fb">Tap to watch this review</span><span class="tk-play">' + PLAY + '</span>';
         poster.querySelector('.tk-handle').textContent = '@' + v.user;
-        loadCover(v, poster);
         poster.onclick = function () { open(v, poster); };
         var body = el('div', 'tk-body'), who = el('div', 'tk-who'), th = el('button', 'tk-thumb'), txt = el('div'), btns = el('div', 'tk-btns');
         th.type = 'button'; th.setAttribute('aria-label', 'View product: ' + v.product);
@@ -7798,8 +7799,18 @@ body{padding-top:0!important}
         var sh = el('button', 'tk-b', 'View product'); sh.type = 'button';
         sh.onclick = function () { var i = findIdx(v); if (i >= 0) openProductResult(i); };
         btns.append(w, sh);
-        body.append(who, el('p', '', v.text), btns);
+        var pt = el('p', '', v.text);
+        body.append(who, pt, btns);
         card.append(poster, body); rail.appendChild(card);
+        resolveVideo(v, {
+            card: card,
+            sync: function () { poster.querySelector('.tk-handle').textContent = '@' + v.user; pt.textContent = v.text; },
+            cover: function (u) {
+                var im = new Image(); im.className = 'tk-cover'; im.alt = 'TikTok review thumbnail: ' + v.product; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+                im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); };
+                im.src = u;
+            }
+        });
     });
 })();
 </script>
@@ -7815,5 +7826,91 @@ body{padding-top:0!important}
 .product-display-card.cd-open .price-row .atr-btn{grid-column:2;grid-row:1;justify-self:center}
 .product-display-card.cd-open .price-row .add-to-cart-btn{grid-column:3;grid-row:1;justify-self:end}
 </style>
+<style id="nw-banner-cutout">
+/* Banner products: cut out from their photo backdrop and shown upright, like the Skincare / Makeup / Learn & Layer tiles */
+.nwb-art img.nwb-cut{ transform:none; mix-blend-mode:normal; height:100%; width:auto; max-width:100%; object-fit:contain; position:relative; z-index:1; filter:drop-shadow(7px 8px 7px rgba(0,0,0,.2)); }
+.nwb-art.has-cut::after{ content:''; position:absolute; left:16%; right:16%; bottom:0; height:7%; border-radius:50%; background:radial-gradient(closest-side,rgba(0,0,0,.26),rgba(0,0,0,0)); }
+@media (min-width:600px){ .nwb-art.has-cut{ top:5%; height:90%; } }
+</style>
+<script id="nw-banner-cutout-js">
+(function () {
+    /* Removes the studio backdrop from each banner product photo (in the visitor's browser), leaving a clean transparent outline.
+       If a photo can't be processed, it simply stays as it was. */
+    var MAXSIDE = 960;
+    function cut(img, done) {
+        var W = img.naturalWidth, H = img.naturalHeight; if (!W || !H) return done(null);
+        var sc = Math.min(1, MAXSIDE / Math.max(W, H)), w = Math.round(W * sc), h = Math.round(H * sc), N = w * h;
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
+        var id; try { id = cx.getImageData(0, 0, w, h); } catch (e) { return done(null); }
+        var d = id.data;
+        function lum(i) { return .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; }
+        /* backdrop colour = median of the outer border */
+        var rs = [], gs = [], bs = [], i, x, y, B = 3;
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (x < B || y < B || x >= w - B || y >= h - B) { i = (y * w + x) * 4; rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]); }
+        function med(a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
+        var mr = med(rs), mg = med(gs), mb = med(bs), ml = .299 * mr + .587 * mg + .114 * mb;
+        var STEP = 8, CLEAN = 8, EDGE = 18;                   /* the fill spreads only through clean backdrop pixels; soft edge pixels are removed but never passed through */
+        var bg = new Uint8Array(N), st = new Int32Array(N), sp = 0;
+        var rr = new Float32Array(N), rg = new Float32Array(N), rb = new Float32Array(N);
+        function seed(px) {
+            var q = px * 4, dr = d[q] - mr, dg = d[q + 1] - mg, db = d[q + 2] - mb;
+            if (!bg[px] && dr * dr + dg * dg + db * db < 70 * 70) { bg[px] = 1; rr[px] = d[q]; rg[px] = d[q + 1]; rb[px] = d[q + 2]; st[sp++] = px; }
+        }
+        for (x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+        for (y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+        while (sp) {
+            var q = st[--sp], qx = q % w, qy = (q - qx) / w, qi = q * 4, nb, ni;
+            for (var k = 0; k < 4; k++) {
+                if (k === 0) { if (qx < 1) continue; nb = q - 1; } else if (k === 1) { if (qx >= w - 1) continue; nb = q + 1; }
+                else if (k === 2) { if (qy < 1) continue; nb = q - w; } else { if (qy >= h - 1) continue; nb = q + w; }
+                if (bg[nb]) continue; ni = nb * 4;
+                var er = d[ni] - rr[q], eg = d[ni + 1] - rg[q], eb = d[ni + 2] - rb[q], dev = Math.sqrt(er * er + eg * eg + eb * eb);
+                var m = Math.max(Math.abs(d[ni] - d[qi]), Math.abs(d[ni + 1] - d[qi + 1]), Math.abs(d[ni + 2] - d[qi + 2]));
+                if (dev <= CLEAN && m <= STEP) {
+                    bg[nb] = 1; rr[nb] = rr[q] * .75 + d[ni] * .25; rg[nb] = rg[q] * .75 + d[ni + 1] * .25; rb[nb] = rb[q] * .75 + d[ni + 2] * .25; st[sp++] = nb;
+                } else if (dev <= EDGE) { bg[nb] = 1; rr[nb] = rr[q]; rg[nb] = rg[q]; rb[nb] = rb[q]; }
+            }
+        }
+        /* keep only the biggest connected object (drops specks) */
+        var lab = new Int32Array(N), best = 0, bestN = 0, cnt = 0, p0;
+        for (p0 = 0; p0 < N; p0++) {
+            if (bg[p0] || lab[p0]) continue; cnt++; var n = 0; sp = 0; st[sp++] = p0; lab[p0] = cnt;
+            while (sp) {
+                var q2 = st[--sp]; n++; var x2 = q2 % w, y2 = (q2 - x2) / w;
+                if (x2 > 0 && !bg[q2 - 1] && !lab[q2 - 1]) { lab[q2 - 1] = cnt; st[sp++] = q2 - 1; }
+                if (x2 < w - 1 && !bg[q2 + 1] && !lab[q2 + 1]) { lab[q2 + 1] = cnt; st[sp++] = q2 + 1; }
+                if (y2 > 0 && !bg[q2 - w] && !lab[q2 - w]) { lab[q2 - w] = cnt; st[sp++] = q2 - w; }
+                if (y2 < h - 1 && !bg[q2 + w] && !lab[q2 + w]) { lab[q2 + w] = cnt; st[sp++] = q2 + w; }
+            }
+            if (n > bestN) { bestN = n; best = cnt; }
+        }
+        if (!best || bestN < N * .03 || bestN > N * .8) return done(null);
+        /* alpha: object = 255, trimmed by 1px to lose the backdrop fringe, then softened */
+        var a = new Uint8ClampedArray(N), a2 = new Uint8ClampedArray(N);
+        for (p0 = 0; p0 < N; p0++) a[p0] = lab[p0] === best ? 255 : 0;
+        for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { p0 = y * w + x; a2[p0] = (a[p0] && a[p0 - 1] && a[p0 + 1] && a[p0 - w] && a[p0 + w]) ? 255 : 0; }
+        for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+            p0 = y * w + x; var sum = 0;
+            for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) sum += a2[p0 + oy * w + ox];
+            a[p0] = sum / 9;
+        }
+        var x0 = w, y0 = h, x1 = 0, y1 = 0;
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) { p0 = y * w + x; d[p0 * 4 + 3] = a[p0]; if (a[p0] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 <= x0 || y1 <= y0 || ((y1 - y0) < h * .45 && (x1 - x0) < w * .45)) return done(null);   /* too small to be the whole product: keep the original photo */
+        cx.putImageData(id, 0, 0);
+        var pad = 3; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+        var out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+        out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+        try { done(out.toDataURL('image/png')); } catch (e) { done(null); }
+    }
+    document.querySelectorAll('.nwb-art img').forEach(function (img) {
+        var src = img.getAttribute('src'); if (!src) return;
+        var t = new Image();
+        t.onload = function () { cut(t, function (url) { if (!url) return; img.onload = function () { img.classList.add('nwb-cut'); img.parentNode.classList.add('has-cut'); img.style.visibility = ''; img.onload = null; }; img.src = url; }); };
+        t.src = src;
+    });
+})();
+</script>
 </body>
 </html>
