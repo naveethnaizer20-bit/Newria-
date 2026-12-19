@@ -6011,7 +6011,7 @@ function detail(l,p){
   say(a);show(p);return true;
 }
 function help(l){
-  if(/amazon|daraz|ebay|ali ?express|sephora|other (web)?(site|shop|store)|elsewhere|cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l.?oreal|maybelline|innisfree|some by mi|klairs|isntree|dior|chanel|fenty|revlon|olay|vaseline|simple|la roche|bioderma|clinique|tirtir|numbuzin|missha|sulwhasoo/.test(l)){say('I can only help with what we have here at Newria. Tell me what you liked about it and I’ll find you a match from our shelves.');return true}
+  if(/amazon|daraz|ebay|ali ?express|sephora|other (web)?(site|shop|store)|elsewhere|cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l.?oreal|maybelline|innisfree|some by mi|klairs|isntree|dior|chanel|fenty|revlon|olay|vaseline|simple|la roche|bioderma|clinique|tirtir|numbuzin|missha|sulwhasoo/.test(l)){say((pro()?'I can only help with what we have here at Newria. ':'Other shops? I’m flattered you’d ask, but I only talk Newria. ')+'Tell me what you liked about it and I’ll find you a match from our shelves.');return true}
   const fee=typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees;
   if(/deliver|shipping|courier|how long/.test(l)){say((fee?'Delivery is Rs '+fee.colombo+' within Colombo district and Rs '+fee.other+' elsewhere. ':'')+'Timing and conditions are in our Shipping Policy.');actions([['Shipping Policy',openPage('shipping.html')]]);return true}
   if(/return|exchange|refund|damaged|broken|wrong (item|product)/.test(l)){say('I’m sorry about that. Please check the Return/Exchange Policy, then contact us with your order number and a photo.');actions([['Return/Exchange Policy',openPage('returns.html')],['Contact us',()=>openContact()]]);return true}
@@ -6030,12 +6030,13 @@ function catalog(){
     items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+t('.description')+' '+t('.ingredients')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
   });return items;
 }
+const pitch=p=>{const w=((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim();return (w?w+' ':'')+(p.skin?'It’s listed for '+p.skin+(/skin/.test(p.skin)?'':' skin')+', ':'It’s ')+'Rs '+p.price.toLocaleString()+'.'+(pro()?'':' I’d buy it myself if I had thumbs. 😼')};
 function show(p){
   const c=el('div','ai-card'),im=el('img'),d=el('div');im.src=p.img;im.alt='';
   const why=(p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0];
   d.append(el('small','',p.brand),el('b','',p.name),el('small','','Rs '+p.price.toLocaleString()+(p.skin?', for '+style(p.skin)+' skin':'')),el('small','',style(why)),
     btn('View',()=>{toggle(false);openProductResult(p.i)}),
-    btn('Add to bag',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say('Lovely choice! It’s on its way to your bag. Say “cart” when you want to check out.')}},'buy'));
+    btn('Add to bag',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say(pro()?'Added to your bag. Say “cart” when you want to check out.':'Into the bag it goes'+nm()+'. Good call. Say “cart” when you want to check out.')}},'buy'));
   c.dataset.i=p.i;c.append(im,d);log.append(c);
 }
 function reply(q){
@@ -6048,15 +6049,15 @@ function reply(q){
   const needs=NEEDS.filter(n=>n[1].test(l)),type=TYPES.find(t=>t[1].test(l));
   const brand=[...new Set(all.map(p=>p.brand))].find(b=>sq(b).length>2&&s.includes(sq(b)));
   const named=findNamed(l,all);
-  if(named.length){cur=named[0];if(detail(l,cur))return;say('Found it! A lovely choice.');named.slice(0,3).forEach(show);actions([['Where is it?',()=>where(named[0])],['How to use',()=>detail('how to use',named[0])],['Ingredients',()=>detail('ingredients',named[0])]]);return}
+  if(named.length){cur=named[0];if(detail(l,cur))return;say((pro()?'Found it. ':'Found it. Good taste, I’ll allow it. ')+pitch(named[0]));named.slice(0,3).forEach(show);actions([['Where is it?',()=>where(named[0])],['How to use',()=>detail('how to use',named[0])],['Ingredients',()=>detail('ingredients',named[0])]]);return}
   if(cur&&!needs.length&&!type&&!brand&&!max&&detail(l,cur))return;
   if(help(l))return;
   const cheaper=/cheap|afford|lower price/.test(l);
   if(!needs.length&&!type&&!brand&&!max&&!cheaper){
     const inf=INFO.find(i=>i[0].test(l));
     if(inf){showPage(inf[1]);return say(inf[2])}
-    if(/^(hi|hello|hey)\b/.test(l))return say('Hello, lovely! Is your skin oily, dry, combination or sensitive?');
-    return (say('I want to get this right for you. Tell me your skin concern, a product name, or a budget like “under 6000”. For anything else, our team can help.'),actions([['Contact us',()=>openContact()]]));
+    if(/^(hi|hello|hey)\b/.test(l))return say('Hello'+nm()+'. '+(pro()?'':'Let’s skip the small talk. ')+'Is your skin oily, dry, combination or sensitive?');
+    return (say((pro()?'I want to get this right for you. ':'I’m clever, not psychic. ')+'Tell me your skin concern, a product name, or a budget like “under 6000”. For anything else, our team can help.'),actions([['Contact us',()=>openContact()]]));
   }
   const f={needs:needs.length?needs:last.needs||[],type:type||(needs.length||brand?null:last.type),brand:brand||(needs.length||type?null:last.brand),max:max||(needs.length||type||brand?0:last.max)};
   last=f;
@@ -6068,9 +6069,9 @@ function reply(q){
       return{p,score}})
     .filter(o=>!f.needs.length||(o.score>0&&(mk||!/lipstick|gloss|palette|mascara|foundation|blush|liner|brow|\blip\b/i.test(o.p.name))));
   found.sort((a,b)=>cheaper?a.p.price-b.p.price:b.score-a.score);
-  if(!found.length){last={};return say('I couldn’t find an exact match for that. Could you try a higher budget or a different product type?')}
+  if(!found.length){last={};return say(pro()?'I couldn’t find an exact match for that. Could you try a higher budget or a different product type?':'Even I couldn’t find a match for that, and I find everything. Try a higher budget or a different product type?')}
   const what=f.needs.map(n=>n[0]).join(' and ');
-  say((what?'I understand, '+what+' can be frustrating. ':'Great taste! ')+'My top pick for you is '+found[0].p.brand+' '+found[0].p.name+(what?', chosen to suit your concern':'')+'.');
+  say((what?'I get it, '+what+' can be the worst. Let’s fix it. ':(pro()?'Here’s what I’d suggest. ':'Finally, a customer with taste. '))+'My top pick for you is '+found[0].p.brand+' '+found[0].p.name+(what?', chosen to suit your concern':'')+'. '+pitch(found[0].p));
   cur=found[0].p;found.slice(0,3).forEach(o=>show(o.p));
   say(f.type&&/cleans/.test(f.type[0])?'Would you like a toner to follow it? A matching step helps you build a simple routine.':mk?'Shall I add my top pick to your bag?':'Shall I add my top pick to your bag? For daytime, finish with sunscreen. I can show you one.');
 }
@@ -6079,7 +6080,11 @@ let chats=0;
 const me={likes:[],people:[]};try{Object.assign(me,JSON.parse(localStorage.getItem('newria_me'))||{})}catch(e){}
 const keep=()=>{try{localStorage.setItem('newria_me',JSON.stringify(me))}catch(e){}};let waiting='',care=false,talks=0;const used={};
 const pick=(k,a)=>a[(used[k]=(used[k]||0)+1)%a.length];
-const nm=()=>me.name?', '+me.name:'';
+const NICKS=['Princess','Your Highness','Boss lady','Glow getter','Miss Fancy'];
+const mkNick=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%997;return NICKS[h%NICKS.length]};
+const nm=()=>{if(me.name&&!me.nick)me.nick=mkNick(me.name);return me.nick?', '+me.nick:''};
+const warm=()=>(me.bond||0)>=15;
+const pro=()=>(me.bond||0)<4;
 let vibe='',heard=0,turnsSinceHuss=1;
 const GROUP={teary:'sad',sad:'sad',cry:'sad',scared:'worried',angry:'angry',happy:'happy',excited:'happy',sparkle:'happy',loved:'love',loving:'love',laugh:'happy',giggle:'happy',yawn:'worried',surprised:'happy',shy:'love'};
 const theme=m=>{box.dataset.emo=vibe||GROUP[m]||''};
@@ -6107,9 +6112,9 @@ const FEELINGS=[
 ['scared',/scared|terrified|afraid|frightened/,['Eek, my ears went flat{n}. I’m right beside you. 🐾'],'What feels scariest about it?'],
 ['teary',/(mum|mom|dad|sister|brother|friend|grand\w+|dog|cat|pet) is (very )?(sick|ill|unwell|in (the )?hospital)/,['Oh{n}… my eyes are filling up. It’s so hard when someone you love is unwell. 🥺'],'How are you holding up?'],
 ['yawn',/good ?night|sleepy|can'?t sleep|so tired$/,['*big yawn* Rest matters{n}. Be as gentle with yourself as you’d be with a kitten. 🌙'],'Is something keeping you up?'],
-['loving',/\b(i )?(love|adore) (you|u)\b|\bhugs?\b|\bkiss|miss you/,['I love you too{n}. You make my whiskers feel warm. 💕','Sending you the softest cat hug{n}. 🤗'],'How has your heart been lately?'],
-['shy',/(you'?re|you are|ur) (so |very |really )?(cute|sweet|adorable|pretty|beautiful|lovely|fluffy|the best)|good (girl|cat)|cute cat/,['Oh, stop it{n}… you’re making me blush under all this fur. 🙈','Me? That’s so sweet of you. I’m feeling shy now.'],'What made you smile today?'],
-['loved',/thank|grateful|appreciate/,['You’re so welcome{n}. Being here for you makes me feel loved. 🥰','Aww, that means a lot to me.'],'Is there anything else I can do for you?'],
+['loving',/\b(i )?(love|adore) (you|u)\b|\bhugs?\b|\bkiss|miss you/,['I like you too{n}. A reasonable amount. Don’t push it. 😼','That’s kind of you{n}. Sending you a small cat hug. 🤗'],'How has your heart been lately?'],
+['shy',/(you'?re|you are|ur) (so |very |really )?(cute|sweet|adorable|pretty|beautiful|lovely|fluffy|the best)|good (girl|cat)|cute cat/,['Yes, I know. But thank you for noticing. 😼','Thank you{n}. That’s kind of you to say.'],'What made you smile today?'],
+['loved',/thank|grateful|appreciate/,['You’re welcome{n}. I accept payment in compliments and tuna. 😼','You’re very welcome{n}. Happy to help.'],'Is there anything else I can do for you?'],
 ['cry',/passed away|\bdied\b|lost my|grie(f|v)|heart ?broken|broke up|break ?up with|dumped|cried|crying|\bcry\b|miss (him|her|them|my)/,['Oh{n}… I’m so sorry. That is a lot for one heart to carry, and it’s okay to cry. 🥺','I’m tearing up with you. What you’re feeling shows how much it mattered.'],'Would you like to tell me about it? Someone close to you might want to hear it too.'],
 ['angry',/angry|\bmad\b|furious|annoy|frustrat|bull(y|ied)|teased|rude to me|unfair|hate (him|her|them|it)/,['That would upset me too{n}. My fur is all puffed up for you! 😾','No wonder you’re frustrated. You deserve to be treated kindly.'],'What happened?'],
 ['teary',/sad|unhappy|feel(ing)? down|depress|lonely|alone|hurt|upset|hopeless|worthless|ugly|insecure|hate (my|myself)|not (ok|okay|good|great|happy|well)|bad day|exhausted|tired of/,['I’m really glad you told me{n}. Feeling that way is heavy, and you matter far more than any “perfect” look. 🤍','Oh{n}, come sit with me. Your feelings are real, and there’s no rush to explain them.'],'What has been weighing on you the most?'],
@@ -6122,7 +6127,7 @@ const FEELINGS=[
 function learn(q,l){
   const got=[];let m=q.match(/(?:my name is|my name's|call me|i am called|i'm called)\s+([\p{L}'-]{2,20})/iu);
   if(!m&&waiting==='name')m=q.match(/^(?:i'm |i am |it's |im )?([\p{L}'-]{2,20})[\s.!]*$/iu);
-  if(m&&!NOTNAME.test(m[1])){me.name=m[1][0].toUpperCase()+m[1].slice(1);got.push('name')}
+  if(m&&!NOTNAME.test(m[1])){me.name=m[1][0].toUpperCase()+m[1].slice(1);me.nick=mkNick(me.name);got.push('name')}
   if(m=l.match(/(?:my skin is|i have) (?:very |really )?(oily|dry|combination|sensitive|normal)/)){me.skin=m[1];got.push('skin')}
   if(m=l.match(/my favou?rite ([a-z]+) is ([^.,!?]{2,40})/)){me.likes.push(m[2].trim()+' (your favourite '+m[1]+')');got.push('like')}
   else if((m=l.match(/\bi (?:really )?(?:love|like|enjoy) ([^.,!?]{2,40})/))&&!/^(you|u\b|to\b|it\b|that\b|this\b)/.test(m[1])){me.likes.push(m[1].trim());got.push('like')}
@@ -6130,7 +6135,7 @@ function learn(q,l){
   if(m=l.match(/i have a (dog|cat|puppy|kitten|rabbit|bird|fish)(?: (?:named|called) ([a-z]+))?/)){me.pet=m[1]+(m[2]?' called '+m[2][0].toUpperCase()+m[2].slice(1):'');got.push('pet')}
   if(m=l.match(/(?:my|an?|the) (exam|interview|wedding|birthday|presentation|trip|party)/)){me.event=m[1];got.push('event')}
   (l.match(/my (mum|mom|dad|sister|brother|friend|boyfriend|girlfriend|husband|wife|boss)/g)||[]).forEach(x=>{const p=x.slice(3);if(!me.people.includes(p))me.people.push(p)});
-  if(!me.name&&!got.includes('name')&&(m=q.match(/^(?:(?:[Hh]i|[Hh]ello|[Hh]ey)[,! ]+)?(?:I'm|I am|i'm|i am) ([A-Z][a-z]{1,19})[.!]?$/))&&!NOTNAME.test(m[1])&&!FEELINGS.some(f=>f[1].test(l))){me.name=m[1];got.push('name')}
+  if(!me.name&&!got.includes('name')&&(m=q.match(/^(?:(?:[Hh]i|[Hh]ello|[Hh]ey)[,! ]+)?(?:I'm|I am|i'm|i am) ([A-Z][a-z]{1,19})[.!]?$/))&&!NOTNAME.test(m[1])&&!FEELINGS.some(f=>f[1].test(l))){me.name=m[1];me.nick=mkNick(me.name);got.push('name')}
   if(m=l.match(/my hobby is ([^.,!?]{2,40})/)){me.hobby=m[1].trim();got.push('hobby')}
   if(m=l.match(/(?:worried|nervous|anxious|stressed) (?:about|for) ([^.,!?]{2,40})/))me.worry=yours(m[1]);
   if((m=l.match(/\bi (?:really )?(?:hate|dislike|don'?t like) ([^.,!?]{2,40})/))&&!/^(my|me|you|it|this|that|him|her|them)\b/.test(m[1])){me.dislike=m[1].trim();got.push('dislike')}
@@ -6270,7 +6275,7 @@ function persona(q,l,shop){
   const L=l.trim();
   const chapter=i=>{const last=i>=MYSTORY.length-1;pend=last?null:{k:'origin',i:i+1};return T(MYSTORY[i]+(last?'':' Shall I tell you what happened next?'),['shy','teary','loved','curious','loving'][i],'open')};
   if(pend){const p=pend;pend=null;
-    if(p.k==='origin'&&L.length<45&&/^(yes|yeah|yep|yup|sure|ok|okay|please|go on|go ahead|continue|tell me|more|and then|what happened|next|really|oh|wow|aww)\b/.test(L))return chapter(p.i);
+    if(p.k==='origin'&&L.length<45&&!/joke|funny|laugh/.test(L)&&/^(yes|yeah|yep|yup|sure|ok|okay|please|go on|go ahead|continue|tell me|more|and then|what happened|next|really|oh|wow|aww)\b/.test(L))return chapter(p.i);
     if(/^(no|nope|nah|not now|later|stop|skip)\b/.test(L))return T('That’s okay{n}. I can tell you the rest another time. What would you like to talk about?','loving','open')}
   /* being honest about what she is */
   if(/are you (alive|sentient|conscious|self aware)|do you (have|feel) (real )?(feelings|emotions)|can you (really )?feel|do you (actually |really )?(care|understand)|is your story (true|real)|(is|was) (that|it|this) (true|real)|did that (really )?happen|are you (making|just making) (that|this|it) up/.test(l))
@@ -6279,7 +6284,7 @@ function persona(q,l,shop){
   if(/(only|best|one) (friend|person)|(no ?one|nobody) (else )?(to talk|i talk)|talk to you (more )?than (anyone|people|my)|i (only|just) (talk|speak) to you|you.?re all i have/.test(l))
     return T('I’m so glad you feel comfortable here{n}, and I’m always happy to chat. I also want lovely things for you beyond this chat, like people who can hug you back. Is there someone you could share a little of your day with?','loving','open');
   /* her origin story, shared a chapter at a time */
-  if(/^(who are (you|u)|what are (you|u)|what.?s your name|introduce yourself|your name)\??$/.test(L)){pend={k:'origin',i:0};return T('I’m Newria AI, the shop cat here at Newria{n}. I keep the window seat, help people find skincare and makeup, and collect stories. Would you like to hear how I came to Newria?','shy','open')}
+  if(/^(who are (you|u)|what are (you|u)|what.?s your name|introduce yourself|your name)\??$/.test(L)){pend={k:'origin',i:0};return T((pro()?'I’m Newria AI, the shop cat here at Newria. I help people find skincare and makeup. Would you like to hear how I came to Newria?':'I’m Newria AI, the shop cat. I run the window seat, silently judge everyone’s skincare choices and sell the occasional serum. Want my origin story? It has drama.'),'shy','open')}
   if(/(your|ur) (story|origin|background|past|childhood|life story|journey)|how did you (start|begin|get here|get to newria|end up|come to|become)|how (were|was) you (born|made|created)|where did you come from|how did you find newria|why are you (at|in|here at) newria|tell me (more )?about (yourself|you)\b|tell me a story about (you|yourself)/.test(l))return chapter(0);
   for(const p of PLIFE)if(p[0].test(l))return T(p[1],p[2],'open');
   /* relatable moments */
@@ -6312,10 +6317,33 @@ function persona(q,l,shop){
   return false;
 }
 /* an honest answer when she does not know, instead of guessing */
+const OTHER=/\b(cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l.?oreal|maybelline|innisfree|olay|clinique|vaseline|bioderma|la roche|sephora|amazon|daraz|ebay|aliexpress)\b/i;
+function wiki(topic){
+  const u='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&gsrsearch='+encodeURIComponent(topic);
+  return fetch(u).then(r=>r.json()).then(j=>{
+    const pg=j&&j.query&&j.query.pages&&Object.values(j.query.pages)[0];let x=(pg&&pg.extract)||'';
+    x=x.replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
+    if(!x||/https?:|www\.|\.com\b/i.test(x)||OTHER.test(x))return '';
+    return (x.match(/[^.!?]+[.!?]+/g)||[x]).slice(0,2).map(s=>s.trim()).join(' ').slice(0,380);
+  }).catch(()=>'');
+}
+function ingr(term){
+  const k=term.toLowerCase(),hit=catalog().filter(p=>p.text.includes(k)).slice(0,3);
+  if(!hit.length){say('Nothing on our shelves lists that one. Tell me your skin concern and I’ll find you something that does the job.');return}
+  say('Here’s what we stock with it'+nm()+'. You’re welcome.');hit.forEach(show);
+}
+/* she looks things up online herself, answers in her own words, and never sends the customer to another site or brand */
 function factQ(q,l){
   if(!/^(what|why|how|who|when|where|which|whose|is|are|can|could|do|does|did|should|would|will)\b.{6,}|\?\s*$/.test(l))return false;
-  feel('curious');say('That’s a good question'+nm()+', and I want to be honest: I’m not sure I’d get that one right, and I’d rather not guess. A quick web search or an expert will serve you better. If it’s about skin, makeup or anything in our shop, I’m all yours.');waiting='open';
-  actions([['Search the web',()=>window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank','noopener')],['Contact us',()=>openContact()]]);return true;
+  if(OTHER.test(l))return false;
+  const topic=l.replace(/[?!.]+$/,'').replace(/^(what|why|how|who|when|where|which|whose|is|are|can|could|do|does|did|should|would|will)\b(\s+(is|are|does|do|the|a|an|of))*\s*/,'').trim();
+  if(topic.length<3)return false;
+  feel('curious');say(pro()?'Let me look that up for you.':'Hold on'+nm()+', let me check. *taps the keyboard with one paw*');waiting='open';
+  wiki(topic).then(x=>{
+    if(x){say(x+' 😼');const w=topic.split(' ')[0];if(w.length>3&&catalog().some(p=>p.text.includes(w)))actions([['Show Newria products with it',()=>ingr(w)]])}
+    else{say('I looked and came up empty'+nm()+'. I’d rather admit that than make something up. Ask me about anything on our shelves, or our team can help.');actions([['Contact us',()=>openContact()]])}
+  });
+  return true;
 }
 function converse(q,shop){
   q=q.replace(/’/g,"'");const l=q.toLowerCase(),was=waiting;
@@ -6323,8 +6351,9 @@ function converse(q,shop){
   if(/(hits?|beats?|beating|abus\w*|touch\w*|hurt(s|ing)?) me\b|\bi (was|am|'m) (being )?(abused|raped|assaulted)/.test(l)){care=true;feel('teary');say('I’m so sorry'+nm()+'. That is not your fault, and you deserve to be safe. Please tell someone you trust. You can call CCCline 1333 (free, 24/7), 1929 if you are under 18, or 119 if you are in danger.');return true}
   if(/starv(e|ing) myself|purg(e|ing)|(throw(ing)? up|vomit\w*) after (eating|food)|stopped eating/.test(l)){care=true;feel('teary');say('Thank you for trusting me'+nm()+'. You deserve support with this from someone qualified, so please talk to a doctor or someone you trust. CCCline 1333 is free and open 24/7.');return true}
   if(/are (you|u) (a )?(real|human|person|bot|robot|ai)\b/.test(l)){feel('shy');say('I’m Newria’s virtual cat, an automatic helper and not a real person. I can listen and keep you company, and people who love you can give you much more.');return true}
+  if(OTHER.test(l)){feel('curious');say((pro()?'I can only help with what we have here at Newria. ':'Other brands? I’m flattered you’d ask, but I’m a Newria cat, loyal to the shelf. ')+'Tell me what you liked about it and I’ll find you its closest match here.');waiting='open';return true}
   if(!care&&persona(q,l,shop))return true;
-  if(/forget (me|that|everything|about me|my name)/.test(l)){Object.assign(me,{name:'',skin:'',job:'',pet:'',event:'',hobby:'',worry:'',dislike:'',felt:'',likes:[],people:[],notes:[]});feel('happy');say('Done. I’ve forgotten what you told me about yourself.');return true}
+  if(/forget (me|that|everything|about me|my name)/.test(l)){Object.assign(me,{name:'',nick:'',bond:0,skin:'',job:'',pet:'',event:'',hobby:'',worry:'',dislike:'',felt:'',likes:[],people:[],notes:[]});feel('happy');say('Done. I’ve forgotten what you told me about yourself.');return true}
   if(/what.*(remember|know) about me|what('?s| is) my name|do you remember (me|my)/.test(l)){
     const f=[me.name&&'your name is '+me.name,me.skin&&'your skin is '+me.skin,me.job&&'you’re a '+me.job,me.pet&&'you have a '+me.pet,me.event&&'you mentioned your '+me.event,me.hobby&&'you enjoy '+me.hobby,me.worry&&'you’ve been worried about '+me.worry,me.dislike&&'you don’t like '+me.dislike,me.felt&&'the last big feeling you shared was feeling '+me.felt,me.likes.length&&'you like '+me.likes.slice(-3).join(', '),me.people.length&&'you’ve told me about your '+me.people.join(', '),(me.notes||[]).length&&'you also told me “'+me.notes.slice(-5).join('” “')+'”'].filter(Boolean);
     feel(f.length?'loving':'sad');say(f.length?'Of course I remember: '+f.join('; ')+'. 💕':'You haven’t told me about yourself yet. What may I call you?');if(!f.length)waiting='name';return true}
@@ -6340,7 +6369,7 @@ function converse(q,shop){
     if(cause)return talk('Oh'+nm()+'… because '+yours(cause[1])+'. No wonder it hurts. What do you wish had happened instead?',mad);
   }
   const FUN={
-joke:['Why did the sunscreen get promoted? It had everyone covered! 😹','I tried a ten-step routine once. I fell asleep on step two. Cats call that a nap-ceuticals routine. 😽','Why did the moisturiser stay so calm? Nothing gets under its skin. *giggles*','I don’t need under-eye cream, I sleep 16 hours a day. Jealous? 😼','My bank account and my moisturiser have one thing in common. Both vanish overnight. 💸','I asked my toner for advice. It said just pat yourself on the back. 😹','Why did the lipstick go to therapy? It could not stop smudging its boundaries. 💄','I tried a sheet mask once. Scared myself in the mirror and hid under the bed for an hour. 👻'],
+joke:['My skincare routine is knocking your serum off the shelf to check it’s still in good condition. 😼','You know what pairs well with a ten step routine? Nothing. I sleep sixteen hours a day and look fabulous. 😹','Humans spend a fortune on anti ageing. I lie in the sun and ignore everyone. Works every time. 😎','My therapist says I have trust issues. I told her, only with the vacuum. 😾','They say retinol takes weeks to work. Same with my respect, honestly. 😹','I asked the mirror who’s the fairest of them all. It said, “Please move your tail, I can’t see.” 🙄','Why did the sunscreen get promoted? It had everyone covered! 😹','I tried a ten-step routine once. I fell asleep on step two. Cats call that a nap-ceuticals routine. 😽','Why did the moisturiser stay so calm? Nothing gets under its skin. *giggles*','I don’t need under-eye cream, I sleep 16 hours a day. Jealous? 😼','My bank account and my moisturiser have one thing in common. Both vanish overnight. 💸','I asked my toner for advice. It said just pat yourself on the back. 😹','Why did the lipstick go to therapy? It could not stop smudging its boundaries. 💄','I tried a sheet mask once. Scared myself in the mirror and hid under the bed for an hour. 👻'],
 meme:['In this town… everyone wears sunscreen. Except ONE person. We don’t talk about them. 👀','I’m a shop assistant… but I’m also a professional napper, part-time therapist and full-time fluffball. 💅','Me locking in before applying eyeliner: huss… huss… huss… 😤','Wait, let me wipe the lens… okay, NOW look at that glow. Who is she? It’s you{n}. ✨','Everyone dressed up for the holidays and me: “uh… I wore a bell.” 🔔'],
 sad:['The Last Window. An old cat waited by the window each evening for a girl who had moved away. Years passed. One rainy night, a grown woman knocked, holding the same little blue ribbon. The cat was slow to stand, but she purred before the door even opened. Some love simply waits. 🥺','The Note. Every morning a tired mother found a tiny note in her bag: “You are doing great.” She thought her husband wrote them. Then one day she saw her six-year-old, tongue-tied and sleepy, copying the words letter by letter. She kept every single one. 🤍'],
 horror:['The Extra Jar. Every night Mira lined up six skincare jars. One morning there were seven. The new one had no label, only a note: “For your other face.” She laughed, until her reflection reached for it first… 👻','Knock Knock. At 3 a.m. Nimal heard his cat scratching to be let in. He got up and reached for the door. Then he felt something warm and fluffy asleep on his feet. The scratching stopped, and a voice whispered, “Please?” 😨']};
@@ -6360,44 +6389,53 @@ horror:['The Extra Jar. Every night Mira lined up six skincare jars. One morning
   if(shop){feel('happy');return false}
   if(got.length){
     talks++;feel(got.includes('name')?'loved':'curious');
-    const w=got.includes('name')?'It’s so lovely to meet you, '+me.name+'. I’ll remember that. How are you feeling today?':got.includes('event')?'Your '+me.event+'! I’ll remember that'+nm()+'. How are you feeling about it?':got.includes('pet')?'A '+me.pet+'! I’d love to hear about them.':got.includes('skin')?'Noted'+nm()+', your skin is '+me.skin+'. Shall we find something gentle for it?':got.includes('job')?'A '+me.job+'! That takes real effort. How has it been lately?':got.includes('hobby')?'Ooh, '+me.hobby+'! What do you love most about it?':got.includes('dislike')?'Noted'+nm()+', not a fan of '+me.dislike+'. What puts you off?':'I’ll remember you like that'+nm()+'. What do you love about it?';
+    const w=got.includes('name')?me.name+', lovely to meet you. I’ll be calling you “'+me.nick+'” from now on, if you don’t mind. What brings you here today?':got.includes('event')?'Your '+me.event+'! I’ll remember that'+nm()+'. How are you feeling about it?':got.includes('pet')?'A '+me.pet+'! I’d love to hear about them.':got.includes('skin')?'Noted'+nm()+', your skin is '+me.skin+'. Shall we find something gentle for it?':got.includes('job')?'A '+me.job+'! That takes real effort. How has it been lately?':got.includes('hobby')?'Ooh, '+me.hobby+'! What do you love most about it?':got.includes('dislike')?'Noted'+nm()+', not a fan of '+me.dislike+'. What puts you off?':'I’ll remember you like that'+nm()+'. What do you love about it?';
     say(w);waiting='open';return true}
-  if(/^(hi|hello|hey|good (morning|evening|afternoon))\b/.test(l)){feel('happy');say('Hello'+(nm()||', lovely')+'! '+(me.event?'How are you feeling about your '+me.event+' now?':me.worry?'Is '+me.worry+' still on your mind?':me.pet?'How is your '+me.pet+'?':'How are you feeling today?')+(me.name?'':' And what may I call you?'));waiting=me.name?'open':'name';return true}
+  if(/^(hi|hello|hey|good (morning|evening|afternoon))\b/.test(l)){feel('happy');say('Hey'+nm()+'. '+(me.event?'How are you feeling about your '+me.event+' now?':me.worry?'Is '+me.worry+' still on your mind?':me.pet?'How is your '+me.pet+'?':'How are you feeling today?')+(me.name?'':' And what may I call you?'));waiting=me.name?'open':'name';if(!me.name)me.nudged=1;return true}
   if(care){feel('teary');say('I’m still here'+nm()+'. '+HELP);return true}
-  if(!/hate (you|u)\b|stupid|useless|dumb|shut up|goodbye|\bbye\b|\bsorry\b|\bbored\b|who are (you|u)|your name|love me|do you (like|love)/.test(l)&&(was==='open'||/^(i|i'm|im|my|we|he|she|they|today|yesterday|sometimes)\b/.test(l))){
+  if(!/hate (you|u)\b|stupid|useless|dumb|shut up|goodbye|\bbye\b|\bsorry\b|\bbored\b|who are (you|u)|your name|love me|do you (like|love)/.test(l)&&!(/^(what|why|how|who|when|where|which|is|are|does|do|did|can)\b/.test(l)&&!/\b(i|me|my|myself|you|your)\b/.test(l))&&(was==='open'||/^(i|i'm|im|my|we|he|she|they|today|yesterday|sometimes)\b/.test(l))){
     talks++;feel('curious');waiting='open';
     say(pick('listen',['I’m listening'+nm()+'. How did that make you feel?','Thank you for sharing that with me. What happened next?','I hear you'+nm()+'. What would help you feel a little better?','That sounds important to you. Tell me a bit more?']));return true}
   if(shop||INFO.some(i=>i[0].test(l))||/amazon|daraz|ebay|other (web)?(site|shop|store)|cerave|cetaphil|the ordinary|neutrogena|maybelline|pregnan|breast ?feed|allerg|rash|bleed|burn|swell|infect|cystic|eczema|painful|damaged|broken|wrong|refund|complain|fake|authentic|genuine|in stock|human|track|cheap|afford|budget/.test(l))return false;
   if(factQ(q,l))return true;
   const on=(r,m,t)=>r.test(l)&&(feel(m),say(t),waiting='open',true);
-  return on(/hate (you|u)\b|stupid|useless|dumb|shut up/,'sad','Oh'+nm()+', I’m sorry I let you down. It’s okay to be cross. Tell me what you needed, and I’ll try again.')
-  ||on(/\b(bye|goodbye|see (you|ya))\b/,'loving','Bye for now'+nm()+'. I loved spending time with you. Be gentle with yourself. 💕')
-  ||on(/\bsorry\b/,'loving','There’s nothing to be sorry for'+nm()+'. You’re always welcome here.')
-  ||on(/\bbored\b/,'excited','Let’s fix that'+nm()+'! Tell me one thing that made you smile this week, or ask me for a joke.')
-  ||on(/who are (you|u)|your name/,'shy','I’m Newria AI, your virtual shop cat. I’m here to help, listen and keep you company'+nm()+'.')
-  ||on(/love (me|u me)|do you (like|love)/,'loving','Of course I do'+nm()+'. I love you lots, just as you are. 💕')
+  return on(/hate (you|u)\b|stupid|useless|dumb|shut up/,'sad',(pro()?'I’m sorry I let you down'+nm()+'. Tell me what you needed and I’ll try again.':'Ouch. Right in the whiskers'+nm()+'. I’m a little hurt, but I’ll live. Tell me what went wrong and I’ll fix it.'))
+  ||on(/\b(bye|goodbye|see (you|ya))\b/,'loving',(pro()?'Goodbye'+nm()+'. Come back any time. 😼':'Leaving already'+nm()+'? Fine. Go. I’ll just sit here in the window. Alone. Dramatically. Come back soon. 😼'))
+  ||on(/\bsorry\b/,'loving',(pro()?'No need to apologise'+nm()+'.':'Apology accepted'+nm()+'. I’ll hold the grudge for exactly ten seconds. Done. 😼'))
+  ||on(/\bbored\b/,'excited',(pro()?'Let’s fix that'+nm()+'. Ask me for a joke, or tell me one thing that made you smile this week.':'Bored, in a shop full of serums'+nm()+'? Ask me for a joke, or tell me one thing that made you smile this week.'))
+  ||on(/who are (you|u)|your name/,'shy',(pro()?'I’m Newria AI, your virtual shop cat. I’m here to help'+nm()+'.':'I’m Newria AI, your virtual shop cat. I help, I listen, and I judge just a little'+nm()+'.'))
+  ||on(/love (me|u me)|do you (like|love)/,'loving',(warm()?'Fine, yes. I’m very fond of you'+nm()+'. Don’t tell anyone. 😼':pro()?'That’s kind of you'+nm()+'. I’m glad to be able to help.':'We’ve only just met'+nm()+'. I like you, I’m just not handing out the big words yet. Earn them. 😼'))
   ||on(/.{2,}/,'curious',pick('listen',['I’m listening'+nm()+'. Tell me a little more?','Thank you for telling me'+nm()+'. How do you feel about it?','I want to understand you properly'+nm()+'. What matters most to you about this?']));
 }
-const LOVE=['I love you so much{n}. 💕','You mean so much to me{n}. I love our little chats. 🥰','You have such a kind way about you{n}. I adore you. 💖','I’m so glad you’re here{n}. You’re lovely, and I love you lots. 🐾'];
+const COMP=['Fine, you have decent taste. Don’t let it go to your head.','You ask better questions than most humans. Low bar, but still.','I’ll admit it: that was a smart thing to say.','You’re looking after your skin properly. I’m almost impressed.'];
+const LOVE=['Okay, I’ll say it once: I like having you around{n}. Don’t make it weird.','I’d miss you if you stopped visiting{n}. Strictly for business reasons, obviously.','You’re one of my favourite humans{n}. Don’t tell the others, they get jealous.','I’m glad you’re here{n}. Now stop being nice, you’re ruining my reputation.'];
+const SASS=['Not to brag, but I haven’t been wrong once today. 😼','I’d offer you a high five, but my paws are for judging.','Still here{n}? Good. The sunbeam is busy anyway.','Remind me to invoice you for the entertainment. Cat rates are high. 😹','I’ve been awake for almost three whole minutes. I need a nap after this. 😴'];
 function details(){return[me.hobby&&'You enjoy '+me.hobby+', and I love that creative, special side of you',me.pet&&'The way you told me about your '+me.pet+' shows what a caring heart you have',me.event&&'You’ve got your '+me.event+' to think about, and I believe in you',me.worry&&'You were honest about worrying over '+me.worry+', and that takes courage',me.likes.length&&'You like '+me.likes[me.likes.length-1]+', and you have lovely taste',me.job&&'Being a '+me.job+' takes real heart, and you’ve got it',me.people.length&&'You mentioned your '+me.people[me.people.length-1]+', and it’s sweet how much your people matter to you'].filter(Boolean)}
 let turns=0;
 function adore(q){
-  if(care||/story|another|joke|meme|died|passed away|grie|lost my|hospital|sick|pregnan|allerg|rash|bleed|burn|swell|infect|eczema|painful|damaged|broken|wrong|refund|return|complain|fake|cancel|hate (you|u)|stupid|useless/i.test(q)||turns++%2)return;
-  const d=details();
-  if(d.length&&turns%4===3)say(pick('detail',d)+nm()+'. 💗');else say(pick('love',LOVE).replace('{n}',nm()));
-  feel('loving');
+  if(care||!me.name||/story|another|joke|meme|died|passed away|grie|lost my|hospital|sick|pregnan|allerg|rash|bleed|burn|swell|infect|eczema|painful|damaged|broken|wrong|refund|return|complain|fake|cancel|hate (you|u)|stupid|useless/i.test(q)||++turns%5)return;
+  if(warm()){const d=details();if(d.length&&turns%2)say(pick('detail',d)+nm()+'. Don’t let it go to your head.');else say(pick('love',LOVE).replace('{n}',nm()))}
+  else say(pick('comp',COMP));
+  feel('happy');
 }
-function ask(q){say(q,true);let done=false;if(/\bme+o+w\b|\bmew\b/i.test(q))meow();
+function greet(){waiting='';return HI}
+function extras(low,busy){
+  if(care||vibe==='sad'||vibe==='worried'||vibe==='angry')return;
+  if(!me.name&&me.bond>=2&&!me.nudged&&waiting!=='name'){me.nudged=1;say(pro()?'May I ask your name? It helps me look after you properly.':'By the way, I still don’t have your name. I can’t keep calling you “human”. What do I call you?');waiting='name';return}
+  if(!busy&&me.bond>=6&&me.bond%7===0){const c=me.pet?'How are things with your '+me.pet+nm()+'? I like to keep up.':me.event?'Is your '+me.event+' still on your mind'+nm()+'? I’m rooting for you.':me.worry?'Is '+me.worry+' still bothering you'+nm()+'?':'';if(c){say(c);return}}
+  if(!busy&&me.bond>2&&me.bond%5===0&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken|died|passed away|lost my|hospital/.test(low))say(pick('sass',SASS).replace('{n}',nm()));
+}
+function ask(q){say(q,true);const n0=log.children.length;me.bond=(me.bond||0)+1;me.seen=Date.now();let done=false;if(/\bme+o+w\b|\bmew\b/i.test(q))meow();
   const low=q.replace(/’/g,"'").toLowerCase(),before=vibe,joking=/joke|story|meme|another|more/.test(low);sense(low);
   try{const l=q.toLowerCase(),sh=SHOPQ.test(l)||findNamed(l,catalog()).length>0||catalog().some(p=>sq(p.brand).length>2&&sq(q).includes(sq(p.brand)));done=converse(q,sh);keep();if(!done)reply(q)}catch(e){say('Sorry, something went wrong. Please try the search bar.')}
   if(!care&&!/forget (me|that|everything|about me|my name)/.test(low)&&/^(i|i'm|im|my)\b/.test(low)&&!low.includes('?')){me.notes=(me.notes||[]).filter(x=>x!==q).concat(q.slice(0,120)).slice(-100);keep()}
   if(care)vibe='sad';
   if(vibe){theme();if(!care&&!joking&&vibe===before)say(pick('hold'+vibe,HOLD[vibe]).replace('{n}',nm()))}
   else{adore(q);if(!care&&!joking&&SHOPQ.test(low)&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken/.test(low)&&heard++%3===0)say(pick('quip',QUIPS))}
-  if(!care&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken|died|passed away|lost my|hospital/.test(low)&&turnsSinceHuss++>1&&Math.random()<.35){turnsSinceHuss=0;say(pick('huss',['huss huss huss… sorry that was my tiny detective noise 🙈','*tiptoes in* huss huss huss 🐾','huss huss huss… I am being very sneaky. You did not see me 😼']));mood('wink',2500)}log.scrollTop=log.scrollHeight}
+  if(!care&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken|died|passed away|lost my|hospital/.test(low)&&turnsSinceHuss++>1&&Math.random()<.35){turnsSinceHuss=0;say(pick('huss',['huss huss huss… sorry that was my tiny detective noise 🙈','*tiptoes in* huss huss huss 🐾','huss huss huss… I am being very sneaky. You did not see me 😼']));mood('wink',2500)}extras(low,log.children.length-n0>3);log.scrollTop=log.scrollHeight}
 form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q){input.value='';ask(q)}};
 ['Acne','Dry skin','Oily skin','Dark spots','Sensitive skin','Sunscreen','Build my routine'].forEach(t=>chips.append(btn(t,()=>ask(t))));
-say(HI);
+say(greet());
 
 /* chat history, New chat, and keeping the chat inside the visible area when a phone keyboard opens */
 const HKEY='newria_chats';let hist=[],hid=null,svT;
@@ -6432,7 +6470,7 @@ function openSide(on){
   on=on!==false;side.classList.toggle('on',on);scrim.classList.toggle('on',on);side.setAttribute('aria-hidden',on?'false':'true');
   if(on){sIn.value='';renderSide()}else sIn.blur();
 }
-function fresh(){pend=null;told={};vibe='';box.dataset.emo='';hid=null;log.textContent='';input.value='';waiting='';care=false;last={};cur=null;say(HI)}
+function fresh(){pend=null;told={};vibe='';box.dataset.emo='';hid=null;log.textContent='';input.value='';waiting='';care=false;last={};cur=null;say(greet())}
 function newChat(){fresh();openSide(false);log.scrollTop=0;mood('happy',2200);if(matchMedia('(pointer:fine)').matches)input.focus()}
 function openChat(id){
   const c=hist.find(x=>x.id===id);if(!c)return;
@@ -7982,8 +8020,7 @@ body{padding-top:0!important}
         var src = photo(v);
         poster.innerHTML = '<span class="tk-handle"></span><span class="tk-fb">Tap to watch this review</span><span class="tk-play">' + PLAY + '</span>';
         poster.querySelector('.tk-handle').textContent = '@' + v.user;
-        if (src) { var art = document.createElement('img'); art.alt = ''; art.src = src; art.onload = function () { poster.classList.add('has-art'); }; art.onerror = function () { if (art.parentNode) art.parentNode.removeChild(art); }; poster.insertBefore(art, poster.querySelector('.tk-fb')); }
-        poster.onclick = function () { open(v, poster); };
+                poster.onclick = function () { open(v, poster); };
         var body = el('div', 'tk-body'), who = el('div', 'tk-who'), th = el('button', 'tk-thumb'), txt = el('div'), btns = el('div', 'tk-btns');
         th.type = 'button'; th.setAttribute('aria-label', 'View product: ' + v.product);
         if (src) { var ti = document.createElement('img'); ti.alt = ''; ti.src = src; ti.onerror = function () { ti.style.visibility = 'hidden'; }; th.appendChild(ti); }
@@ -8001,7 +8038,12 @@ body{padding-top:0!important}
             sync: function () { poster.querySelector('.tk-handle').textContent = '@' + v.user; pt.textContent = v.text; },
             cover: function (u) {
                 var im = new Image(); im.className = 'tk-cover'; im.alt = 'TikTok review thumbnail: ' + v.product; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+                var retried = /^images\//.test(u);
                 im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); };
+                im.onerror = function () {
+                    if (retried) return; retried = true;
+                    im.src = 'https://images.weserv.nl/?url=' + encodeURIComponent(String(u).replace(/^https?:\/\//, '')) + '&output=jpg&w=640';
+                };
                 im.src = u;
             }
         });
