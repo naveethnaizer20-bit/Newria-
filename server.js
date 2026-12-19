@@ -301,6 +301,24 @@ async function api(req, res, route) {
     return send(res, 200, { ok: true });
   }
 
+  if (route === 'verify') {
+    // Authenticity check: a code is genuine only if it is in Newria's own list (data/auth-codes.json). Admins can add codes by scanning genuine stock.
+    if (limited('verify:' + ip, 60, 15 * 60e3)) return send(res, 429, { error: 'Too many checks. Please try again shortly.' });
+    const norm = v => { const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^\d+$/.test(k) ? k.replace(/^0+/, '') : k; };
+    const key = norm(body.code);
+    if (!key || key.length < 4) return send(res, 400, { error: 'No code found.' });
+    const file = path.join(DATA_DIR, 'auth-codes.json');
+    let codes = {}; try { codes = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* none yet */ }
+    if (body.register) {
+      const u = currentUser(req);
+      if (!u || !ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return send(res, 403, { error: 'Admins only.' });
+      codes[key] = { product: String(body.product || '').trim().slice(0, 120), code: String(body.code).slice(0, 80), added: new Date().toISOString() };
+      fs.writeFileSync(file, JSON.stringify(codes, null, 2));
+      return send(res, 200, { ok: true, authentic: true, product: codes[key].product });
+    }
+    return send(res, 200, codes[key] ? { authentic: true, product: codes[key].product } : { authentic: false });
+  }
+
   return send(res, 404, { error: 'Not found.' });
 }
 
