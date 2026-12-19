@@ -23,11 +23,13 @@ try {
   });
 } catch (e) { /* no .env file */ }
 
+const handleNews = require('./news');          // daily brand headlines for the home page (see news.js)
+
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml']);
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -113,7 +115,8 @@ function verifyPassword(pw, stored) {
   const actual = crypto.scryptSync(pw, Buffer.from(saltHex, 'hex'), expected.length);
   return crypto.timingSafeEqual(expected, actual);
 }
-const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '' });
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', isAdmin: ADMIN_EMAILS.includes(String(u.email || '').toLowerCase()) });
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -174,6 +177,9 @@ async function api(req, res, route) {
   if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
   cleanup();
 
+  if (route === 'news' && req.method === 'GET') return handleNews(req, res, send);
+  if (route === 'stories') return require('./stories-server')(req, res, currentUser(req));   // stories + Latest news (guests allowed, user is null)
+  if (route === 'community') return require('./community')(req, res, currentUser(req));   // Newria Community channel
   if (route === 'me' && req.method === 'GET') {
     const u = currentUser(req);
     return send(res, 200, { user: u ? publicUser(u) : null });
@@ -299,7 +305,7 @@ async function api(req, res, route) {
 }
 
 // ---- static files (only ./public) ----
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
   if (rel.endsWith('/')) rel += 'index.html';
