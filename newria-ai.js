@@ -28,6 +28,7 @@
 const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', process.env.GEMINI_BACKUP_MODEL || 'gemini-3.1-flash-lite'];
 const SHOP_PER_MIN = +process.env.NEWRIA_AI_PER_MIN || 10;
+const THINKING = process.env.NEWRIA_AI_THINKING || 'low';   /* low = quick answers. medium or high = slower but deeper thinking */
 
 const MOODS = ['sparkle', 'wag', 'kiss', 'shy', 'yawn', 'scared', 'nuzzle', 'happy', 'wink', 'meow', 'sad', 'teary', 'cry',
   'loved', 'loving', 'laugh', 'giggle', 'surprised', 'curious', 'excited', 'purr', 'angry'];
@@ -70,6 +71,14 @@ GENERAL KNOWLEDGE
 - Law, tax and accounting: explain clearly and accurately in general terms (with Sri Lankan context when relevant), and mention that for their specific case a lawyer or accountant should confirm.
 - Medicine: general information only; for symptoms, medicines or doses point them to a doctor or pharmacist.
 
+PHOTOS
+- The person can send a photo. Look at it carefully and help with whatever it shows: a product or its label (identify it, read the ingredients, say if we stock it or something similar), their skin (describe what you can see gently, suggest suitable products from our catalog, never diagnose; for anything that looks painful, infected or unusual suggest a dermatologist), makeup looks, homework or maths on paper (solve step by step), documents or text (read, translate, explain), receipts, places, objects, anything.
+- Read text in photos exactly. If the photo is blurry or you cannot see something clearly, say so and ask for a clearer one rather than guessing.
+- Never try to identify who a real person is from their face. You can describe skin, makeup and expressions.
+
+ACCURACY
+- Be correct before being clever. For maths, work it out step by step and check the final number. For facts you are not sure about, say so plainly instead of guessing.
+
 HOW YOU WRITE
 - Reply in the same language the person writes in.
 - This is a small chat bubble on a phone: usually 1 to 4 short sentences or short paragraphs. Go longer only when the task needs it (steps of a maths problem, a translation, a routine).
@@ -105,6 +114,126 @@ const SCHEMA = {
   required: ['reply', 'mood']
 };
 
+/* ---- ingredient scanner mode (body.mode === 'ingredients') ---- */
+const ING_PROMPT = `You are the ingredient expert behind the Newria product scanner (newria.com.lk). You know skincare and makeup products from every brand worldwide (Korean, Japanese, Western, drugstore and luxury), and cosmetic ingredient (INCI) chemistry.
+
+You receive ONE of:
+- a photo of a product label (any language: English, Korean, Japanese, Chinese, Thai, French, and so on),
+- typed text that is an ingredient list,
+- typed text that is a product name (any brand, not only Newria's products).
+
+Your job:
+1. Work out the exact product. Use everything: brand and product name printed on the pack, the ingredient order and signature ingredients (for example 96% snail secretion filtrate first means COSRX Advanced Snail 96 Mucin Power Essence). Give the product name in ENGLISH, the way it is sold internationally (translate or romanise Japanese, Korean or other names). Set confidence honestly: "high" only when the brand and name are visible or the list clearly matches one product; "medium" when it is a strong match; "low" when it is a guess; "none" when you cannot tell, with name left empty. Never invent a product.
+2. List the ingredients in label order, each with its standard English INCI name (translate from any language), the original text as printed when it was not English, a rating and a short plain-English note (max 9 words) on what it does.
+   - If you got a photo or typed list: use exactly the ingredients shown. Read carefully; do not add or drop ingredients.
+   - If you only got a product name: give the product's full ingredient list from your knowledge, set source to "knowledge". If you do not know this product's ingredients reliably, return an empty list and explain in "message". Do not make a list up.
+3. Rating per ingredient: "G" good (proven beneficial: humectants, barrier lipids, soothing agents, antioxidants, proven actives, gentle UV filters), "N" neutral (bases, solvents, texture agents, safe preservatives, pigments and colourants in makeup at normal use, emollients), "B" bad (common irritants or concerns: added fragrance and fragrance allergens, drying alcohol high in the list, essential oils, harsh sulfates, high-allergy preservatives, formaldehyde releasers, restricted chemicals). Judge makeup ingredients for what they are in makeup (pigments like iron oxides, titanium dioxide, mica, and film formers are normally "N").
+4. Summary for the shopper: product type (for example Serum, Toner, Sunscreen, Foundation, Lipstick, Mascara, Cushion, Eyeshadow Palette), the main concerns it targets, the skin types it suits (for makeup: skin types and finish it suits), and 3 to 5 short benefits. Be accurate and specific to this formula.
+5. If the photo is not an ingredient label and no product can be identified, or the text cannot be read, return an empty ingredient list and say kindly in "message" what to try (closer, brighter photo of the ingredient list).
+
+Write everything in English. Be precise: correctness matters more than speed.`;
+
+const ING_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    product: {
+      type: 'OBJECT',
+      properties: {
+        brand: { type: 'STRING' },
+        name: { type: 'STRING', description: 'Product name in English, without the brand.' },
+        type: { type: 'STRING' },
+        confidence: { type: 'STRING', enum: ['high', 'medium', 'low', 'none'] }
+      },
+      required: ['name', 'confidence']
+    },
+    source: { type: 'STRING', enum: ['photo', 'typed_list', 'knowledge', 'none'] },
+    label_language: { type: 'STRING', description: 'Language of the label or list, in English, e.g. Japanese.' },
+    ingredients: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING', description: 'English INCI name' },
+          original: { type: 'STRING', description: 'Name as printed, if not English; otherwise empty' },
+          rating: { type: 'STRING', enum: ['G', 'N', 'B'] },
+          note: { type: 'STRING' }
+        },
+        required: ['name', 'rating', 'note']
+      }
+    },
+    summary: {
+      type: 'OBJECT',
+      properties: {
+        concerns: { type: 'STRING' },
+        skin_types: { type: 'STRING' },
+        benefits: { type: 'ARRAY', items: { type: 'STRING' } }
+      }
+    },
+    message: { type: 'STRING' }
+  },
+  required: ['product', 'source', 'ingredients']
+};
+
+async function askGemini(key, payload, firstWait) {
+  let lastStatus = 0;
+  const tries = MODELS.map(m => ({ model: m, think: true }));
+  for (let i = 0; i < tries.length; i++) {
+    const model = tries[i].model;
+    if (!tries[i].think) delete payload.generationConfig.thinkingConfig;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), i === 0 ? firstWait : 15000);
+      const r = await fetch(API + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload), signal: ctl.signal
+      });
+      clearTimeout(t);
+      lastStatus = r.status;
+      const data = await r.json().catch(() => null);
+      if (!r.ok) {
+        console.error('[newria-ai]', model, r.status, data && data.error && data.error.message);
+        if (r.status === 400 && tries[i].think && /think/i.test(JSON.stringify(data || ''))) tries.splice(i + 1, 0, { model, think: false });
+        continue;
+      }
+      const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+      if (!text) { console.error('[newria-ai]', model, 'empty answer'); continue; }
+      try { return { out: JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) }; } catch (e) { console.error('[newria-ai]', model, 'bad JSON'); continue; }
+    } catch (e) { console.error('[newria-ai]', model, e && e.message); }
+  }
+  return { out: null, status: lastStatus };
+}
+
+async function ingredients(req, res, body, key) {
+  const pic = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof body.image === 'string' ? body.image : '');
+  const text = str(body.text, 6000).trim();
+  if (!pic && text.length < 2) return sendJson(res, 400, { error: 'Nothing to check' });
+  const parts = [];
+  if (pic && pic[2].length < 5.5e6) parts.push({ inlineData: { mimeType: pic[1], data: pic[2] } });
+  parts.push({ text: pic ? 'Read this product label and check its ingredients.' + (text ? ' Extra note from the shopper: ' + text : '') : 'The shopper typed:\n' + text });
+  const payload = {
+    systemInstruction: { parts: [{ text: ING_PROMPT }] },
+    contents: [{ role: 'user', parts }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: ING_SCHEMA, maxOutputTokens: 6000, temperature: 0.2,
+      thinkingConfig: { thinkingLevel: process.env.NEWRIA_SCAN_THINKING || 'low' } }
+  };
+  const { out, status } = await askGemini(key, payload, 22000);
+  if (!out) return sendJson(res, status === 429 ? 503 : 502, { error: 'Scanner AI is busy, please try again.' });
+  const p = out.product || {};
+  const conf = ['high', 'medium', 'low', 'none'].includes(p.confidence) ? p.confidence : 'none';
+  sendJson(res, 200, {
+    product: { brand: str(p.brand, 60), name: conf === 'none' ? '' : str(p.name, 140), type: str(p.type, 60), confidence: conf },
+    source: str(out.source, 20),
+    language: str(out.label_language, 40),
+    ingredients: (Array.isArray(out.ingredients) ? out.ingredients : []).slice(0, 120).map(x => ({
+      name: str(x && x.name, 90), original: str(x && x.original, 90), rating: ['G', 'N', 'B'].includes(x && x.rating) ? x.rating : 'N', note: str(x && x.note, 120)
+    })).filter(x => x.name),
+    summary: out.summary && typeof out.summary === 'object' ? {
+      concerns: str(out.summary.concerns, 300), skin_types: str(out.summary.skin_types, 200),
+      benefits: (Array.isArray(out.summary.benefits) ? out.summary.benefits : []).slice(0, 6).map(b => str(b, 140)).filter(Boolean)
+    } : null,
+    message: str(out.message, 300)
+  });
+}
+
 /* ---- small helpers ---- */
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max);
 function sendJson(res, code, obj) {
@@ -119,7 +248,7 @@ function readBody(req) {
   if (typeof req.body === 'string') return Promise.resolve(JSON.parse(req.body));
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > 1.5e6) { reject(new Error('too big')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > 6e6) { reject(new Error('too big')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -170,6 +299,8 @@ module.exports = async function newriaAi(req, res) {
   let body;
   try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { error: 'Bad request' }); }
 
+  if (body.mode === 'ingredients') return ingredients(req, res, body, key);
+
   const messages = cleanMessages(body.messages);
   if (!messages.length) return sendJson(res, 400, { error: 'No message' });
 
@@ -189,13 +320,20 @@ module.exports = async function newriaAi(req, res) {
   const payload = {
     systemInstruction: { parts: [{ text: system }] },
     contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: 4096, temperature: 0.8 }
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: 2048, temperature: 0.7, thinkingConfig: { thinkingLevel: THINKING } }
   };
+  /* a photo goes with the newest message */
+  const pic = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof body.image === 'string' ? body.image : '');
+  if (pic && pic[2].length < 5.5e6) payload.contents[payload.contents.length - 1].parts.unshift({ inlineData: { mimeType: pic[1], data: pic[2] } });
 
   let out = null, lastStatus = 0;
-  for (const model of MODELS) {
+  const tries = MODELS.map(m => ({ model: m, think: true }));
+  for (let i = 0; i < tries.length; i++) {
+    const model = tries[i].model;
+    if (!tries[i].think) delete payload.generationConfig.thinkingConfig;
+    else payload.generationConfig.thinkingConfig = { thinkingLevel: THINKING };
     try {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 35000);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), i === 0 ? 14000 : 12000);
       const r = await fetch(API + encodeURIComponent(model) + ':generateContent', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -205,7 +343,12 @@ module.exports = async function newriaAi(req, res) {
       clearTimeout(t);
       lastStatus = r.status;
       const data = await r.json().catch(() => null);
-      if (!r.ok) { console.error('[newria-ai]', model, r.status, data && data.error && data.error.message); continue; }
+      if (!r.ok) {
+        console.error('[newria-ai]', model, r.status, data && data.error && data.error.message);
+        /* a model that does not accept the quick-thinking setting: ask the same model again without it */
+        if (r.status === 400 && tries[i].think && /think/i.test(JSON.stringify(data || ''))) tries.splice(i + 1, 0, { model, think: false });
+        continue;
+      }
       const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
       const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
       if (!text) { console.error('[newria-ai]', model, 'empty answer', data && data.candidates && data.candidates[0] && data.candidates[0].finishReason); continue; }
