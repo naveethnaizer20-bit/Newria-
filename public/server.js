@@ -29,7 +29,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json']);
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -180,6 +180,7 @@ async function api(req, res, route) {
   if (route === 'news' && req.method === 'GET') return handleNews(req, res, send);
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req));   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req));   // Newria Community channel
+  if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
   if (route === 'me' && req.method === 'GET') {
     const u = currentUser(req);
     return send(res, 200, { user: u ? publicUser(u) : null });
@@ -299,6 +300,25 @@ async function api(req, res, route) {
       `<p>Hi ${esc(u.name)},</p><p>Your password was just changed. If this wasn't you, reset it again straight away.</p>`
     ).catch(err => console.error('Confirmation email failed:', err.message));
     return send(res, 200, { ok: true });
+  }
+
+  if (route === 'verify') {
+    // Authenticity check: a code is genuine only if it is in Newria's own list (data/auth-codes.json). Admins can add codes by scanning genuine stock.
+    const vip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;   // behind Render's proxy every visitor shares one socket IP
+    if (limited('verify:' + vip, 60, 15 * 60e3)) return send(res, 429, { error: 'Too many checks. Please try again shortly.' });
+    const norm = v => { const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^\d+$/.test(k) ? k.replace(/^0+/, '') : k; };
+    const key = norm(body.code);
+    if (!key || key.length < 4) return send(res, 400, { error: 'No code found.' });
+    const file = path.join(DATA_DIR, 'auth-codes.json');
+    let codes = {}; try { codes = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* none yet */ }
+    if (body.register) {
+      const u = currentUser(req);
+      if (!u || !ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return send(res, 403, { error: 'Admins only.' });
+      codes[key] = { product: String(body.product || '').trim().slice(0, 120), code: String(body.code).slice(0, 80), added: new Date().toISOString() };
+      fs.writeFileSync(file, JSON.stringify(codes, null, 2));
+      return send(res, 200, { ok: true, authentic: true, product: codes[key].product });
+    }
+    return send(res, 200, codes[key] ? { authentic: true, product: codes[key].product } : { authentic: false });
   }
 
   return send(res, 404, { error: 'Not found.' });
