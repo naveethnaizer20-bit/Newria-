@@ -1,12 +1,14 @@
 'use strict';
 /**
  * Newria store server: serves the website and provides account APIs.
- *   POST /api/register         create account (+ logs in)
+ *   POST /api/register-code    emails a 6-digit code to confirm the email before an account is created
+ *   POST /api/register         create account (+ logs in); needs the emailed code
  *   POST /api/login            log in (remember = long-lived session)
  *   POST /api/logout
  *   GET  /api/me               current logged-in user
  *   POST /api/forgot-password  emails a reset link
  *   POST /api/reset-password   sets a new password using the emailed token
+ *   GET  /api/backup           admin: download all store data as one file
  *   POST /api/change-password  logged-in customer changes password (needs the current password)
  * Data is stored in ./data/db.json (passwords are scrypt-hashed, tokens are hashed).
  */
@@ -30,13 +32,15 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js']);
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
 const SESSION_LONG = 30 * 24 * 3600 * 1000;    // "Save this login information": 30 days
 const SESSION_MAX_SHORT = 12 * 3600 * 1000;    // server-side cap for non-remembered sessions
 const RESET_TTL = 60 * 60 * 1000;              // reset link valid 1 hour
+const CODE_TTL = 10 * 60 * 1000;               // email verification code valid 10 minutes
+const CODE_TRIES = 5;                          // wrong guesses allowed per code
 
 // ---- mail ----
 // Two ways to send (the API route is needed on hosts that block SMTP ports, e.g. Render free plan):
@@ -89,7 +93,7 @@ function notifyNewAccount(user) {
 
 // ---- storage (atomic JSON file) ----
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let db = { users: [], sessions: [], resets: [] };
+let db = { users: [], sessions: [], resets: [], codes: [] };
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) { /* first run */ }
 function save() {
   const tmp = DB_FILE + '.tmp';
@@ -100,6 +104,7 @@ function cleanup() {
   const now = Date.now();
   db.sessions = db.sessions.filter(s => s.expires > now);
   db.resets = db.resets.filter(r => r.expires > now && !r.used);
+  db.codes = (db.codes || []).filter(c => c.expires > now);
 }
 
 // ---- crypto helpers ----
@@ -187,6 +192,23 @@ async function api(req, res, route) {
   if (route === 'stock') return require('./stock')(req, res, currentUser(req));        // stock levels, notify-me list, best sellers (see stock.js)
   if (route === 'report') return monitor.report(req, res);                             // problems seen in customers' browsers (see monitor.js)
   if (route === 'health') return monitor.health(req, res, currentUser(req));           // admin: store health and test email (see monitor.js)
+  if (route === 'backup' && req.method === 'GET') {
+    // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup
+    const u = currentUser(req);
+    if (!u || !ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return send(res, 403, { error: 'Admins only.' });
+    const out = { app: 'Newria', made: new Date().toISOString(), files: {} };
+    let names = []; try { names = fs.readdirSync(DATA_DIR).filter(n => n.endsWith('.json') && n !== 'monitor-state.json'); } catch (e) {}
+    for (const n of names) {
+      try {
+        const d = JSON.parse(fs.readFileSync(path.join(DATA_DIR, n), 'utf8'));
+        if (n === 'db.json') { delete d.sessions; delete d.resets; delete d.codes; }   // log-ins and one-time codes are not needed in a backup
+        out.files[n] = d;
+      } catch (e) { console.error('backup skip', n, e.message); }
+    }
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="newria-backup-' + day + '.json"' });
+    return res.end(JSON.stringify(out, null, 2));
+  }
   if (route === 'me' && req.method === 'GET') {
     const u = currentUser(req);
     return send(res, 200, { user: u ? publicUser(u) : null });
@@ -196,8 +218,40 @@ async function api(req, res, route) {
   let body;
   try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
 
+  if (route === 'register-code') {
+    // Step 1 of creating an account: email a 6-digit code to prove the customer owns the address
+    const vip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const name = String(body.name || '').trim().slice(0, 100);
+    if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
+    if (db.users.some(u => u.email === email)) return send(res, 409, { error: 'An account with this email already exists. Try logging in or use "Forgot password".' });
+    db.codes = (db.codes || []).filter(c => c.expires > Date.now());
+    const prev = db.codes.find(c => c.email === email);
+    if (prev && Date.now() - prev.sentAt < 30e3) return send(res, 429, { error: 'Please wait a few seconds before asking for another code.' });
+    if (limited('code:' + vip, 15, 3600e3) || limited('code-e:' + email, 5, 3600e3))
+      return send(res, 429, { error: 'Too many codes requested. Please try again later.' });
+    const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+    db.codes = db.codes.filter(c => c.email !== email);               // only the latest code works
+    db.codes.push({ email, hash: sha256(email + ':' + code), expires: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() });
+    save();
+    const hi = name ? 'Hi ' + name.split(' ')[0] + ',' : 'Hi,';
+    try {
+      await sendMail(email, 'Your Newria verification code: ' + code,
+        `${hi}\n\nYour Newria verification code is: ${code}\n\nEnter it on the website to finish creating your account. The code is valid for 10 minutes.\n\nIf you did not try to create a Newria account, you can ignore this email.`,
+        `<p>${esc(hi)}</p><p>Your Newria verification code is:</p>` +
+        `<p style="font-size:30px;font-weight:700;letter-spacing:8px;margin:10px 0">${code}</p>` +
+        `<p>Enter it on the website to finish creating your account. The code is valid for 10 minutes.</p>` +
+        `<p style="color:#777;font-size:13px">If you did not try to create a Newria account, you can ignore this email.</p>`);
+    } catch (err) {
+      console.error('Verification email failed:', err.message);
+      return send(res, 500, { error: 'We could not send the email right now. Please try again later.' });
+    }
+    return send(res, 200, { ok: true });
+  }
+
   if (route === 'register') {
-    if (limited('reg:' + ip, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
+    const rip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;   // each customer's own address behind Render's proxy
+    if (limited('reg:' + rip, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
     const name = String(body.name || '').trim().slice(0, 100);
     const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
     const phone = String(body.phone || '').trim().slice(0, 30);
@@ -206,7 +260,19 @@ async function api(req, res, route) {
     if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
     if (password.length < 8 || password.length > 200) return send(res, 400, { error: 'Password must be at least 8 characters.' });
     if (db.users.some(u => u.email === email)) return send(res, 409, { error: 'An account with this email already exists. Try logging in or use "Forgot password".' });
-    const user = { id: crypto.randomUUID(), name, email, phone, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
+    // the emailed code must match before the account is created
+    const code = String(body.code || '').replace(/\D/g, '');
+    db.codes = (db.codes || []).filter(c => c.expires > Date.now());
+    const pending = db.codes.find(c => c.email === email);
+    if (!code) return send(res, 400, { error: 'Please enter the verification code we emailed you.', needCode: true });
+    if (!pending) return send(res, 400, { error: 'This code has expired. Please tap "Send a new code".', needCode: true });
+    if (pending.tries >= CODE_TRIES) return send(res, 400, { error: 'Too many wrong codes. Please tap "Send a new code".', needCode: true });
+    if (sha256(email + ':' + code) !== pending.hash) {
+      pending.tries++; save();
+      return send(res, 400, { error: 'That code is not correct. Please check the email and try again.', needCode: true });
+    }
+    db.codes = db.codes.filter(c => c !== pending);
+    const user = { id: crypto.randomUUID(), name, email, phone, passwordHash: hashPassword(password), emailVerified: true, createdAt: new Date().toISOString() };
     db.users.push(user);
     const cookie = startSession(user, !!body.remember);
     save();

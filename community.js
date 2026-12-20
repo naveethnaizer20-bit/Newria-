@@ -2,7 +2,8 @@
 /**
  * Newria Community channel.  POST /api/community
  *   { action: 'list' }                         anyone (guests can read)  -> { messages: [...] }
- *   { action: 'post', text, image }            admins only               -> { message }
+ *   { action: 'post', text, image }            admins (text and photos); customers (text only, checked by Newria AI first) -> { message }
+ *   { action: 'delete', id }                   the writer or an admin
  *   { action: 'react', id, emoji, on }         logged-in customers       -> { reactions }
  * Admins = emails in the ADMIN_EMAILS setting (falls back to NOTIFY_EMAIL, then newria.lk@gmail.com).
  * Messages are saved in DATA_DIR/community.json (keep DATA_DIR on a persistent disk so they survive redeploys).
@@ -16,6 +17,8 @@ const FILE = path.join(DATA_DIR, 'community.json');
 const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
 const MAX_MESSAGES = 200;
+const { check } = require('./moderate');   // Newria AI checks customer messages before they appear (see moderate.js)
+const recent = new Map();                  // customer uid -> times of recent messages (stops flooding)
 
 function read() {
   try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { messages: Array.isArray(d.messages) ? d.messages : [] }; }
@@ -28,7 +31,7 @@ function write(d) {
 }
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
 const counts = m => { const out = {}; for (const [e, ids] of Object.entries(m.reacts || {})) if (ids.length) out[e] = ids.length; return out; };
-const view = m => ({ id: m.id, name: m.name, text: m.text, image: m.image || '', at: m.at, reactions: counts(m) });
+const view = (m, uid) => ({ id: m.id, name: m.name, text: m.text, image: m.image || '', at: m.at, reactions: counts(m), team: !m.uid, mine: !!uid && m.uid === uid });
 
 module.exports = async function handleCommunity(req, res, user) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
@@ -41,13 +44,41 @@ module.exports = async function handleCommunity(req, res, user) {
 
   try {
     const action = body.action;
-    if (action === 'list') return send(res, 200, { messages: read().messages.map(view) });
+    if (action === 'list') { const me = user ? String(user.id || user.email) : ''; return send(res, 200, { messages: read().messages.map(m => view(m, me)) }); }
 
     if (!user) return send(res, 401, { error: 'Please log in first.' });
     const uid = String(user.id || user.email);
 
+    if (action === 'post' && !isAdmin(user)) {
+      const text = String(body.text || '').replace(/\s+/g, ' ').trim();
+      if (!text) return send(res, 400, { error: 'Write a message first.' });
+      if (text.length > 300) return send(res, 400, { error: 'Please keep your message under 300 characters.' });
+      const now = Date.now(), times = (recent.get(uid) || []).filter(t => now - t < 60e3);
+      if (times.length >= 4) return send(res, 429, { error: 'You are sending messages too quickly. Please wait a minute.' });
+      const d0 = read(), last = d0.messages.filter(x => x.uid === uid).pop();
+      if (last && last.text.toLowerCase() === text.toLowerCase()) return send(res, 400, { error: 'You already sent this message.' });
+      const v = await check('community', { text });
+      if (v.ok === false) return send(res, 422, { error: v.reason });
+      if (v.ok === null) return send(res, 503, { error: 'We could not check your message right now. Please try again in a minute.' });
+      times.push(now); recent.set(uid, times);
+      const parts = String(user.name || user.firstName || 'Customer').trim().split(/\s+/);
+      const d = read();
+      const m = { id: crypto.randomUUID(), uid, name: parts[0] + (parts[1] ? ' ' + parts[1][0].toUpperCase() + '.' : ''), text, image: '', at: now, reacts: {} };
+      d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
+      write(d);
+      return send(res, 200, { ok: true, message: view(m, uid) });
+    }
+
+    if (action === 'delete') {
+      const d = read(), m = d.messages.find(x => x.id === body.id);
+      if (!m) return send(res, 404, { error: 'Message not found.' });
+      if (m.uid !== uid && !isAdmin(user)) return send(res, 403, { error: 'You can only delete your own messages.' });
+      d.messages = d.messages.filter(x => x !== m);
+      write(d);
+      return send(res, 200, { ok: true });
+    }
+
     if (action === 'post') {
-      if (!isAdmin(user)) return send(res, 403, { error: 'Only Newria administrators can post here.' });
       const text = String(body.text || '').trim().slice(0, 500);
       const image = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.image || '') && body.image.length < 2.5e6 ? body.image : '';
       if (!text && !image) return send(res, 400, { error: 'Write a message or add a photo.' });
@@ -55,7 +86,7 @@ module.exports = async function handleCommunity(req, res, user) {
       const m = { id: crypto.randomUUID(), name: 'Newria Team', text, image, at: Date.now(), reacts: {} };
       d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
       write(d);
-      return send(res, 200, { ok: true, message: view(m) });
+      return send(res, 200, { ok: true, message: view(m, uid) });
     }
 
     if (action === 'react') {

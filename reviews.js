@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { check } = require('./moderate');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'reviews.json');
@@ -83,6 +84,10 @@ module.exports = async function handleReviews(req, res, user) {
       const rating = Number(body.rating), text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return send(res, 400, { error: 'Please choose 1 to 5 stars.' });
       if (BAD.test(text)) return send(res, 422, { error: 'Please remove offensive words from your review.' });
+      if (text) {   // Newria AI checks the review (English only, about the product, nothing offensive); see moderate.js
+        const v = await check('review', { text, product: String(body.name || '').slice(0, 160) });
+        if (v.ok === false) return send(res, 422, { error: v.reason });
+      }
       const d = read(), list = d.reviews[key] = d.reviews[key] || [], uid = String(user.id);
       const old = list.find(r => r.uid === uid), r = { id: old ? old.id : crypto.randomUUID(), uid, name: shortName(user), rating, text, at: Date.now(), verified: boughtIt(user, key) };
       if (old) Object.assign(old, r); else list.push(r);

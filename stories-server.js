@@ -2,9 +2,18 @@
 // In server.js, after you find the signed-in user:
 //   if (req.url === '/api/stories') return require('./stories-server')(req, res, user); // user is null for guests
 const fs = require('fs'), path = require('path');
-const DB = path.join(__dirname, 'stories.json'); // keep this file out of public folders
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
+const DB = path.join(DATA_DIR, 'stories.json'); // on the persistent disk so stories survive redeploys
+try {   // one time move of stories saved by the old version (next to server.js)
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const old = path.join(__dirname, 'stories.json');
+  if (!fs.existsSync(DB) && fs.existsSync(old)) fs.copyFileSync(old, DB);
+} catch (e) { console.error('stories move:', e.message); }
+const { check } = require('./moderate');   // Newria AI checks stories and comments before they go live (see moderate.js)
+// Stickers customers can add to comments (animated emoji from Google's Noto set, picked to be friendly and appropriate)
+const STICKERS = ['1f60d','1f970','1f60a','1f929','1f602','1f979','1f62e','1f44f','1f64c','1f44d','2764_fe0f','1f496','2728','1f525','1f389','1f4af','1f338','1f485','1faf6','1f618','1f917','1f60e','1f495','1f31f'];
 const read = () => { try { const d = JSON.parse(fs.readFileSync(DB, 'utf8')); return { stories: d.stories || [], likes: d.likes || {}, names: d.names || {} }; } catch { return { stories: [], likes: {}, names: {} }; } };
-const write = d => fs.writeFileSync(DB, JSON.stringify(d));
+const write = d => { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DB + '.tmp', JSON.stringify(d)); fs.renameSync(DB + '.tmp', DB); };
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
 const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -57,6 +66,8 @@ async function getNews() {
 }
 
 async function safeComment(text) { return !BAD.test(text); }
+const showComment = (c, uid) => ({ id: c.id || '', name: c.name, photo: c.photo || '', text: c.text || '', sticker: c.sticker || '', at: c.at || 0,
+  mine: !!uid && c.uid === uid, liked: !!uid && (c.likes || []).includes(uid), likes: (c.likes || []).length });
 
 module.exports = async (req, res, user) => {
   const uid = user ? String(user.id || user.email) : '';
@@ -65,7 +76,7 @@ module.exports = async (req, res, user) => {
     if (req.method === 'GET') {
       const d = read(), counts = {}, liked = [];
       for (const [k, ids] of Object.entries(d.likes)) { counts[k] = ids.length; if (uid && ids.includes(uid)) liked.push(k); }
-      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, mine: !!uid && owner === uid })) });
+      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, comments: (s.comments || []).filter(c => !c.reported).map(c => showComment(c, uid)), mine: !!uid && owner === uid })) });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed.' });
     let raw = '';
@@ -92,6 +103,25 @@ module.exports = async (req, res, user) => {
       d.likes[key] = [...ids]; d.names[uid] = user.name || user.firstName || 'Customer'; write(d);
       return send(res, 200, { liked, count: ids.size });
     }
+    if (['delete-comment', 'like-comment', 'report-comment'].includes(action)) {
+      const body = JSON.parse(raw), d = read(), s = d.stories.find(y => y.id === id);
+      if (!s) return send(res, 404, { error: 'Story not found.' });
+      const c = (s.comments || []).find(x => x.id && x.id === body.commentId);
+      if (!c) return send(res, 404, { error: 'Comment not found.' });
+      if (action === 'like-comment') {
+        const ids = new Set(c.likes || []), liked = !ids.delete(uid); if (liked) ids.add(uid);
+        c.likes = [...ids]; write(d);
+        return send(res, 200, { ok: true, liked, count: ids.size });
+      }
+      if (action === 'delete-comment') {
+        if (c.uid !== uid && s.uid !== uid && !isAdmin(user)) return send(res, 403, { error: 'You can only delete your own comments.' });
+        s.comments = s.comments.filter(x => x !== c); write(d);
+        return send(res, 200, { ok: true });
+      }
+      if (s.uid !== uid && !isAdmin(user)) return send(res, 403, { error: 'Only the story owner can report comments.' });
+      c.reported = true; write(d);   // hidden from everyone
+      return send(res, 200, { ok: true });
+    }
     if (['comment', 'toggle', 'likers', 'edit'].includes(action)) {
       const body = JSON.parse(raw), own = () => read().stories.find(s => s.id === id);
       let s = own(), v = null;
@@ -99,24 +129,35 @@ module.exports = async (req, res, user) => {
       if (action !== 'comment' && s.uid !== uid) return send(res, 403, { error: 'Only the story owner can do that.' });
       if (action === 'likers') { const d = read(); return send(res, 200, { names: (d.likes['u:' + id] || []).map(u => d.names[u] || 'Customer') }); }
       const text = String(body.text || '').trim();
+      const sticker = STICKERS.includes(String(body.sticker || '')) ? String(body.sticker) : '';
+      let editOk = null;
       if (action === 'comment') {
         if (s.off) return send(res, 403, { error: 'Comments are turned off.' });
-        if (!text || text.length > 200) return send(res, 400, { error: 'Write up to 200 characters.' });
-        if (!(await safeComment(text))) return send(res, 422, { error: 'Please remove abusive or harmful words.' });
+        if (body.sticker && !sticker) return send(res, 400, { error: 'Please choose one of the Newria stickers.' });
+        if (!sticker && (!text || text.length > 200)) return send(res, 400, { error: 'Write up to 200 characters.' });
+        if (text.length > 200) return send(res, 400, { error: 'Write up to 200 characters.' });
+        if (text && !(await safeComment(text))) return send(res, 422, { error: 'Please remove abusive or harmful words.' });
+        if (text) {
+          const v = await check('comment', { text });
+          if (v.ok === false) return send(res, 422, { error: v.reason });   // if the AI is unavailable the quick check above already passed
+        }
       }
       if (action === 'edit') {
         if (!Number.isInteger(rating) || rating < 1 || rating > 5 || typeof review !== 'string' || review.trim().length < 3 || review.length > 300)
           return send(res, 400, { error: 'Add a star rating and a short review.' });
         if (BAD.test(review)) return send(res, 422, { error: 'Please remove harsh or offensive words.' });
+        const v = await check('review', { text: review.trim(), product: s.product || 'the product in this story' });
+        if (v.ok === false) return send(res, 422, { error: v.reason });
+        editOk = v.ok;   // true: stays live; null (AI unavailable): waits for the Newria team
       }
-      const d = read(), comment = { name: user.name || user.firstName || 'Customer', text };
+      const d = read(), comment = { id: require('crypto').randomUUID(), uid, name: user.name || user.firstName || 'Customer', photo: user.photo || '', text, sticker, at: Date.now(), likes: [] };
       s = d.stories.find(y => y.id === id);
       if (!s) return send(res, 404, { error: 'Story not found.' });
       if (action === 'comment') s.comments = [...(s.comments || []), comment].slice(-200);
       if (action === 'toggle') s.off = !!body.off;
-      if (action === 'edit') Object.assign(s, { rating, review: review.trim(), approved: false });
+      if (action === 'edit') Object.assign(s, { rating, review: review.trim(), approved: editOk === true });
       write(d);
-      return send(res, 200, { ok: true, comment, pending: action === 'edit' });
+      return send(res, 200, { ok: true, comment: showComment(comment, uid), pending: action === 'edit' && editOk !== true });
     }
     if (action === 'delete') {
       const d = read();
@@ -129,10 +170,12 @@ module.exports = async (req, res, user) => {
       return send(res, 400, { error: 'Add a photo, a star rating and a short review.' });
     if (BAD.test(review)) return send(res, 422, { error: 'Please remove harsh or offensive words.' });
     const name = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Customer';
+    const v = await check('story', { text: review.trim(), image });
+    if (v.ok === false) return send(res, 422, { error: v.reason });
     const d = read();
-    d.stories = [{ id: require('crypto').randomUUID(), uid, at: Date.now(), name, photo: user.photo || '', image, rating, review: review.trim(), product: '', approved: false }, ...live(d.stories)].slice(0, 100);
+    d.stories = [{ id: require('crypto').randomUUID(), uid, at: Date.now(), name, photo: user.photo || '', image, rating, review: review.trim(), product: '', approved: v.ok === true }, ...live(d.stories)].slice(0, 100);
     write(d);
-    send(res, 200, { ok: true, pending: true });
+    send(res, 200, { ok: true, pending: v.ok !== true });   // AI unavailable: waits for the Newria team to approve
   } catch (e) {
     console.error(e);
     send(res, 503, { error: 'Something went wrong, so nothing was saved. Please try again.' });
