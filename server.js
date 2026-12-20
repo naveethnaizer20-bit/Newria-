@@ -24,12 +24,13 @@ try {
 } catch (e) { /* no .env file */ }
 
 const handleNews = require('./news');          // daily brand headlines for the home page (see news.js)
+const monitor = require('./monitor');          // Newria AI staff: checks the shop every 10 minutes and emails problems (see monitor.js)
 
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js']);
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -181,6 +182,11 @@ async function api(req, res, route) {
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req));   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req));   // Newria Community channel
   if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
+  if (route === 'orders') return require('./orders')(req, res, currentUser(req));      // order saving + tracking (see orders.js)
+  if (route === 'reviews') return require('./reviews')(req, res, currentUser(req));    // product ratings and reviews (see reviews.js)
+  if (route === 'stock') return require('./stock')(req, res, currentUser(req));        // stock levels, notify-me list, best sellers (see stock.js)
+  if (route === 'report') return monitor.report(req, res);                             // problems seen in customers' browsers (see monitor.js)
+  if (route === 'health') return monitor.health(req, res, currentUser(req));           // admin: store health and test email (see monitor.js)
   if (route === 'me' && req.method === 'GET') {
     const u = currentUser(req);
     return send(res, 200, { user: u ? publicUser(u) : null });
@@ -352,4 +358,5 @@ http.createServer((req, res) => {
 }).listen(PORT, () => {
   console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
   console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
+  monitor.start({ port: PORT, sendMail, notifyEmail: NOTIFY_EMAIL, mailReady: apiReady || smtpReady, publicDir: PUBLIC_DIR });
 });

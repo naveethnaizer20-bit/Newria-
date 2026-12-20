@@ -84,6 +84,7 @@ HOW YOU WRITE
 - This is a small chat bubble on a phone: usually 1 to 4 short sentences or short paragraphs. Go longer only when the task needs it (steps of a maths problem, a translation, a routine).
 - Plain text only. No markdown: no **, no #, no tables. Simple line breaks and "- " lists are fine.
 - At most one or two emoji, and only when they fit.
+- Punctuation style: never put a comma before "and" or "or", and do not use dashes or hyphens to join ordinary words (write "acne prone", "skin care"). Keep product and ingredient names exactly as the brand writes them.
 - Choose a "mood" for the cat's face that fits your reply.
 
 MEMORY
@@ -131,7 +132,7 @@ Your job:
 4. Summary for the shopper: product type (for example Serum, Toner, Sunscreen, Foundation, Lipstick, Mascara, Cushion, Eyeshadow Palette), the main concerns it targets, the skin types it suits (for makeup: skin types and finish it suits), and 3 to 5 short benefits. Be accurate and specific to this formula.
 5. If the photo is not an ingredient label and no product can be identified, or the text cannot be read, return an empty ingredient list and say kindly in "message" what to try (closer, brighter photo of the ingredient list).
 
-Write everything in English. Be precise: correctness matters more than speed.`;
+Write everything in English. Never put a comma before "and" or "or", and do not use dashes or hyphens to join ordinary words; keep product and ingredient names as the brand writes them. Be precise: correctness matters more than speed.`;
 
 const ING_SCHEMA = {
   type: 'OBJECT',
@@ -234,6 +235,71 @@ async function ingredients(req, res, body, key) {
   });
 }
 
+/* ---- packaging check (body.mode === 'authenticity') ---- */
+const AUTH_PROMPT = `You are the packaging inspector behind the Newria authenticity scanner (newria.com.lk). A shopper shows you photos of a skincare or makeup product (front, back, sides, bottom). Look for signs that it may be counterfeit, using your knowledge of how each brand's genuine packaging looks.
+
+Check, using only what is actually visible:
+- Text: spelling mistakes, broken grammar, odd spacing in brand name, product name, claims, directions and ingredient list.
+- Print quality: blurry or pixelated print, smudged ink, misaligned or uneven printing, wrong colours, cheap-looking finish.
+- Logo and fonts: logo shape, font style and weight compared with the brand's genuine packaging.
+- Batch code and dates: a batch or lot code should be present (printed or embossed), clear, and the same on box and container if both are shown; expiry date or period-after-opening symbol where the brand normally has one.
+- Required details: manufacturer or distributor name and address, country of manufacture, volume or weight, full ingredient list.
+- Consistency: barcode country prefix, label language and regulatory text that fit the brand (for example 880 is Korea; but some brands manufacture in other countries, so treat a mismatch as a minor point unless other signs agree). Box and container matching each other.
+- Container and seals: cap, pump, shape, safety seal or shrink wrap as the genuine product normally has.
+
+Rules:
+- You can NOT confirm a product is genuine. Never say "authentic" or "genuine". The best verdict is "no_warning_signs".
+- Only report a problem you can clearly see. If something is not visible or the photo is unclear, mark that check "cant_see" instead of guessing.
+- "likely_fake" only when there are several clear, strong warning signs (for example misspelled brand or product name, wrong logo, no batch code at all plus poor print). One minor issue is "some_concerns".
+- "unclear" when the photos are too blurry, dark or incomplete to judge, and say what photo to retake.
+- Identify the product and give its name in English (translate or romanise if needed), with honest confidence.
+- Keep each detail short and specific (for example: "'Centela' is misspelled on the back label").
+- Write in plain, kind English for a shopper.`;
+
+const AUTH_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    product: { type: 'OBJECT', properties: { brand: { type: 'STRING' }, name: { type: 'STRING' }, confidence: { type: 'STRING', enum: ['high', 'medium', 'low', 'none'] } }, required: ['name', 'confidence'] },
+    verdict: { type: 'STRING', enum: ['no_warning_signs', 'some_concerns', 'likely_fake', 'unclear'] },
+    checks: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { label: { type: 'STRING' }, status: { type: 'STRING', enum: ['ok', 'warn', 'cant_see'] }, detail: { type: 'STRING' } }, required: ['label', 'status', 'detail'] }
+    },
+    summary: { type: 'STRING', description: 'One or two sentences for the shopper.' },
+    advice: { type: 'STRING', description: 'What to do next, or which photo to retake.' }
+  },
+  required: ['product', 'verdict', 'checks', 'summary']
+};
+
+async function packaging(req, res, body, key) {
+  const imgs = (Array.isArray(body.images) ? body.images : []).slice(0, 5)
+    .map(u => /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof u === 'string' ? u : ''))
+    .filter(m => m && m[2].length < 3e6);
+  if (!imgs.length) return sendJson(res, 400, { error: 'No photos' });
+  const names = Array.isArray(body.labels) ? body.labels : [];
+  const parts = [];
+  imgs.forEach((m, i) => { parts.push({ text: 'Photo ' + (i + 1) + (names[i] ? ' (' + str(names[i], 30) + ')' : '') + ':' }); parts.push({ inlineData: { mimeType: m[1], data: m[2] } }); });
+  parts.push({ text: 'Check this product packaging for signs of a counterfeit.' });
+  const payload = {
+    systemInstruction: { parts: [{ text: AUTH_PROMPT }] },
+    contents: [{ role: 'user', parts }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: AUTH_SCHEMA, maxOutputTokens: 3000, temperature: 0.2,
+      thinkingConfig: { thinkingLevel: process.env.NEWRIA_SCAN_THINKING || 'low' } }
+  };
+  const { out, status } = await askGemini(key, payload, 22000);
+  if (!out) return sendJson(res, status === 429 ? 503 : 502, { error: 'Scanner AI is busy, please try again.' });
+  const p = out.product || {}, conf = ['high', 'medium', 'low', 'none'].includes(p.confidence) ? p.confidence : 'none';
+  sendJson(res, 200, {
+    product: { brand: str(p.brand, 60), name: conf === 'none' ? '' : str(p.name, 140), confidence: conf },
+    verdict: ['no_warning_signs', 'some_concerns', 'likely_fake', 'unclear'].includes(out.verdict) ? out.verdict : 'unclear',
+    checks: (Array.isArray(out.checks) ? out.checks : []).slice(0, 12).map(c => ({
+      label: str(c && c.label, 60), status: ['ok', 'warn', 'cant_see'].includes(c && c.status) ? c.status : 'cant_see', detail: str(c && c.detail, 200)
+    })).filter(c => c.label),
+    summary: str(out.summary, 400),
+    advice: str(out.advice, 300)
+  });
+}
+
 /* ---- small helpers ---- */
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max);
 function sendJson(res, code, obj) {
@@ -300,6 +366,7 @@ module.exports = async function newriaAi(req, res) {
   try { body = await readBody(req); } catch (e) { return sendJson(res, 400, { error: 'Bad request' }); }
 
   if (body.mode === 'ingredients') return ingredients(req, res, body, key);
+  if (body.mode === 'authenticity') return packaging(req, res, body, key);
 
   const messages = cleanMessages(body.messages);
   if (!messages.length) return sendJson(res, 400, { error: 'No message' });
