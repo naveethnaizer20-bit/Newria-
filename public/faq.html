@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>FAQ | Newria</title>
+<meta name="description" content="Answers to common questions about Newria orders, payment, delivery, tracking, returns, points and accounts.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8e6e1;--card:#fff;--ink:#1d1d1f;--muted:#5f5f64;--pink:#ffb3c1;--rule:#ece9e4;--tint:#faf7f4;
+--serif:'Playfair Display',Georgia,serif;--sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.75;
+padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+.bar{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:baseline;padding:22px 4px}
+.wordmark{font-family:var(--serif);font-style:italic;font-size:32px;color:var(--ink);text-decoration:none;line-height:1}
+.back{font-size:13px;color:var(--ink);text-decoration:none}
+.back:hover{opacity:.6}
+.doc{max-width:760px;margin:0 auto;background:var(--card);border-radius:24px;padding:40px 36px;box-shadow:0 10px 40px rgba(0,0,0,.04)}
+h1{font-family:var(--serif);font-style:normal;font-weight:600;font-size:34px;line-height:1.2;letter-spacing:-.3px}
+.updated{color:var(--muted);font-size:13px;margin-top:10px}
+.divider{width:100%;height:1px;background:var(--rule);margin:22px 0}
+.lede{font-size:16px;margin-bottom:18px;max-width:62ch}
+h2{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.3;margin:34px 0 10px;scroll-margin-top:16px}
+h3{font-size:15px;font-weight:600;margin:18px 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+ul,ol{margin:0 0 14px 22px;max-width:68ch}
+li{margin-bottom:6px;padding-left:2px}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:currentColor;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{opacity:.6}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.toc{background:var(--tint);border-radius:16px;padding:14px 18px;margin:6px 0 8px}
+.toc summary{cursor:pointer;font-weight:500;font-size:14px}
+.toc ol{margin:12px 0 4px 20px;columns:2;column-gap:28px;font-size:14px}
+.toc li{break-inside:avoid}
+.key{background:var(--tint);border-left:3px solid var(--pink);border-radius:0 14px 14px 0;padding:14px 18px;margin:0 0 16px;max-width:68ch}
+.key p:last-child,.key ul:last-child{margin-bottom:0}
+.tbl{overflow-x:auto;margin:0 0 16px;border:1px solid var(--rule);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:var(--tint);font-weight:600}
+tr:last-child td{border-bottom:none}
+.foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
+.foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
+.foot a:hover{opacity:.6}
+.foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.foot p{color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-size:12px;margin:0;max-width:none}
+@media (max-width:600px){.doc{padding:28px 20px;border-radius:20px}h1{font-size:28px}.toc ol{columns:1}}
+.bubbles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sphere{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,1),rgba(214,209,200,.6));box-shadow:15px 25px 35px rgba(0,0,0,.06),inset -8px -8px 20px rgba(255,255,255,.8)}
+.s1{width:80px;height:80px;top:10%;left:70%}.s2{width:250px;height:250px;top:15%;right:-80px}.s3{width:120px;height:120px;top:35%;left:-20px}.s4{width:60px;height:60px;top:50%;right:15%}.s5{width:40px;height:40px;top:40%;left:40%}.s6{width:150px;height:150px;bottom:10%;left:-40px}.s7{width:90px;height:90px;bottom:25%;right:5%}.s8{width:35px;height:35px;top:65%;left:15%}.s9{width:45px;height:45px;bottom:40%;right:40%}.s10{width:180px;height:180px;top:5%;left:10%}.s11{width:70px;height:70px;bottom:5%;right:25%}
+.bar,.doc,.foot{position:relative;z-index:2}
+.logo-link{text-decoration:none;display:inline-block;line-height:1}
+.logo-link:hover{opacity:1}
+.logo{font-family:var(--serif);font-size:34px;font-style:italic;font-weight:400;color:var(--ink);display:flex;align-items:baseline;line-height:normal}
+.logo .w{font-family:var(--serif);font-size:36px;margin:0 -1px}
+.logo .lt{position:relative;display:inline-block}
+.logo .i-container{position:relative;display:inline-block;margin-left:1px}
+.logo .i-base{display:inline-block;position:relative;width:0;height:0}
+.pink-droplet{position:absolute;left:-.11em;bottom:.64em;transform:translateX(-50%) rotate(45deg);width:.26em;height:.26em;background-color:var(--pink);border-radius:0 50% 50% 50%;z-index:2;display:block;box-shadow:0 .06em .12em rgba(255,179,193,.4)}
+.logo .santa-hat{position:absolute;width:27px;height:23px;left:-3px;top:-9px;transform:rotate(-12deg);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
+.qa{border-bottom:1px solid var(--rule);max-width:68ch}.qa summary{cursor:pointer;list-style:none;padding:14px 30px 14px 0;font-weight:500;position:relative}.qa summary::-webkit-details-marker{display:none}.qa summary::after{content:"+";position:absolute;right:4px;top:12px;font-size:20px;font-weight:300}.qa[open] summary::after{content:"\2212"}.qa div{padding:0 0 12px}.qa div p:last-child{margin-bottom:0}</style>
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="48x48">
+    <link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">
+    <link rel="icon" href="/favicon-512.png?v=2" type="image/png" sizes="512x512">
+    <link rel="apple-touch-icon" href="/favicon-192.png?v=2">
+</head>
+<body>
+<div class="bubbles" aria-hidden="true"><div class="sphere s1"></div><div class="sphere s2"></div><div class="sphere s3"></div><div class="sphere s4"></div><div class="sphere s5"></div><div class="sphere s6"></div><div class="sphere s7"></div><div class="sphere s8"></div><div class="sphere s9"></div><div class="sphere s10"></div><div class="sphere s11"></div></div>
+<header class="bar">
+<a class="logo-link" href="index.html" aria-label="Newria home"><span class="logo" aria-hidden="true"><span class="lt n">N<svg class="santa-hat" viewBox="0 0 40 34" aria-hidden="true"><defs><linearGradient id="shRed" x1=".1" y1="0" x2=".95" y2="1"><stop offset="0" stop-color="#f4594f"/><stop offset=".42" stop-color="#da342f"/><stop offset="1" stop-color="#8d1616"/></linearGradient><linearGradient id="shRed2" x1=".05" y1="0" x2=".95" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".3" stop-color="#e03a35"/><stop offset=".62" stop-color="#bd1d22"/><stop offset="1" stop-color="#7a0e13"/></linearGradient><radialGradient id="shGlow" cx=".3" cy=".28" r=".5"><stop offset="0" stop-color="#ffd0c8" stop-opacity=".55"/><stop offset="1" stop-color="#ffd0c8" stop-opacity="0"/></radialGradient><linearGradient id="shShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".35" stop-color="#4a0707" stop-opacity="0"/><stop offset="1" stop-color="#4a0707" stop-opacity=".5"/></linearGradient><linearGradient id="shFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#f3f6fa"/><stop offset="1" stop-color="#d5dee8"/></linearGradient><radialGradient id="shPom" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f5f8fb"/><stop offset="1" stop-color="#cbd6e1"/></radialGradient><linearGradient id="shCotton" x1=".05" y1="0" x2=".95" y2="1"><stop offset="0" stop-color="#e2494a"/><stop offset=".35" stop-color="#cc2e33"/><stop offset=".7" stop-color="#a81d25"/><stop offset="1" stop-color="#7c1219"/></linearGradient><clipPath id="shClip"><path d="M5.2 26.2C5.4 14.6 12.8 6 22.6 4.6C27.8 3.9 32 6 33.4 10.4C33.9 12 33.4 13.4 32.6 14.4C30.6 17.2 30.8 21.8 35.8 26.2Z"/></clipPath><filter id="shFuzz" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".75" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="shSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".5"/></filter><pattern id="shWeave" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 .5H1.5" stroke="#3a0508" stroke-width=".28" opacity=".22"/><path d="M.5 0V1.5" stroke="#ffb0a6" stroke-width=".22" opacity=".2"/></pattern></defs><g filter="url(#shFuzz)"><path d="M5.2 26.2C5.4 14.6 12.8 6 22.6 4.6C27.8 3.9 32 6 33.4 10.4C33.9 12 33.4 13.4 32.6 14.4C30.6 17.2 30.8 21.8 35.8 26.2Z" fill="url(#shCotton)"/><path d="M5.2 26.2C5.4 14.6 12.8 6 22.6 4.6C27.8 3.9 32 6 33.4 10.4C33.9 12 33.4 13.4 32.6 14.4C30.6 17.2 30.8 21.8 35.8 26.2Z" fill="url(#shShade)"/><g clip-path="url(#shClip)" fill="none" stroke-linecap="round" filter="url(#shSoft)"><path d="M15.8 26C15.4 20 17.6 14 22.4 9" stroke="#4a0709" stroke-width="2.2" opacity=".30"/><path d="M23.4 26C23.2 21 25.2 17 28.6 13.6" stroke="#4a0709" stroke-width="2.2" opacity=".32"/><path d="M30 26C29.6 22.6 30.6 19.8 32.4 17.6" stroke="#3a0507" stroke-width="1.8" opacity=".32"/><path d="M10 24C10.4 18.4 14 12.4 19.6 8.6" stroke="#ff9a90" stroke-width="2.2" opacity=".20"/><path d="M18.6 25C18.8 20 20.6 16 24 12" stroke="#ff9a90" stroke-width="1.6" opacity=".14"/><path d="M25.4 6.6C28.4 8.2 30.4 10.6 31.2 14" stroke="#3a0507" stroke-width="1.4" opacity=".38"/></g><path d="M5.2 26.2C5.4 14.6 12.8 6 22.6 4.6C27.8 3.9 32 6 33.4 10.4C33.9 12 33.4 13.4 32.6 14.4C30.6 17.2 30.8 21.8 35.8 26.2Z" fill="url(#shWeave)"/></g><path d="M5.4 24.8C13 22.4 28 22.4 35.4 24.8L35.8 26.6L4.9 26.6Z" fill="#3f0606" opacity=".38"/><circle cx="6.20" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="6.20" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="9.27" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="9.27" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="12.33" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="12.33" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="15.40" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="15.40" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="18.47" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="18.47" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="21.53" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="21.53" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="24.60" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="24.60" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="27.67" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="27.67" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="30.73" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="30.73" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="33.80" cy="24.90" r="2.32" fill="#c2cfdc" /><circle cx="33.80" cy="30.90" r="2.32" fill="#c2cfdc" /><circle cx="4.40" cy="27.90" r="3.87" fill="#c2cfdc" /><circle cx="35.60" cy="27.90" r="3.87" fill="#c2cfdc" /><g fill="#b9c7d5"><rect x="3.98" y="24.48" width="32.04" height="6.84" rx="3.42"/></g><circle cx="6.20" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="6.20" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="9.27" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="9.27" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="12.33" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="12.33" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="15.40" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="15.40" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="18.47" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="18.47" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="21.53" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="21.53" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="24.60" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="24.60" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="27.67" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="27.67" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="30.73" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="30.73" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="33.80" cy="24.90" r="1.90" fill="url(#shFur)" /><circle cx="33.80" cy="30.90" r="1.90" fill="url(#shFur)" /><circle cx="4.40" cy="27.90" r="3.45" fill="url(#shFur)" /><circle cx="35.60" cy="27.90" r="3.45" fill="url(#shFur)" /><g fill="url(#shFur)"><rect x="4.40" y="24.90" width="31.20" height="6.00" rx="3.00"/></g><path d="M23.93 29.31l0.69 -0.57M27.68 30.28l-0.04 -0.51M34.19 28.80l-0.66 -0.68M19.01 26.63l0.11 -0.76M4.42 26.47l0.47 -0.43M28.50 26.16l-0.59 -0.67M23.76 25.98l0.34 -0.37M10.70 26.46l0.67 -0.73M13.26 30.49l0.27 -0.72M10.55 30.38l0.68 -0.50M32.60 26.91l-0.42 -0.53M8.66 25.65l0.13 -0.64M4.11 28.96l-0.25 -0.62M30.19 27.90l-0.02 -0.66M26.55 25.61l-0.81 -0.57M27.99 29.86l0.28 -0.43M15.72 28.42l-0.40 -0.31M9.79 30.46l0.29 -0.52M33.75 30.39l-0.19 -0.64M20.79 29.49l0.26 -0.49M29.51 29.94l0.40 -0.33M6.92 27.14l0.60 -0.54M14.88 30.29l-0.28 -0.72M14.14 26.26l-0.35 -0.41M26.05 30.68l-0.46 -0.36M35.57 28.18l-0.35 -0.61M23.01 29.76l-0.11 -0.72M5.78 30.25l-0.01 -0.52M30.83 26.01l0.68 -0.54M24.17 29.56l-0.07 -0.55M8.78 29.86l-0.06 -0.64M35.98 29.90l-0.09 -0.98M19.62 29.24l-0.30 -0.68M16.92 26.09l0.57 -0.39" fill="none" stroke="#a9b9c9" stroke-width=".22" stroke-linecap="round" opacity=".55"/><circle cx="33.70" cy="11.30" r="3.53" fill="#c2cfdc" /><circle cx="36.40" cy="11.71" r="1.98" fill="#c2cfdc" /><circle cx="35.64" cy="13.22" r="1.98" fill="#c2cfdc" /><circle cx="34.15" cy="13.99" r="1.98" fill="#c2cfdc" /><circle cx="32.48" cy="13.74" r="1.98" fill="#c2cfdc" /><circle cx="31.28" cy="12.56" r="1.98" fill="#c2cfdc" /><circle cx="31.00" cy="10.89" r="1.98" fill="#c2cfdc" /><circle cx="31.76" cy="9.38" r="1.98" fill="#c2cfdc" /><circle cx="33.25" cy="8.61" r="1.98" fill="#c2cfdc" /><circle cx="34.92" cy="8.86" r="1.98" fill="#c2cfdc" /><circle cx="36.12" cy="10.04" r="1.98" fill="#c2cfdc" /><circle cx="33.70" cy="11.30" r="3.15" fill="url(#shPom)" /><circle cx="36.40" cy="11.71" r="1.60" fill="url(#shPom)" /><circle cx="35.64" cy="13.22" r="1.60" fill="url(#shPom)" /><circle cx="34.15" cy="13.99" r="1.60" fill="url(#shPom)" /><circle cx="32.48" cy="13.74" r="1.60" fill="url(#shPom)" /><circle cx="31.28" cy="12.56" r="1.60" fill="url(#shPom)" /><circle cx="31.00" cy="10.89" r="1.60" fill="url(#shPom)" /><circle cx="31.76" cy="9.38" r="1.60" fill="url(#shPom)" /><circle cx="33.25" cy="8.61" r="1.60" fill="url(#shPom)" /><circle cx="34.92" cy="8.86" r="1.60" fill="url(#shPom)" /><circle cx="36.12" cy="10.04" r="1.60" fill="url(#shPom)" /><path d="M32.36 11.62l-0.45 -0.06M35.55 11.37l0.71 -0.28M31.56 10.54l-0.41 -0.09M33.22 9.71l-0.41 -0.56M33.73 11.71l-0.21 0.57M31.30 9.77l-0.38 -0.40M34.56 11.94l0.43 0.51M33.42 11.45l-0.36 0.36M33.12 14.22l-0.26 0.40M33.85 11.16l0.40 -0.38M35.24 11.53l0.74 -0.18M33.33 11.05l-0.34 -0.53M33.71 11.33l0.11 0.42M34.01 11.33l0.52 0.30" fill="none" stroke="#a9b9c9" stroke-width=".2" stroke-linecap="round" opacity=".6"/><g><circle cx="33" cy="10.6" r="1.45" fill="#cfd8e2"/><circle cx="32.1" cy="9.6" r="1.0" fill="#fff"/><circle cx="33.7" cy="9.9" r="0.9" fill="#fbfcfe"/><circle cx="32.2" cy="11.2" r="0.9" fill="#f1f5f9"/><circle cx="33.6" cy="11.3" r="0.8" fill="#e6ecf2"/><circle cx="32.9" cy="10.3" r="0.95" fill="#fff"/><circle cx="32.4" cy="9.4" r="0.35" fill="#fff"/></g></svg></span><span class="lt e">e</span><span class="w lt">w</span><span class="lt r">r</span><span class="i-container">&#305;<span class="i-base"><span class="pink-droplet"></span></span></span><span class="lt a">a</span></span></a>
+<a class="back" href="index.html">&larr; Back to shop</a>
+</header>
+<main class="doc">
+<h1>Frequently asked questions</h1>
+<p class="updated">Last updated 20 December 2026</p>
+<div class="divider"></div>
+<p class="lede">Quick answers to the questions we hear most. Tap a question to see the answer.</p>
+<h2 id="orders">Orders and payment</h2>
+<details class="qa"><summary>How can I pay?</summary><div><p>You can pay by bank transfer or cash on delivery. Card payment is available where it is shown at checkout. For bank transfers, please send us your transfer slip with your order number within 48 hours. See section 6 of our <a href="terms.html">Terms &amp; Conditions</a> for details.</p></div></details>
+<details class="qa"><summary>Do I need an account to order?</summary><div><p>No, you can order as a guest. With a free account you can see all your orders in My orders, collect Newria points and post reviews, stories and Community messages.</p></div></details>
+<details class="qa"><summary>Can I cancel my order?</summary><div><p>Yes, free of charge, before we dispatch it. Contact us as soon as possible with your order number. If you already paid, we refund the full amount.</p></div></details>
+<h2 id="delivery">Delivery and tracking</h2>
+<details class="qa"><summary>How long does delivery take?</summary><div><p>1 to 3 working days in Colombo and suburbs and 3 to 5 working days outside Colombo, counted from the day your order is confirmed. We deliver within Sri Lanka only.</p></div></details>
+<details class="qa"><summary>How much is delivery?</summary><div><p>Rs. 300 within Colombo and Rs. 400 outside Colombo. The fee is shown at checkout before you place your order.</p></div></details>
+<details class="qa"><summary>How can I track my order?</summary><div><p>If you have an account, open My orders on your account page. Anyone can also tap Contact us and then Track my order, and enter the order number and the phone number or email used at checkout.</p></div></details>
+<h2 id="returns">Returns and refunds</h2>
+<details class="qa"><summary>My item arrived damaged or wrong. What do I do?</summary><div><p>Contact us within 48 hours of delivery with your order number and photos. We will send a replacement or give you a full refund. See our <a href="returns.html">Return/Exchange Policy</a>.</p></div></details>
+<details class="qa"><summary>Can I return something I no longer want?</summary><div><p>Unopened, sealed items can be exchanged within 7 days of delivery. Opened or used items cannot be returned for a change of mind because they are personal-care products.</p></div></details>
+<details class="qa"><summary>How long do refunds take?</summary><div><p>We process approved refunds within 5 to 7 working days. Card refunds can take up to 14 working days to appear.</p></div></details>
+<h2 id="points">Newria points</h2>
+<details class="qa"><summary>How do I earn points?</summary><div><p>Earn 1 point for every LKR 100 you spend. Points are added when your order is delivered and you can use them at checkout. You need to be logged in when you order.</p></div></details>
+<details class="qa"><summary>Can I use points with a discount code?</summary><div><p>No, you can use either points or a discount code on an order, not both.</p></div></details>
+<h2 id="products">Products</h2>
+<details class="qa"><summary>Are your products genuine?</summary><div><p>Yes. Read how we source and check our products on our <a href="authenticity.html">Authenticity</a> page.</p></div></details>
+<details class="qa"><summary>A product is out of stock. Can I get it later?</summary><div><p>Tap Notify me on the product and leave your email or phone number. We will let you know when it is back.</p></div></details>
+<details class="qa"><summary>Which product suits my skin?</summary><div><p>Ask Newria AI, our chat assistant, or use the ingredient scanner to check a product&rsquo;s ingredients. Its answers are general guidance, not medical advice. Always patch test new products and speak to a doctor or dermatologist if you have a skin condition.</p></div></details>
+<h2 id="account">Your account</h2>
+<details class="qa"><summary>Why do I need a code to create an account?</summary><div><p>We email you a 6-digit code to confirm that the email address is yours. The code works for 10 minutes. If it does not arrive, check your Spam or Promotions folder or tap Send a new code.</p></div></details>
+<details class="qa"><summary>I forgot my password.</summary><div><p>Tap Forgot password on the login page and we will email you a reset link. The link works for 1 hour.</p></div></details>
+<h2 id="community">Reviews, stories and Community</h2>
+<details class="qa"><summary>Why was my post not published?</summary><div><p>Every review, story, comment and Community message is checked automatically before it appears. Posts with offensive language, links, phone numbers, other brands or unrelated content are not published and you will see the reason. If you think it was a mistake, contact us. See section 13 of our <a href="terms.html">Terms &amp; Conditions</a>.</p></div></details>
+<details class="qa"><summary>How long do stories stay up?</summary><div><p>Stories are shown for 24 hours. You can delete your own stories, reviews, comments and messages at any time.</p></div></details>
+<h2 id="contact">Still have a question?</h2>
+<p>Email us at <a href="mailto:newria.lk@gmail.com">newria.lk@gmail.com</a> or message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. We aim to reply within 1 to 2 working days.</p>
+</main>
+<footer class="foot">
+<nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a><a href="authenticity.html">Authenticity</a><a href="faq.html" aria-current="page">FAQ</a></nav>
+<p>&copy; Newria. All rights reserved.</p>
+</footer>
+</body>
+</html>
