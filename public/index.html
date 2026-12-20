@@ -97,6 +97,12 @@
         .acct-msg.show { display: block; }
         .acct-msg.err { background: #fdecea; color: #a1241b; }
         .acct-msg.ok { background: #e6f5ec; color: #1f6b3b; }
+        #registerForm.reg-step2 > .co-field, #registerForm.reg-step2 > .pw-hint, #registerForm.reg-step2 > .acct-check, #registerForm.reg-step2 > #registerBtn { display: none; }
+        .reg-code { display: flex; flex-direction: column; gap: 14px; }
+        .reg-code[hidden] { display: none; }
+        .reg-code-txt { margin: 0; font-size: 14px; line-height: 1.5; text-align: center; }
+        #regCode { letter-spacing: 6px; font-size: 20px; text-align: center; }
+        .reg-code-links { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; font-size: 14px; }
         .acct-check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; user-select: none; }
         .acct-check input { width: 18px; height: 18px; accent-color: var(--text-dark); flex: none; margin: 0; }
         .acct-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -682,6 +688,7 @@
         .co-method input { position: absolute; opacity: 0; pointer-events: none; }
         .co-method b { font-size: 14px; font-weight: 600; display: block; }
         .co-method small { font-size: 11.5px; color: var(--text-gray); }
+        .co-method.co-off { opacity: .5; cursor: not-allowed; }
         .co-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.25); flex-shrink: 0; position: relative; }
         .co-method.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
         .co-method.active { border-color: var(--text-dark); }
@@ -2523,6 +2530,12 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <label class="co-field"><span>Confirm password</span><span class="pw-wrap"><input id="regPassword2" type="password" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="acctTogglePw(this)"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a19.6 19.6 0 0 1 5-5.9M9.9 4.6A10 10 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a19.7 19.7 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg></button></span></label>
             <label class="acct-check"><input type="checkbox" id="regRemember"> Save this login information</label>
             <button type="submit" class="co-btn" id="registerBtn">Create account</button>
+            <div class="reg-code" id="regCodeBox" hidden>
+                <p class="reg-code-txt" id="regCodeTxt"></p>
+                <label class="co-field"><span>Verification code</span><input id="regCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)"></label>
+                <button type="submit" class="co-btn" id="regVerifyBtn">Verify and create account</button>
+                <div class="reg-code-links"><button type="button" class="acct-link no-ul" id="regResendBtn" onclick="acctRegResend()">Send a new code</button><button type="button" class="acct-link no-ul" onclick="acctRegBack()">Change email</button></div>
+            </div>
             <div class="acct-switch">Already have an account? <button type="button" class="acct-link no-ul" onclick="showPage('account-login')">Login</button></div>
         </form>
     </main>
@@ -2703,8 +2716,8 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <div class="co-methods" role="radiogroup" aria-label="Payment method">
                 <label class="co-method active" data-method="bank"><input type="radio" name="paymethod" value="bank" checked onchange="setPayMethod('bank')"><span class="co-radio"></span><div><b>Bank Transfer</b><small>Confirmed once your transfer is received</small></div></label>
                 <label class="co-method" data-method="cod"><input type="radio" name="paymethod" value="cod" onchange="setPayMethod('cod')"><span class="co-radio"></span><div><b>Cash On Delivery</b><small>Pay in cash when your order arrives</small></div></label>
-                <label class="co-method" data-method="koko"><input type="radio" name="paymethod" value="koko" onchange="setPayMethod('koko')"><span class="co-radio"></span><div><b>Koko</b><small>Buy now, pay later with Koko</small></div></label>
-                <label class="co-method" data-method="mintpay"><input type="radio" name="paymethod" value="mintpay" onchange="setPayMethod('mintpay')"><span class="co-radio"></span><div><b>Mintpay</b><small>Buy now, pay later with Mintpay</small></div></label>
+                <label class="co-method co-off" data-method="koko" aria-disabled="true"><input type="radio" name="paymethod" value="koko" disabled><span class="co-radio"></span><div><b>Koko</b><small>Currently unavailable</small></div></label>
+                <label class="co-method co-off" data-method="mintpay" aria-disabled="true"><input type="radio" name="paymethod" value="mintpay" disabled><span class="co-radio"></span><div><b>Mintpay</b><small>Currently unavailable</small></div></label>
                 <label class="co-method disabled" data-method="card" aria-disabled="true"><input type="radio" name="paymethod" value="card" disabled tabindex="-1"><span class="co-radio"></span><div><b>Card Payment</b><small>Currently unavailable</small></div></label>
             </div>
             <div class="co-panel active" data-panel="bank">
@@ -2744,6 +2757,8 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <a href="privacy.html">Privacy Policy</a>
             <a href="shipping.html">Shipping Policy</a>
             <a href="returns.html">Return/Exchange Policy</a>
+            <a href="authenticity.html">Authenticity</a>
+            <a href="faq.html">FAQ</a>
         </nav>
         <p class="policy-copy">&copy; Newria. All rights reserved.</p>
     </section>
@@ -2886,7 +2901,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
                     <span>LKR ${total.toLocaleString()}</span>
                 </div>
                 <button class="checkout-btn" onclick="checkout()">Proceed to Checkout</button>
-                <p class="billing-note">A Delivery Fee is added at checkout.<br>Payment methods: Cash On Delivery, Bank Transfer, Koko, Mintpay.</p>
+                <p class="billing-note">A Delivery Fee is added at checkout.<br>Payment methods: Cash On Delivery, Bank Transfer.</p>
             `;
         }
 
@@ -3235,6 +3250,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
         }
         function setPayMethod(m) {
             if (m === 'card') m = 'bank';   // card payments are currently unavailable
+            if (m === 'koko' || m === 'mintpay') m = 'bank';   // Koko and Mintpay are currently unavailable
             coState.method = m;
             document.querySelectorAll('.co-method').forEach(el => {
                 const on = el.dataset.method === m;
@@ -3869,6 +3885,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
         window.addEventListener('DOMContentLoaded', regBuildDob);
         async function acctRegister(e) {
             e.preventDefault();
+            if (document.getElementById('registerForm').classList.contains('reg-step2')) return acctRegVerify(), false;
             const name = document.getElementById('regName').value.trim();
             const email = acctNormEmail(document.getElementById('regEmail').value);
             const phone = document.getElementById('regPhone').value.trim();
@@ -3890,11 +3907,62 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             if (phone && !acctPhoneOk(phone)) return acctMsg('registerMsg', 'Please enter a valid contact number, e.g. 077 123 4567.'), false;
             if (pw.length < 8) return acctMsg('registerMsg', 'Password must be at least 8 characters.'), false;
             if (pw !== pw2) return acctMsg('registerMsg', 'The two passwords do not match.'), false;
-            acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Creating account...');
-            const r = await acctApi('register', { name, email, phone, birthdate, gender, password: pw, remember });
+            acctMsg('registerMsg', ''); acctBusy('registerBtn', true, 'Sending code...');
+            const p = { name, email, phone, birthdate, gender, password: pw, remember };
+            const c = await acctApi('register-code', { email, name });
             acctBusy('registerBtn', false);
+            if (acctIsDuplicate(c)) return acctMsg('registerMsg', 'Email address already exists'), false;
+            if (c.status === 404) return acctRegCreate(p, ''), false;      // server without email codes yet: create straight away
+            if (!c.ok) return acctMsg('registerMsg', c.error), false;
+            regPending = p;
+            acctRegShowCode(email);
+            return false;
+        }
+        // ---------- Email verification code (step 2 of creating an account) ----------
+        let regPending = null;
+        function acctRegShowCode(email) {
+            const f = document.getElementById('registerForm');
+            f.classList.add('reg-step2');
+            document.getElementById('regCodeBox').hidden = false;
+            document.getElementById('regCodeTxt').textContent = 'We sent a 6-digit code to ' + email + '. Enter it below to finish creating your account. If you cannot see it, check your Spam or Promotions folder.';
+            const ci = document.getElementById('regCode'); ci.value = '';
+            acctMsg('registerMsg', '');
+            setTimeout(() => { try { ci.focus(); } catch (e) {} }, 50);
+        }
+        function acctRegBack() {
+            regPending = null;
+            document.getElementById('registerForm').classList.remove('reg-step2');
+            document.getElementById('regCodeBox').hidden = true;
+            acctMsg('registerMsg', '');
+        }
+        async function acctRegResend() {
+            if (!regPending) return acctRegBack();
+            acctBusy('regResendBtn', true, 'Sending...');
+            const c = await acctApi('register-code', { email: regPending.email, name: regPending.name });
+            acctBusy('regResendBtn', false);
+            if (acctIsDuplicate(c)) return acctMsg('registerMsg', 'Email address already exists');
+            if (!c.ok) return acctMsg('registerMsg', c.error);
+            document.getElementById('regCode').value = '';
+            acctMsg('registerMsg', 'A new code has been sent to ' + regPending.email + '.', 'ok');
+        }
+        async function acctRegVerify() {
+            if (!regPending) return acctRegBack();
+            const code = document.getElementById('regCode').value.replace(/\D/g, '');
+            if (code.length !== 6) return acctMsg('registerMsg', 'Please enter the 6-digit code from the email.');
+            acctMsg('registerMsg', '');
+            return acctRegCreate(regPending, code);
+        }
+        async function acctRegCreate(p, code) {
+            const { name, email, phone, birthdate, gender, remember } = p;
+            const btn = code ? 'regVerifyBtn' : 'registerBtn';
+            acctBusy(btn, true, 'Creating account...');
+            const r = await acctApi('register', { name, email, phone, birthdate, gender, password: p.password, remember, code });
+            acctBusy(btn, false);
             if (acctIsDuplicate(r)) return acctMsg('registerMsg', 'Email address already exists'), false;
             if (!r.ok) return acctMsg('registerMsg', r.error), false;
+            regPending = null;
+            document.getElementById('registerForm').classList.remove('reg-step2');
+            document.getElementById('regCodeBox').hidden = true;
             acctRememberEmail(email);
             try { remember ? localStorage.setItem(ACCT_EMAIL_KEY, email) : localStorage.removeItem(ACCT_EMAIL_KEY); } catch (e2) {}
             document.getElementById('registerForm').reset(); acctResetPwEyes(document.getElementById('registerForm'));
@@ -5394,6 +5462,10 @@ function dot(){
 }
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3 14.8 3 8.9C3 5.9 5.3 3.8 8 3.8c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2.1 5 5.1 0 5.9-9 11.6-9 11.6z"/></svg>';
 const EMO=['❤️','🙌','🔥','👏','😢','😍','😮','😂'];
+/* animated stickers for comments (Google Noto animated emoji); the server only accepts these */
+const STK=['1f60d','1f970','1f60a','1f929','1f602','1f979','1f62e','1f44f','1f64c','1f44d','2764_fe0f','1f496','2728','1f525','1f389','1f4af','1f338','1f485','1faf6','1f618','1f917','1f60e','1f495','1f31f'];
+const stkChar=c=>{try{return String.fromCodePoint(...c.split('_').map(x=>parseInt(x,16)))}catch(e){return ''}};
+function stkImg(c,cls){const i=el('img',cls||'nw-stkimg');i.src='https://fonts.gstatic.com/s/e/notoemoji/latest/'+c+'/512.gif';i.alt=stkChar(c);i.loading='lazy';i.onerror=()=>{const t=el('span',(cls||'nw-stkimg')+' nw-stkt',stkChar(c));i.replaceWith(t)};return i}
 const ago=t=>{const n=typeof t==='number'?t:Date.parse(t);if(!n||isNaN(n))return '';const m=Math.max(1,Math.round((Date.now()-n)/6e4));return m<60?m+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
 const tint=n=>{let h=0;for(const ch of String(n||'?'))h=(h*31+ch.charCodeAt(0))%360;return 'hsl('+h+',50%,42%)'};
 function comments(s){
@@ -5413,12 +5485,14 @@ function comments(s){
   const oops=t=>{errBox.textContent=t;setTimeout(()=>{if(errBox.textContent===t)errBox.textContent=''},3500)};
   send.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';send.hidden=true;
   const sync=()=>{send.hidden=!inp.value.trim()};
-  async function post(){
-    const text=inp.value.trim();if(!text)return;
+  async function post(sticker){
+    const text=sticker?'':inp.value.trim();if(!text&&!sticker)return;
     if(!me&&!s.demo)return oops('Create an account to comment.');
     if(ABUSE.test(text))return oops('Please remove abusive or harmful words.');
-    send.disabled=true;const r=await call(s,{action:'comment',text});send.disabled=false;
+    send.disabled=true;if(text)errBox.textContent='Checking your comment…';
+    const r=await call(s,sticker?{action:'comment',sticker}:{action:'comment',text});send.disabled=false;errBox.textContent='';
     if(!good(r))return oops(r.error||'Could not post your comment.');
+    if(sticker){s.comments.push(r.comment);comments(s);const l=$('.nw-clist',view);if(l)l.scrollTop=l.scrollHeight;return}
     s.comments.push(r.comment);inp.value='';comments(s);const l=$('.nw-clist',view);if(l)l.scrollTop=l.scrollHeight;
   }
   if(s.off)list.append(el('p','nw-cempty','Comments are turned off.'));
@@ -5434,7 +5508,7 @@ function comments(s){
     if(s.mine||c.mine)acts.append(mk('Delete','',e=>{const x=e.target;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to delete';return}
       act('delete-comment',()=>{s.comments.splice(s.comments.indexOf(c),1);comments(s)})}));
     if(s.mine&&!c.mine){const rp=mk(c.reported?'Reported':'Report','',()=>act('report-comment',()=>{c.reported=true;comments(s)}));rp.disabled=!!c.reported;acts.append(rp)}
-    main.append(nm,el('div','nw-ctext',c.text),acts);
+    const body=el('div','nw-ctext');if(c.sticker)body.append(stkImg(c.sticker));if(c.text)body.append(c.text);main.append(nm,body,acts);
     const lk=mk('','nw-cl'+(c.liked?' on':''),()=>act('like-comment',res=>{
       c.liked=s.demo?!c.liked:res.liked;c.likes=s.demo?(c.liked?1:0):res.count;comments(s)}),c.liked?'Unlike comment':'Like comment');
     lk.innerHTML=HEART;if(c.likes)lk.append(el('span','',c.likes));
@@ -5443,6 +5517,10 @@ function comments(s){
   if(!s.off){
     const foot=el('div','nw-cfoot'),emo=el('div','nw-emo'),inrow=el('div','nw-cin'),mav=el('span','nw-cav'),ph=me&&(me.photo||me.picture||me.avatar);
     EMO.forEach(e=>emo.append(mk(e,'',()=>{inp.value+=e;sync();inp.focus()},'Add '+e)));
+    const grid=el('div','nw-stk');grid.hidden=true;
+    STK.forEach(c=>{const b=mk('','',()=>{grid.hidden=true;post(c)},'Send sticker '+stkChar(c));b.append(stkImg(c));grid.append(b)});
+    const gif=mk('GIF','nw-gif',()=>{if(!me&&!s.demo)return oops('Create an account to comment.');grid.hidden=!grid.hidden},'Stickers and GIFs');
+    emo.append(gif);foot.append(grid);
     if(/^(https:|data:image)/.test(ph||''))mav.style.backgroundImage='url("'+ph+'")';else{mav.textContent=initials(me?fullName(me):'You');mav.style.background=tint(me?fullName(me):'You')}
     inp.type='text';inp.maxLength=200;inp.placeholder='Join the conversation…';inp.setAttribute('aria-label','Add a comment');inp.enterKeyHint='send';inp.autocomplete='off';
     inp.oninput=sync;inp.onfocus=()=>{if(!me&&!s.demo){inp.blur();oops('Create an account to comment.')}};
@@ -6223,7 +6301,7 @@ function help(l){
   const fee=typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees;
   if(/deliver|shipping|courier|how long/.test(l)){say((fee?'Delivery is Rs '+fee.colombo+' within Colombo district and Rs '+fee.other+' elsewhere. ':'')+'Timing and conditions are in our Shipping Policy.');actions([['Shipping Policy',openPage('shipping.html')]]);return true}
   if(/return|exchange|refund|damaged|broken|wrong (item|product)/.test(l)){say('I’m sorry about that. Please check the Return/Exchange Policy, then contact us with your order number and a photo.');actions([['Return/Exchange Policy',openPage('returns.html')],['Contact us',()=>openContact()]]);return true}
-  if(/pay|bank|cash|\bcod\b|card/.test(l)&&!/eye|palette/.test(l)){say('You can pay by bank transfer, cash on delivery, Koko or Mintpay.');return true}
+  if(/pay|bank|cash|\bcod\b|card/.test(l)&&!/eye|palette/.test(l)){say('You can pay by bank transfer or cash on delivery. Koko and Mintpay are currently unavailable.');return true}
   if(/where.*order|track|order status|cancel|change.*(order|address)|not (received|arrived)|authentic|original|genuine|fake|in stock|available|complain|talk to|human|contact/.test(l)){say('Our team can check that for you. Please contact us and include your order number if you have one.');actions([['Contact us',()=>openContact()]]);return true}
   if(/forgot|reset.*password|can.?t (log|sign)/.test(l)){showPage('account-forgot');say('Here you can reset your password.');return true}
   if(/discount|promo|coupon|voucher/.test(l)){say('If you have a discount code, you can enter it at checkout.');return true}
@@ -6911,6 +6989,8 @@ html:not([data-zoomed]) header,html:not([data-zoomed]) main.page,html:not([data-
 #nwComm .nwc-tx{margin-top:2px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 #nwComm .nwc-img{display:block;max-width:100%;max-height:300px;margin:6px 0 2px;border-radius:14px;object-fit:contain;background:rgba(0,0,0,.04)}
 #nwComm .nwc-tm{display:block;margin-top:3px;font-size:11px;opacity:.55}
+#nwComm .nwc-del{display:block;margin-top:4px;padding:0;border:0;background:none;color:inherit;opacity:.6;font:500 11.5px var(--font-sans);cursor:pointer}
+#nwComm .nwc-rule{margin:6px 4px 0;font-size:11.5px;line-height:1.4;opacity:.6;text-align:center}
 #nwComm .nwc-rx{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0 0 4px;max-width:100%}
 #nwComm .nwc-rb{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:40px;height:34px;padding:0 10px;box-sizing:border-box;border:1px solid rgba(0,0,0,.12);border-radius:20px;background:rgba(0,0,0,.03);color:inherit;font:600 12.5px var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #nwComm .nwc-rb .nwc-re{font-size:16px;line-height:1}
@@ -7099,6 +7179,13 @@ body.on-home #searchInput{padding-right:52px}
 .nw-cfoot{flex:none;border-top:1px solid #2b2f35;padding:6px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .nw-emo{display:flex;justify-content:space-between;padding:4px 2px 8px}
 .nw-emo button{border:0;background:none;font-size:26px;line-height:1;padding:4px;cursor:pointer}
+.nw-emo .nw-gif{font:700 12px var(--font-sans);letter-spacing:.5px;padding:5px 8px;border:1.5px solid currentColor;border-radius:8px;align-self:center}
+.nw-stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:170px;overflow-y:auto;padding:6px 2px 10px}
+.nw-stk[hidden]{display:none}
+.nw-stk button{border:0;background:none;padding:2px;cursor:pointer;aspect-ratio:1;display:grid;place-items:center}
+.nw-stk .nw-stkimg{width:100%;height:100%;max-width:52px;max-height:52px;object-fit:contain}
+.nw-ctext .nw-stkimg{display:block;width:84px;height:84px;object-fit:contain;margin:2px 0}
+.nw-stkt{font-size:38px;line-height:1;display:grid;place-items:center}
 .nw-cerr{margin:0 4px;color:#ff8a9b;font-size:13px}.nw-cerr:empty{display:none}
 .nw-cin{display:flex;align-items:center;gap:10px;margin-top:4px}
 .nw-cin .nw-cav{width:44px;height:44px}
@@ -7998,7 +8085,10 @@ body.on-home #searchInput{padding-right:52px}
         return false;
     }
     function avatar(m) {
-        var a = el('span', 'nwc-av'); a.style.backgroundImage = 'url("' + LOGO + '")'; return a;
+        var a = el('span', 'nwc-av');
+        if (m.team === false) { a.textContent = initials(m.name); a.style.background = tint(m.name); a.classList.add('nwc-cust'); }
+        else a.style.backgroundImage = 'url("' + LOGO + '")';
+        return a;
     }
     function saveReacts() { ls(KEY_REACT, JSON.stringify(myReacts)); }
     async function react(m, emo) {
@@ -8069,6 +8159,16 @@ body.on-home #searchInput{padding-right:52px}
             if (/^(https:|data:image)/.test(m.image || '')) { var im = el('img', 'nwc-img'); im.src = m.image; im.alt = 'Photo shared by ' + (m.name || 'Newria Admin'); im.loading = 'lazy'; bub.append(im); }
             if (m.text) bub.append(el('div', 'nwc-tx', m.text));
             bub.append(el('span', 'nwc-tm', when(m.at)));
+            if (!m.pinned && !preview && user && (m.mine || isAdmin(user))) {
+                var del = el('button', 'nwc-del', m.mine ? 'Delete' : 'Remove'); del.type = 'button';
+                del.onclick = async function () {
+                    if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Tap again to delete'; return; }
+                    var r = await acctApi('community', { action: 'delete', id: m.id });
+                    if (r._json && r.ok) { msgs = msgs.filter(function (x) { return x !== m; }); drawList(false); }
+                    else if (errEl) errEl.textContent = r.error || 'Could not delete. Please try again.';
+                };
+                bub.append(del);
+            }
             var col = el('div', 'nwc-col'); col.append(bub, reactBar(m));
             row.append(avatar(m), col); list.append(row);
         });
@@ -8081,10 +8181,10 @@ body.on-home #searchInput{padding-right:52px}
         b1.type = b2.type = 'button';
         b1.onclick = function () { close(); showPage('account-login'); };
         b2.onclick = function () { close(); showPage('account-register'); };
-        g.append(el('h3', '', 'Join the Newria community'), el('p', '', 'Log in or create an account to read product news and updates and react with emojis.'), b1, b2);
+        g.append(el('h3', '', 'Join the Newria community'), el('p', '', 'Log in or create an account to read product news and updates, ask questions and react with emojis.'), b1, b2);
         list.append(g);
     }
-    function composer() {
+    function composer(customer) {
         comp.hidden = false; comp.replaceChildren(); pendingImg = '';
         errEl = el('p', 'nwc-err'); errEl.setAttribute('role', 'alert');
         pvEl = el('div'); pvEl.hidden = true;
@@ -8096,12 +8196,18 @@ body.on-home #searchInput{padding-right:52px}
         input.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); post(); } };
         input.oninput = function () { errEl.textContent = ''; };
         goBtn = el('button', 'nwc-go'); goBtn.type = 'button'; goBtn.setAttribute('aria-label', 'Send message'); goBtn.innerHTML = SEND; goBtn.onclick = post;
+        if (customer) {   /* customers send text only: questions about products, delivery, orders or the website */
+            input.maxLength = 300; input.placeholder = 'Ask about products, delivery or orders…';
+            row.append(input, goBtn); comp.append(errEl, row);
+            comp.append(el('p', 'nwc-rule', 'Please keep messages about Newria. Messages are checked before they appear.'));
+            return;
+        }
         row.append(ph, input, goBtn); comp.append(errEl, pvEl, row, fileInp);
     }
     function guestNote() {
         comp.hidden = false; comp.replaceChildren();
         var n = el('div', 'nwc-lock nwc-guest'); n.setAttribute('role', 'note');
-        var t = el('span'); t.append(el('b', '', 'Want to react?'), document.createElement('br'), document.createTextNode('Log in or create an account to react with emojis.'));
+        var t = el('span'); t.append(el('b', '', 'Want to join in?'), document.createElement('br'), document.createTextNode('Log in or create an account to ask questions and react with emojis.'));
         var row = el('div', 'nwc-gb'), b1 = el('button', '', 'Log in'), b2 = el('button', 'alt', 'Create account');
         b1.type = b2.type = 'button';
         b1.onclick = function () { close(); showPage('account-login'); };
@@ -8135,12 +8241,16 @@ body.on-home #searchInput{padding-right:52px}
         if (sending) return;
         var text = input.value.trim();
         if (!text && !pendingImg) return;
-        if (!isAdmin(user)) return;
+        if (!user) return;
+        var team = isAdmin(user);
+        if (!team && !text) return;
         sending = true; goBtn.disabled = true;
         var m;
-        if (preview) m = { id: 'p' + Date.now(), name: 'Newria Admin', text: text, image: pendingImg, at: Date.now() };
+        if (preview) m = { id: 'p' + Date.now(), name: team ? 'Newria Admin' : fname(user), team: team, mine: true, text: text, image: team ? pendingImg : '', at: Date.now() };
         else {
-            var r = await acctApi('community', { action: 'post', text: text, image: pendingImg });
+            if (!team) errEl.textContent = 'Checking your message…';
+            var r = await acctApi('community', { action: 'post', text: text, image: team ? pendingImg : '' });
+            errEl.textContent = '';
             if (!(r._json && r.ok)) { errEl.textContent = r.error || 'Could not send your message. Please try again.'; sending = false; goBtn.disabled = false; return; }
             m = r.message || { id: 'p' + Date.now(), name: 'Newria Admin', text: text, image: pendingImg, at: Date.now() };
         }
@@ -8153,7 +8263,7 @@ body.on-home #searchInput{padding-right:52px}
         root.classList.add('open'); panel.focus({ preventScroll: true });
         list.replaceChildren(el('p', 'nwc-empty', 'Loading…')); comp.hidden = true;
         await who();
-        if (!user) guestNote(); else if (isAdmin(user)) composer(); else restricted();
+        if (!user) guestNote(); else if (isAdmin(user)) composer(); else composer(true);
         var ok = await load();
         if (!ok) {
             msgs = withWelcome([]); drawList(true);
@@ -9423,8 +9533,8 @@ body.checkout-mode #nwWa{display:none}
         ta.addEventListener('keydown', function (e) { e.stopPropagation(); });
         var acts = el('div', 'rv-actions'), send = btn(mine ? 'Update review' : 'Post review', async function () {
             if (!rating) { err.textContent = 'Please tap the stars to choose a rating.'; return; }
-            send.disabled = true; err.textContent = '';
-            var r = await api('reviews', { action: 'add', key: key, rating: rating, text: ta.value });
+            send.disabled = true; err.textContent = ta.value.trim() ? 'Checking your review…' : '';
+            var r = await api('reviews', { action: 'add', key: key, rating: rating, text: ta.value, name: ((card.getAttribute('data-brand') || '') + ' ' + (card.getAttribute('data-name') || '')).trim() });
             send.disabled = false;
             if (r.ok) { summary[key] = { a: r.a, c: r.c }; decorateAll(key); load(card, b); }
             else err.textContent = r.status === 401 ? 'Please sign in again to post your review.' : (r.error || 'Could not post your review. Please try again.');
@@ -9879,6 +9989,9 @@ body.checkout-mode #nwWa{display:none}
         row.append(btn('Check now', function () { render('run'); }, 'ord-btn small'), btn('Send test email', async function () {
             msg.textContent = 'Sending…'; var t = await acctApi('health', { action: 'test' });
             msg.textContent = t.ok ? 'Test email sent to ' + t.to + '. Check your inbox (and spam folder).' : (t.error || 'Could not send.');
+        }, 'ord-btn small'), btn('Download backup', function () {
+            msg.textContent = 'Your backup file is downloading. Keep it somewhere private: it holds customer details.';
+            window.location.href = (window.NEWRIA_API || '') + '/api/backup';
         }, 'ord-btn small'));
         sec.append(row, msg);
     }
