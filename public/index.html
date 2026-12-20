@@ -906,7 +906,7 @@
         .profile-icon-btn.has-initials .hdr-avatar { display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #ffffff, #efe9e4); box-shadow: 0 0 0 1.5px #000; color: var(--text-dark); font-family: var(--font-sans); font-style: normal; font-weight: 600; letter-spacing: 0.02em; font-size: 11px; line-height: 1; text-transform: uppercase; }
         #search-results-page { animation: none; }
         /* ===== Continue shopping under the profile card ===== */
-        .acct-page .co-btn.pf-continue { display: block; width: auto; min-width: 220px; max-width: calc(100% - 40px); margin: 30px auto 0; padding: 16px 38px; border-radius: 40px; font-size: 15.5px; text-align: center; }
+        .acct-page .co-btn.pf-continue { display: block; width: auto; min-width: 220px; max-width: calc(100% - 40px); margin: 16px auto 0; padding: 16px 38px; border-radius: 40px; font-size: 15.5px; text-align: center; }
 
         /* ===== Profile: Birthdate (Date / Month / Year) and Gender dropdowns, same style as Create an account ===== */
         .pf-row.pf-row-dob { flex-wrap: wrap; }
@@ -7683,7 +7683,7 @@ body.on-home #searchInput{padding-right:52px}
 
     function authScreen() {
         stopCam();
-        var err = el('p', 'nws-err'), frame = el('div', 'nws-frame'), v = el('video'), hint = el('p', 'nws-hint', 'Point the camera at the QR code or barcode');
+        var err = el('p', 'nws-err'), frame = el('div', 'nws-frame'), v = el('video'), hint = el('p', 'nws-hint', 'Point the camera at the Newria QR code or barcode on the pack');
         frame.append(v, el('i', 'c1'), el('i', 'c2'), el('i', 'c3'), el('i', 'c4'), el('span', 'nws-line'));
         var row = el('div', 'nws-row'), retry = b('Allow camera', authScreen, 'nws-dark');
         retry.hidden = true;
@@ -7696,7 +7696,7 @@ body.on-home #searchInput{padding-right:52px}
         }, 'nws-alt'));
         var pk = el('div', 'nws-pack');
         pk.append(el('b', '', 'No code or want a closer look?'), el('small', '', 'Newria AI checks the packaging for signs of a fake.'), b('Check the packaging', packScreen, 'nws-dark'));
-        show(head('Check the product authenticity'), frame, hint, err, row, pk, b('Back', menu, 'nws-alt'));
+        show(head('Check the product authenticity', 'QR code and barcode verification is available only for products purchased from Newria.'), frame, hint, err, row, pk, b('Back', menu, 'nws-alt'));
         var done = false;
         async function go(raw) {
             if (done || !String(raw || '').trim()) return; done = true; stopCam();
@@ -9262,6 +9262,7 @@ body{padding-top:0!important}
 .ord-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .ord-foot .ord-btn.small{margin:0}
 .ord-more{background:none;border:0;padding:6px 0 0;color:#555;text-decoration:underline;font:13px var(--font-sans);cursor:pointer}
+.ord-more.ord-track{display:inline-block;margin-top:10px;padding:9px 16px;border-radius:30px;background:#ffe0ea;color:#1d1d1f;text-decoration:none;font:600 13px var(--font-sans)}
 .ord-cust{margin-top:10px;font-size:13px;color:#333}
 .ord-cust a{color:#111}
 .ord-admin{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -9464,7 +9465,7 @@ body.checkout-mode #nwWa{display:none}
         var list = (r.ok && r.orders) || [];
         if (!list.length) { sec.append(el('p', 'ord-empty', r.ok ? 'No orders yet. Your orders will appear here with their delivery status.' : 'We could not load your orders right now.')); }
         list.forEach(function (o) { sec.append(orderCard(o, { mine: true })); });
-        sec.append(btn('Track an order with its number', function () { track(); }, 'ord-more'));
+        sec.append(btn('Track an order with its number', function () { track(); }, 'ord-more ord-track'));
     }
 
     /* Admin: all orders and status updates */
@@ -10135,7 +10136,7 @@ body.checkout-mode #nwWa{display:none}
 #nwx .x-guide{margin:12px 0 0;padding:12px 14px 12px 32px;background:#faf7f3;border-radius:16px;font-size:13px;line-height:1.5;color:#3a3a3c}
 #nwx .x-guide li{margin:3px 0}
 #nwx .x-guide b{font-weight:600}
-#nwx .nwx-btn.x-back{display:block;width:100%;box-sizing:border-box;margin-top:10px;border:0;box-shadow:none;border-radius:30px;padding:13px;background:#f1f1f3;color:#111;font:600 14px var(--font-sans)}
+#nwx .nwx-btn.x-back{display:block;width:100%;box-sizing:border-box;margin-top:10px;border:0;box-shadow:none;border-radius:30px;padding:13px;background:#e2e2e7;color:#111;font:600 14px var(--font-sans)}
 #nwx .x-chips{display:flex;flex-wrap:wrap;gap:6px}
 #nwx .x-wait{display:flex;align-items:center;gap:12px;padding:10px 0}
 #nwx .x-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -10791,7 +10792,7 @@ body.checkout-mode #nwWa{display:none}
         function lockState(pop) {
             var locked = !!catName() && f.value.replace(/[<>]/g, '').trim() === catName();
             save.disabled = locked; save.classList.toggle('nw-locked', locked); f.classList.toggle('nw-lockedf', locked);
-            save.textContent = locked ? '🔒 Name saved' : 'Save name';
+            save.textContent = locked ? 'Name saved' : 'Save name';
             if (locked && pop) { save.classList.remove('nw-lockpop'); void save.offsetWidth; save.classList.add('nw-lockpop'); }
         }
         f.addEventListener('input', function () { lockState(false); });
@@ -11223,6 +11224,9 @@ body.checkout-mode #nwWa{display:none}
 .nw-stk .nwx-cat{width:min(86px,100%);height:auto;aspect-ratio:1}
 .nw-stk{position:relative}
 .nw-stk::after{content:'';position:absolute;inset:5px;border-radius:18px;padding:1.5px;background:linear-gradient(135deg,#b88a2e,#f3d98b 30%,#c99a3a 55%,#f6e2a4 80%,#b07f25);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.nw-stk .stk-catw{position:relative;display:block;width:86px;height:86px;max-width:100%}
+.nw-stk .stk-tail{position:absolute;left:66%;top:79%;transform:translate(-50%,-50%) rotate(-7deg);opacity:.82;pointer-events:none}
+.nw-stk .stk-tail .nw-mlogo{margin:0}
 .nw-stk span.cap{display:block;margin-top:2px;font-size:11px;line-height:1.25;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
 .nw-stk-note{text-align:center;color:#6e6e73;font-size:12.5px;margin:10px 0 0}
 .nw-pill{display:inline-block;border-radius:20px;padding:4px 12px;font:600 12px var(--font-sans)}
@@ -11432,7 +11436,9 @@ body.checkout-mode #nwWa{display:none}
     }
     function stickerTile(s, onClick) {
         var b = el('button', 'nw-stk'); b.type = 'button'; b.style.background = s[2]; b.setAttribute('aria-label', 'Sticker: ' + s[1]);
-        var cap = el('span', 'cap', s[1]); if (s[1].replace(/[^\x20-\x7e]/g, '').trim().length > 13) cap.style.fontSize = '10px'; b.append(miniLogo(), catPic(s[0], 86), cap); if (onClick) b.onclick = onClick; return b;
+        var cap = el('span', 'cap', s[1]); if (s[1].replace(/[^\x20-\x7e]/g, '').trim().length > 13) cap.style.fontSize = '10px';
+        var cw = el('span', 'stk-catw'), tl = el('span', 'stk-tail'); tl.append(miniLogo(false, 9)); cw.append(catPic(s[0], 86), tl);
+        b.append(miniLogo(), cw, cap); if (onClick) b.onclick = onClick; return b;
     }
     function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
     async function stickerCanvas(s) {
@@ -11446,6 +11452,9 @@ body.checkout-mode #nwWa{display:none}
         if (lg) { x.save(); x.globalAlpha = .85; x.drawImage(lg, (W - lg.width / 2) / 2, 30, lg.width / 2, lg.height / 2); x.restore(); }
         var svg = I2().catSvg ? I2().catSvg(s[0]) : '', ci = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)) : null;
         if (ci) x.drawImage(ci, 106, 118, 300, 300);
+        /* Newria logo on the cat's tail */
+        var tl = logoCanvas(30, 2);
+        if (tl) { x.save(); x.translate(304, 356); x.rotate(-0.12); x.globalAlpha = .82; x.drawImage(tl, -tl.width / 4, -tl.height / 4, tl.width / 2, tl.height / 2); x.restore(); }
         x.fillStyle = '#1d1d1f'; var fs = 44; do { x.font = '700 ' + fs + 'px Inter, -apple-system, "Segoe UI", sans-serif'; fs -= 2; } while (fs > 24 && x.measureText(s[1]).width > W - 150); x.textAlign = 'center'; x.fillText(s[1], W / 2, 462);
         return c;
     }
@@ -11722,7 +11731,7 @@ body.checkout-mode #nwWa{display:none}
             c.setAttribute('aria-label', FULL[i] + ' ' + d.getDate() + ': ' + KIND[k][1]); wk.append(c);
         }
         sec.append(wk);
-        var key = el('div', 'cal-key'); key.append(el('span', '', '🧴 Routine'), el('span', '', '✨ Exfoliate'), el('span', '', '🫧 Mask')); sec.append(key);
+        var key = el('div', 'cal-key'); key.append(el('span', '', '🧴 Routine')); if (p.ex.length) key.append(el('span', '', '✨ Exfoliate')); if (p.mask.length) key.append(el('span', '', '🫧 Mask')); sec.append(key);
         /* today */
         var tk = kind(today, p), exP = list.filter(function (x) { return !x.mk && RX_EX.test(x.n); }), maskP = list.filter(function (x) { return !x.mk && RX_MASK.test(x.n) && !/sleeping/i.test(x.n); });
         var night = R.pm.slice();
@@ -11769,6 +11778,11 @@ body.checkout-mode #nwWa{display:none}
             [['ex', 'Exfoliate on'], ['mask', 'Mask on']].forEach(function (g) {
                 ed.append(el('div', 'nwx-lbl', g[1]));
                 var row = el('div', 'nwx-btns');
+                /* optional: "None" means this customer does not exfoliate / use masks */
+                var none = !p[g[0]].length, nb = el('button', 'nwx-chipbtn' + (none ? ' on' : ''), 'None'); nb.type = 'button'; nb.setAttribute('aria-pressed', none ? 'true' : 'false');
+                nb.setAttribute('aria-label', g[0] === 'ex' ? 'I don’t exfoliate' : 'I don’t use masks');
+                nb.onclick = function () { var q = plan(); q[g[0]] = []; savePlan(q); renderCal(); };
+                row.append(nb);
                 DAYS.forEach(function (dn, i) {
                     var on = p[g[0]].indexOf(i) >= 0, b = el('button', 'nwx-chipbtn' + (on ? ' on' : ''), dn); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
                     b.onclick = function () {
@@ -11780,7 +11794,7 @@ body.checkout-mode #nwWa{display:none}
                 });
                 ed.append(row);
             });
-            ed.append(el('p', 'nwx-sub', 'Up to 3 days each. Exfoliating 1 to 2 times a week is plenty for most skin.')); ed.lastChild.style.marginTop = '8px';
+            ed.append(el('p', 'nwx-sub', 'Both are optional: choose “None” if you don’t exfoliate or use masks. Up to 3 days each. Exfoliating 1 to 2 times a week is plenty for most skin.')); ed.lastChild.style.marginTop = '8px';
             sec.append(ed);
         }
         var tm = kind((today + 1) % 7, p);
