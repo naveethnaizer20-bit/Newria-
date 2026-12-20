@@ -1416,7 +1416,7 @@
 .bm-logo{zoom:.92}
 .hm-tile{position:relative;z-index:2;box-sizing:border-box;width:100%;max-width:1240px;margin:22px auto 0;border-radius:28px;padding:28px 24px 22px;overflow:hidden;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:6px;transition:transform .25s ease,box-shadow .25s ease;-webkit-tap-highlight-color:transparent}
 .hm-routine{cursor:pointer;background:linear-gradient(135deg,#fbe3d3 0%,#f6d6df 55%,#e4dcf6 100%)}
-.hm-help{background:linear-gradient(135deg,#e5def8 0%,#d6e5f6 55%,#d9efe6 100%);margin-top:28px;margin-bottom:24px}
+.hm-help{background:linear-gradient(135deg,#e5def8 0%,#d6e5f6 55%,#d9efe6 100%);margin-top:16px;margin-bottom:24px}
 .hm-routine:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.1)}
 .hm-text{display:flex;flex-direction:column;justify-content:center;min-width:0}
 .hm-tile h3{font:600 24px/1.2 var(--font-sans);letter-spacing:-.5px;margin:0 0 8px;color:var(--text-dark)}
@@ -1448,6 +1448,9 @@
 }
 
 /* ===== Create your own routine page ===== */
+#routine-page .myr-cal{margin-top:12px;border-radius:18px;background:#fff4ec;padding:14px 16px;font-size:14px;line-height:1.5}
+#routine-page .myr-cal p{margin:0}
+#routine-page .myr-calbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #routine-page .myr-intro{color:var(--text-gray);font-size:14px;line-height:1.55;margin:0 0 16px}
 @media(min-width:900px){#routine-page{max-width:880px}}
 .myr-card{position:relative;background:#fff;border-radius:24px;padding:22px 16px 18px;box-shadow:var(--shadow-card);overflow:hidden}
@@ -5853,8 +5856,24 @@ document.querySelectorAll('[data-rail]').forEach(b=>b.onclick=()=>{const r=docum
         if (at > -1) list[at] = r; else list.unshift(r);
         var ok = store(list); fresh(); $('myrName').value = ''; $('myrPicker').hidden = true; sec = 'am'; refresh(); renderSaved();
         msg(ok ? 'Routine saved. You can find it below.' : 'Saved for this visit only. Your browser is not allowing saving.', !ok);
+        askCalendar(r);
         var s = $('myrSaved'); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
+    /* with the customer's permission, put the saved routine on the skincare calendar and turn on reminders */
+    function askCalendar(r) {
+        var old = document.getElementById('myrCal'); if (old) old.remove();
+        if (!window.NewriaCalendar) return;
+        var c = catalog(), pick = function (ids) { return ids.map(function (id) { var p = c.get(id); return p ? { b: p.brand, n: p.name } : null; }).filter(Boolean); };
+        var box = h('div', 'myr-cal'); box.id = 'myrCal';
+        box.append(h('p', '', 'Add “' + r.name + '” to your skincare calendar? The cat will remind you of your morning, night and makeup steps when you visit.'));
+        var row = h('div', 'myr-calbtns'), yes = h('button', 'myr-save', 'Yes, add and remind me'), no = h('button', 'myr-ghost', 'No thanks'); yes.type = no.type = 'button';
+        yes.onclick = function () {
+            NewriaCalendar.addRoutine(pick(r.am), pick(r.pm), pick(r.mk), true);
+            box.textContent = ''; box.append(h('p', '', typeof currentUser !== 'undefined' && currentUser ? 'Added to your skincare calendar with reminders 📅 You can see it on your profile.' : 'Added 📅 Log in to see it in your skincare calendar on your profile.'));
+        };
+        no.onclick = function () { box.remove(); };
+        row.append(yes, no); box.append(row); $('myrMsg').after(box);
+    }
     function renderSaved() {
         var box = $('myrSaved'); box.textContent = ''; var list = load(), c = catalog();
         if (!list.length) return box.append(h('div', 'myr-nosaved', 'Routines you save will appear here.'));
@@ -7597,10 +7616,10 @@ body.on-home #searchInput{padding-right:52px}
         show(head('Product scanner', 'What would you like to check?'),
             opt(ICON.shield, 'Check the product authenticity', 'Scan the QR code or barcode', authScreen, 'auth'),
             opt(ICON.leaf, 'Check the product ingredients', 'Scan the product name or ingredient list', ingScreen, 'ing'),
-            opt(ICON.shelf, 'Shelf scan', 'Photo of your products: check your routine', function () { shut(); if (window.NewriaIdeas) NewriaIdeas.shelf(); }, 'shelf'),
-            opt(ICON.dupe, 'Dupe or not?', 'Find the closest match we sell', function () { shut(); if (window.NewriaIdeas) NewriaIdeas.dupe(); }, 'dupe'),
-            opt(ICON.fresh, 'Is it still good?', 'Read the batch code or expiry date', function () { shut(); if (window.NewriaIdeas2) NewriaIdeas2.fresh(); }, 'fresh'),
-            opt(ICON.shade, 'Shade matcher', 'Find your foundation or cushion shade', function () { shut(); if (window.NewriaIdeas2) NewriaIdeas2.shade(); }, 'shade'),
+            opt(ICON.shelf, 'Shelf scan', 'Photo of your products: check your routine', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.shelf(); }, 'shelf'),
+            opt(ICON.dupe, 'Find a similar product', 'Love a product? See the closest match we sell', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.dupe(); }, 'dupe'),
+            opt(ICON.fresh, 'Check the expiry date', 'Find out if a product is still safe to use', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas2) NewriaIdeas2.fresh(); }, 'fresh'),
+            opt(ICON.shade, 'Shade matcher', 'Find your foundation or cushion shade', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas2) NewriaIdeas2.shade(); }, 'shade'),
             b('Cancel', shut, 'nws-alt'));
     }
 
@@ -9590,7 +9609,8 @@ body.checkout-mode #nwWa{display:none}
 
 <style id="nw-shop-extras-css">
 /* ===== Filters & sorting ===== */
-.pf-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;font-family:var(--font-sans)}
+.pf-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-20px 0 16px;font-family:var(--font-sans)}
+@media(min-width:900px){.pf-bar{margin-top:-16px}}
 .pf-bar select,.pf-bar .pf-fbtn{border:1px solid #111;background:#fff;color:#111;border-radius:22px;padding:9px 16px;font:500 13.5px var(--font-sans);cursor:pointer;-webkit-appearance:none;appearance:none}
 .pf-bar select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px}
 .pf-bar .pf-fbtn.on{background:#111;color:#fff}
@@ -10040,11 +10060,13 @@ body.checkout-mode #nwWa{display:none}
 </script>
 
 <style id="nw-help-grid">
-/* ===== Help & policies: tidy two-column list (phone) and three-column list (laptop) under the label ===== */
-.about-section .policy-links{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;align-items:flex-start!important;gap:14px 0!important;max-width:460px!important;margin:32px auto 0!important}
-.about-section .policy-links::before{content:'Help & policies'!important;display:block!important;flex:0 0 100%!important;text-align:center!important;margin-bottom:4px!important;font-family:var(--font-sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-gray)}
-.about-section .policy-links a{flex:0 0 50%!important;box-sizing:border-box;padding:0 8px;text-align:center;line-height:1.4;font-size:14px}
-@media(min-width:900px){.about-section .policy-links{max-width:760px!important;grid-column:1/-1!important;grid-row:auto!important}.about-section .policy-links a{flex-basis:25%!important}}
+/* ===== Help & policies: two tidy columns under the label: help pages on the left, policies on the right ===== */
+.about-section .policy-links{display:grid!important;grid-template-columns:auto auto;grid-auto-flow:row dense;justify-content:center!important;align-items:start!important;column-gap:44px;row-gap:12px;max-width:none!important;margin:32px auto 0!important;flex-direction:initial!important}
+.about-section .policy-links::before{content:'Help & policies'!important;display:block!important;grid-column:1/-1;text-align:center!important;margin-bottom:6px!important;font-family:var(--font-sans);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-gray)}
+.about-section .policy-links a{grid-column:2;text-align:left;line-height:1.4;font-size:14px;padding:0;white-space:nowrap}
+.about-section .policy-links a[href="faq.html"],.about-section .policy-links a[href="#delivery"],.about-section .policy-links a[href="authenticity.html"]{grid-column:1}
+@media(max-width:360px){.about-section .policy-links{column-gap:24px}.about-section .policy-links a{font-size:13px}}
+@media(min-width:900px){.about-section .policy-links{grid-column:1/-1!important;grid-row:auto!important;column-gap:72px}}
 </style>
 <style id="nw-ideas-css">
 /* ===== Newria extras: daily tip, badges, skin diary, shelf scan, dupe finder ===== */
@@ -10062,7 +10084,7 @@ body.checkout-mode #nwWa{display:none}
 .nwx-pill{display:inline-block;border-radius:20px;padding:4px 10px;font:600 11.5px var(--font-sans);background:#f3efe9;color:#1d1d1f}
 .nwx-lbl{font:500 11px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin:14px 0 8px}
 /* daily tip on the home page */
-#nwTip{max-width:1100px;margin:0 auto 30px;padding:0 16px;box-sizing:border-box}
+#nwTip{max-width:1100px;margin:20px auto 0;padding:0 16px;box-sizing:border-box}
 #nwTip .tip-wrap{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:0 14px 44px rgba(0,0,0,.07);padding:18px;display:grid;gap:14px}
 #nwTip .tip-wx{border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(160deg,var(--a,#fff4d9),var(--b,#ffd8a8))}
 #nwTip .tip-wx b{font:700 28px/1 var(--font-sans)}
@@ -10073,7 +10095,7 @@ body.checkout-mode #nwWa{display:none}
 #nwTip .tip-talk .nwx-bubble{flex:1;margin-bottom:12px}
 #nwTip .tip-talk .nwx-bubble b{display:block;margin-bottom:2px}
 #nwTip .tip-credit{font-size:10.5px;color:#8e8e93;text-align:right;grid-column:1/-1;margin-top:-6px}
-@media(min-width:900px){#nwTip .tip-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:center;padding:22px}}
+@media(min-width:900px){#nwTip{margin-top:28px}#nwTip .tip-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-items:center;padding:22px}}
 /* badges */
 #nwBadges .bd-bar{height:8px;background:#f1ede8;border-radius:8px;margin:12px 0 16px;overflow:hidden}
 #nwBadges .bd-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb3c1,#e88aa3);border-radius:8px}
@@ -10109,6 +10131,11 @@ body.checkout-mode #nwWa{display:none}
 #nwx .x-bar{height:8px;background:#f1ede8;border-radius:8px;margin:8px 0 4px;overflow:hidden}
 #nwx .x-bar i{display:block;height:100%;background:linear-gradient(90deg,#b7e4c7,#52b788);border-radius:8px}
 #nwx .x-shot{width:100%;max-height:240px;object-fit:contain;border-radius:16px;background:#efe8df;display:block}
+#nwx .x-shot[hidden]{display:none}
+#nwx .x-guide{margin:12px 0 0;padding:12px 14px 12px 32px;background:#faf7f3;border-radius:16px;font-size:13px;line-height:1.5;color:#3a3a3c}
+#nwx .x-guide li{margin:3px 0}
+#nwx .x-guide b{font-weight:600}
+#nwx .nwx-btn.x-back{display:block;width:100%;box-sizing:border-box;margin-top:10px;border:0;box-shadow:none;border-radius:30px;padding:13px;background:#f1f1f3;color:#111;font:600 14px var(--font-sans)}
 #nwx .x-chips{display:flex;flex-wrap:wrap;gap:6px}
 #nwx .x-wait{display:flex;align-items:center;gap:12px;padding:10px 0}
 #nwx .x-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -10131,7 +10158,7 @@ body.checkout-mode #nwWa{display:none}
    3. Cat badges on the profile (server: badges.js)
    4. Shelf scan: a photo of the products someone already uses, checked by Newria AI (server: newria-ai.js, mode "shelf")
    5. Skin diary: private progress photos kept only on the customer's own phone or computer
-   6. Dupe or not?: the closest match Newria sells for a product someone loves (server: newria-ai.js, mode "dupe") */
+   6. Find a similar product: the closest match Newria sells for a product someone loves (server: newria-ai.js, mode "dupe") */
 (function () {
     function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
     function btn(t, f, c) { var b = el('button', 'nwx-btn' + (c ? ' ' + c : ''), t); b.type = 'button'; b.onclick = f; return b; }
@@ -10224,6 +10251,11 @@ body.checkout-mode #nwWa{display:none}
         } catch (e) { return { error: 'Cannot reach Newria AI. Please check your connection.' }; }
     }
 
+    function guide(steps) { var ol = el('ol', 'x-guide'); steps.forEach(function (s) { ol.append(el('li', '', s)); }); return ol; }
+    function backToScanner(after) {
+        if (!window.__nwFromScan) return; window.__nwFromScan = 0;
+        var bk = btn('Back', function () { close(); if (window.NewriaScanner) NewriaScanner.open(); }, 'alt x-back'); after.after(bk);   /* just under the main button, inside the white card */
+    }
     /* =========================================================
        1. The cat reacts while shopping
        ========================================================= */
@@ -10331,13 +10363,13 @@ body.checkout-mode #nwWa{display:none}
        3. Cat badges on the profile
        ========================================================= */
     var BADGES = [
-        ['first_order', '🛍️', 'First order', 'Place an order', '#ffe9f1'],
-        ['reviewer', '⭐', 'Reviewer', 'Write 5 reviews', '#fff2dc'],
-        ['routine_pro', '🧴', 'Routine pro', 'Try 5 products', '#e8f0ff'],
+        ['first_order', '🛍️', 'First order', 'First order delivered', '#ffe9f1'],
+        ['reviewer', '⭐', 'Reviewer', 'Post 5 reviews', '#fff2dc'],
+        ['routine_pro', '🧴', 'Routine pro', '5 products delivered', '#e8f0ff'],
         ['storyteller', '📸', 'Storyteller', 'Post a story', '#e6f7ea'],
-        ['glow_streak', '🔥', 'Glow streak', 'Place 3 orders', '#ffe3d6'],
-        ['community_pal', '💬', 'Community pal', '10 messages', '#f1e9ff'],
-        ['sun_smart', '☀️', 'Sun smart', 'Buy 2 sunscreens', '#fff8d6'],
+        ['glow_streak', '🔥', 'Glow streak', '3 orders delivered', '#ffe3d6'],
+        ['community_pal', '💬', 'Community pal', 'Post 10 messages', '#f1e9ff'],
+        ['sun_smart', '☀️', 'Sun smart', '2 sunscreens delivered', '#fff8d6'],
         ['glow_tracker', '📔', 'Glow tracker', '3 diary photos', '#fde3e3'],
         ['glow_queen', '👑', 'Glow queen', 'Collect them all', '#f6e7c1']
     ];
@@ -10517,12 +10549,12 @@ body.checkout-mode #nwWa{display:none}
         var b = body(), img = '';
         var c = el('div', 'x-card'), shot = el('img', 'x-shot'); shot.alt = 'Your products'; shot.hidden = true;
         var hint = el('div', 'nwx-row'); hint.append(catPic('curious', 56), el('div', 'nwx-bubble', 'Line your products up so I can read the labels. Up to 10 is perfect!'));
-        c.append(hint, shot);
+        c.append(hint, guide(['Line up the products you use (up to 10), labels facing the camera.', 'Take one clear photo in good light, or choose one from your gallery.', 'Add anything I should know (optional), then tap “Check my shelf”.']), shot);
         var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('environment', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
         var note = el('textarea'); note.rows = 2; note.maxLength = 300; note.placeholder = 'Anything I should know? (optional)'; note.style.marginTop = '12px';
         var err = el('p', 'x-err'), go = btn('Check my shelf', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
         c.append(pick, note, go, err); b.append(c);
-        var out = el('div'); b.append(out);
+        var out = el('div'); b.append(out); backToScanner(go);
         async function got(file) { err.textContent = ''; try { img = await shrink(file, 1280, 0.82); shot.src = img; shot.hidden = false; go.disabled = false; } catch (e) { err.textContent = 'That photo could not be opened. Please try another one.'; } }
         async function run() {
             if (!img) return; go.disabled = true; err.textContent = '';
@@ -10549,15 +10581,16 @@ body.checkout-mode #nwWa{display:none}
     }
 
     /* =========================================================
-       6. Dupe or not?
+       6. Find a similar product
        ========================================================= */
     function dupe() {
-        open('Dupe or not?', 'Type a product you love. Newria AI finds the closest match we sell.');
+        open('Find a similar product', 'Love a product? Newria AI finds the closest match we sell.');
         var b = body(), bar = el('div', 'x-search'), inp = el('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = 'Brand and product name';
         inp.setAttribute('aria-label', 'Product you love');
         var go = btn('Find', run); bar.append(inp, go); b.append(bar);
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-        var err = el('p', 'x-err'), out = el('div'); b.append(err, out);
+        b.insertBefore(guide(['Type the brand and name of a product you love.', 'Tap “Find”.', 'See the closest matches we sell and how similar they are.']), bar); bar.style.marginTop = '12px';
+        var err = el('p', 'x-err'), out = el('div'); b.append(err, out); backToScanner(bar);
         setTimeout(function () { inp.focus(); }, 60);
         async function run() {
             var q = inp.value.trim(); if (q.length < 3) { err.textContent = 'Type the brand and product name first.'; return; }
@@ -10582,7 +10615,7 @@ body.checkout-mode #nwWa{display:none}
         }
     }
 
-    /* ---------- doors into Shelf scan and Dupe or not? ---------- */
+    /* ---------- doors into Shelf scan and Find a similar product ---------- */
     window.NewriaIdeas = { shelf: shelf, dupe: dupe, diary: diary };
 
     /* ---------- start ---------- */
@@ -10605,6 +10638,12 @@ body.checkout-mode #nwWa{display:none}
 .nwx-chipbtn.on{background:#fde3e3;border-color:#f0b4b4}
 .nwx-field{width:100%;box-sizing:border-box;border:1.5px solid #f0c9d3;border-radius:30px;padding:11px 16px;font:16px var(--font-sans);outline:none;background:#fff;color:#1d1d1f}
 .nwx-field:focus{border-color:#e88aa3}
+.nwx-btn.nw-locked{background:#ece7e1;color:#6e6e73;cursor:default;box-shadow:inset 0 0 0 1.5px #dcd4cb}
+.nwx-btn.nw-locked:disabled{opacity:1}
+.nwx-field.nw-lockedf{background:#faf7f3;border-color:#e7dfd6;color:#5f5f64}
+.nwx-btn.nw-lockpop{animation:nwLockPop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nwLockPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.nwx-btn.nw-lockpop{animation:none}}
 .nw-guard{margin:8px 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .nw-guard .g-pill{display:inline-block;border-radius:20px;padding:4px 10px;font:600 11.5px/1.3 var(--font-sans)}
 .nw-guard .g-warn{background:#fff2dc;color:#8a5a00}
@@ -10633,7 +10672,7 @@ body.checkout-mode #nwWa{display:none}
 <script id="nw-ideas2-js">
 /* Newria extras, part 2:
    2. Name your cat          3. The cat sleeps at night (11 pm to 5 am)
-   5. Is it still good? (batch code check, server: newria-ai.js mode "batch")
+   5. Check the expiry date (batch code check, server: newria-ai.js mode "batch")
    6. Allergy guard (a "no list" kept on this device; product labels show matches)
    7. Shade matcher (server: newria-ai.js mode "shade")
    9. Share my routine (a picture card for Instagram or WhatsApp, made on the customer's own device)
@@ -10726,6 +10765,11 @@ body.checkout-mode #nwWa{display:none}
     function waiting(where, text) { where.textContent = ''; var w = el('div', 'x-wait'); w.append(catPic('curious', 60), el('div', 'nwx-bubble', text)); where.append(w); }
     function talk(where, mood, text) { var r = el('div', 'nwx-row'); r.style.margin = '10px 0'; r.append(catPic(mood, 60), el('div', 'nwx-bubble', text)); where.append(r); return r; }
 
+    function guide(steps) { var ol = el('ol', 'x-guide'); steps.forEach(function (s) { ol.append(el('li', '', s)); }); return ol; }
+    function backToScanner(after) {
+        if (!window.__nwFromScan) return; window.__nwFromScan = 0;
+        var bk = btn('Back', function () { close(); if (window.NewriaScanner) NewriaScanner.open(); }, 'alt x-back'); after.after(bk);   /* just under the main button, inside the white card */
+    }
     /* =========================================================
        2. Name your cat
        ========================================================= */
@@ -10740,10 +10784,19 @@ body.checkout-mode #nwWa{display:none}
             var v = f.value.replace(/[<>]/g, '').trim().slice(0, 20);
             saveSetting('nw_catname', v); msg.textContent = v ? 'Saved! Say hi to ' + v + ' 💕' : 'Name removed.';
             if (v && C()) C().say('Yay! I’m ' + v + ' now 💕', 'love', 5000);
+            var cs = document.getElementById('nwCatName'); if (cs) cs.dataset.justSaved = '1';
             renderCatName();
         });
+        /* lock look once the name is saved; it unlocks as soon as the customer types a new name */
+        function lockState(pop) {
+            var locked = !!catName() && f.value.replace(/[<>]/g, '').trim() === catName();
+            save.disabled = locked; save.classList.toggle('nw-locked', locked); f.classList.toggle('nw-lockedf', locked);
+            save.textContent = locked ? '🔒 Name saved' : 'Save name';
+            if (locked && pop) { save.classList.remove('nw-lockpop'); void save.offsetWidth; save.classList.add('nw-lockpop'); }
+        }
+        f.addEventListener('input', function () { lockState(false); });
         var row = el('div', 'nwx-btns'); row.append(save);
-        sec.append(f, row, msg);
+        sec.append(f, row, msg); lockState(!!sec.dataset.justSaved); delete sec.dataset.justSaved;
     }
     function greet() {
         var n = catName(); if (!n) return;
@@ -10767,20 +10820,20 @@ body.checkout-mode #nwWa{display:none}
     }, true);
 
     /* =========================================================
-       5. Is it still good? (batch code / expiry check)
+       5. Check the expiry date (batch code / expiry check)
        ========================================================= */
     function opened() { return (store('nw_opened') || []).filter(function (x) { return x && x.at; }); }
     function monthsLeft(x) { return x.months ? Math.round((x.at + x.months * 30.44 * 864e5 - Date.now()) / (30.44 * 864e5) * 10) / 10 : null; }
     function fresh() {
-        var b = open('Is it still good?', 'Photograph the batch code or date printed on any product. Newria AI reads the dates.');
+        var b = open('Check the expiry date', 'Find out if a product is still safe to use. Newria AI reads the dates printed on it.');
         var img = '', card = el('div', 'x-card'), shot = el('img', 'x-shot'); shot.hidden = true; shot.alt = 'Batch code photo';
         var hint = el('div', 'nwx-row'); hint.append(catPic('curious', 56), el('div', 'nwx-bubble', 'Look for a short code or EXP date, often on the bottom or the crimp of the tube.'));
         var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('environment', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
         var name = el('input', 'nwx-field'); name.type = 'text'; name.maxLength = 120; name.placeholder = 'Product name (optional, helps a lot)'; name.style.marginTop = '12px';
         var err = el('p', 'x-err'), go = btn('Check the dates', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
-        card.append(hint, shot, pick, name, go, err); b.append(card);
+        card.append(hint, guide(['Find the small code or date printed on the bottom, side, or the flat end of the tube.', 'Take a close, sharp photo in good light, or choose one from your gallery.', 'Add the product name if you know it, then tap “Check the dates”.']), shot, pick, name, go, err); b.append(card);
         var out = el('div'); b.append(out);
-        listOpened(b);
+        listOpened(b); backToScanner(go);
         async function got(f) { err.textContent = ''; try { img = await shrink(f, 1600, 0.88); shot.src = img; shot.hidden = false; go.disabled = false; } catch (e) { err.textContent = 'That photo could not be opened. Please try another one.'; } }
         async function run() {
             if (!img) return; go.disabled = true; err.textContent = ''; waiting(out, 'Reading the tiny print… 🔍');
@@ -10909,8 +10962,8 @@ body.checkout-mode #nwWa{display:none}
         var hint = el('div', 'nwx-row'); hint.append(catPic('sparkle', 56), el('div', 'nwx-bubble', 'Stand by a window, no makeup on that spot, and no filters ☀️'));
         var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('user', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
         var err = el('p', 'x-err'), go = btn('Find my shade', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
-        card.append(hint, shot, pick, go, err); b.append(card);
-        var out = el('div'); b.append(out);
+        card.append(hint, guide(['Stand by a window in daylight.', 'Take a photo of your bare jawline or neck, with no makeup on that spot and no filters.', 'Tap “Find my shade” to see your best matches.']), shot, pick, go, err); b.append(card);
+        var out = el('div'); b.append(out); backToScanner(go);
         async function got(f) { err.textContent = ''; try { img = await shrink(f, 1024, 0.85); shot.src = img; shot.hidden = false; go.disabled = false; } catch (e) { err.textContent = 'That photo could not be opened. Please try another one.'; } }
         async function run() {
             var list = bases(); if (!list.length) { err.textContent = 'No shades to match right now.'; return; }
@@ -11088,7 +11141,12 @@ body.checkout-mode #nwWa{display:none}
         orders.forEach(function (o) { if (o.status !== 'cancelled') (o.items || []).forEach(function (i) { addItem(i.brand, i.name, i.img); }); });
         steps = steps.slice(0, 7);
         var theme = 0, about = '';
-        if (!steps.length) { b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your bag. Add some skincare to your bag and come back! 🛍️'); return; }
+        if (!steps.length) {
+            b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your bag. Add some skincare or makeup to your bag and come back! 🛍️');
+            var go = el('div', 'nwx-btns'); go.style.justifyContent = 'center';
+            go.append(btn('Shop skincare', function () { close(); if (typeof showPage === 'function') { showPage('skincare-category'); window.scrollTo(0, 0); } }), btn('Shop makeup', function () { close(); if (typeof showPage === 'function') { showPage('makeup-category'); window.scrollTo(0, 0); } }, 'alt'));
+            b.append(go); return;
+        }
         draw();
         async function draw() {
             b.textContent = '';
@@ -11107,6 +11165,7 @@ body.checkout-mode #nwWa{display:none}
                 var r = el('div', 'x-step'); if (s.off) r.style.opacity = '.4';
                 var im = el('img'); im.src = s.img; im.alt = '';
                 var t = el('div', 't'); t.append(el('small', '', s.brand), el('br'), el('b', '', s.name));
+                var sp = findProduct(s.brand, s.name); if (sp && C()) { im.style.cursor = t.style.cursor = 'pointer'; im.onclick = t.onclick = function () { close(); C().view(sp.i); }; t.title = 'View product'; }
                 var sl = el('button', '', s.slot === 'am' ? '☀️ Morning' : '🌙 Night'); sl.type = 'button'; sl.onclick = function () { s.slot = s.slot === 'am' ? 'pm' : 'am'; draw(); };
                 var rm = el('button', '', s.off ? 'Add back' : 'Hide'); rm.type = 'button'; rm.onclick = function () { s.off = !s.off; draw(); };
                 r.append(im, t, sl, rm); list.append(r);
@@ -11121,6 +11180,14 @@ body.checkout-mode #nwWa{display:none}
                     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-newria-routine.png'; document.body.append(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
                 }, 'image/png');
             }));
+            if (window.NewriaCalendar) {
+                var calB = btn('📅 Add to my calendar', function () {
+                    var keep = steps.filter(function (s) { return !s.off; }), to = function (sl) { return keep.filter(function (s) { return s.slot === sl; }).map(function (s) { return { b: s.brand, n: s.name }; }); };
+                    var ask = el('div', 'x-card'); ask.append(el('p', '', 'Add this routine to your skincare calendar? The cat will remind you of your morning and night steps when you visit.'));
+                    var ar = el('div', 'nwx-btns'); ar.append(btn('Yes, add and remind me', function () { NewriaCalendar.addRoutine(to('am'), to('pm'), undefined, true); ask.textContent = ''; ask.append(el('p', '', 'Added to your skincare calendar 📅')); }), btn('No thanks', function () { ask.remove(); }, 'alt'));
+                    ask.append(ar); row.after(ask);
+                }, 'alt'); row.append(calB);
+            }
             if (canShare) row.append(btn('⬇ Save image', function () { canvas.toBlob(function (blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-newria-routine.png'; document.body.append(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png'); }, 'alt'));
             b.append(row);
         }
@@ -11222,6 +11289,29 @@ body.checkout-mode #nwWa{display:none}
 #nwStkOffer .so-x{position:absolute;right:10px;top:10px;border:0;background:#f3efe9;width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;color:#1d1d1f}
 #nwStkOffer .so-gift{position:absolute;left:-6px;top:-12px;background:#ffb3c1;color:#1d1d1f;font:700 11px var(--font-sans);border-radius:20px;padding:4px 10px;transform:rotate(-6deg);box-shadow:0 4px 10px rgba(0,0,0,.1)}
 @media(max-width:600px){#nwStkOffer{left:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+#nwCal .cal-steps{margin:6px 0 0;padding-left:20px;font-size:12.5px;line-height:1.35;color:#3a3a3c}
+#nwCal .cal-steps li{margin:4px 0}
+#nwCal .cal-steps small{display:block;color:#8e8e93;font-size:11px}
+#nwCal .cal-steps .cal-empty{list-style:none;margin-left:-20px;color:#5f5f64}
+#nwCal .cal-note{margin:2px 0 0;font-size:12.5px;color:#5f5f64;line-height:1.4}
+#nwCal .cal-rt{margin-top:10px;border-radius:16px;background:#faf7f3;padding:10px 12px}
+#nwCal .cal-rth{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#nwCal .cal-rth small{color:#8e8e93;font-size:11.5px}
+#nwCal .cal-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#nwCal .cal-th{width:34px;height:44px;border-radius:9px;background:#fff;display:grid;place-items:center;overflow:hidden;font-size:16px;flex:0 0 auto}
+#nwCal .cal-th img{width:100%;height:100%;object-fit:cover}
+#nwCal .cal-link{border:0;background:none;padding:0;font:600 12.5px var(--font-sans);color:#1d1d1f;text-decoration:underline;cursor:pointer}
+#nwCal .cal-editor{margin-top:12px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0e8df;padding:12px}
+#nwCal .cal-erow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #f3eee8}
+#nwCal .cal-erow:first-of-type{border-top:0}
+#nwCal .cal-et{flex:1;min-width:0;font-size:12.5px;line-height:1.3}
+#nwCal .cal-et small{display:block;color:#8e8e93;font-size:11px}
+#nwCal .cal-ech{display:flex;gap:6px;flex:0 0 auto}
+#nwCal .cal-ech .nwx-chipbtn{min-width:40px;padding:6px 8px;font-size:14px}
+#nwCal .cal-sug{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+#nwCal .cal-sug button{text-align:left;border:0;background:#faf7f3;border-radius:12px;padding:8px 12px;font:13px var(--font-sans);cursor:pointer;color:#1d1d1f}
+#nwCal .cal-ask{margin-top:12px;border-radius:18px;background:#fff4ec;padding:12px}
+#nwCal .cal-tonight{display:block}
 #nwx .x-stk-big{display:block;width:min(260px,80%);margin:4px auto 0;border-radius:24px}
 @media(min-width:900px){.nw-stk .nwx-cat{width:86px}}
 </style>
@@ -11555,36 +11645,73 @@ body.checkout-mode #nwWa{display:none}
     window.NewriaTrackCat = trackCat;
 
     /* =========================================================
-       11. Skincare calendar
+       11. Skincare calendar: exfoliation and mask days, plus the customer's own
+           morning, night and makeup routines (all their products), with reminders
+           only if the customer says yes
        ========================================================= */
     var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     function wd(d) { return (d.getDay() + 6) % 7; }   /* Monday = 0 */
-    function plan() { var p = store('nw_plan'); return p && Array.isArray(p.ex) && Array.isArray(p.mask) ? p : { ex: [1, 5], mask: [3, 6] }; }
+    function plan() {
+        var p = store('nw_plan') || {};
+        return { ex: Array.isArray(p.ex) ? p.ex : [1, 5], mask: Array.isArray(p.mask) ? p.mask : [3, 6],
+            am: Array.isArray(p.am) ? p.am : null, pm: Array.isArray(p.pm) ? p.pm : null, mu: Array.isArray(p.mu) ? p.mu : null, remind: p.remind === true ? true : p.remind === false ? false : null };
+    }
     function savePlan(p) { store('nw_plan', p); if (me()) api('prefs', { plan: p }); }
     function kind(i, p) { return p.ex.indexOf(i) >= 0 ? 'ex' : p.mask.indexOf(i) >= 0 ? 'mask' : 'routine'; }
     var KIND = { routine: ['🧴', 'Night routine'], ex: ['✨', 'Exfoliation night'], mask: ['🫧', 'Mask night'] };
-    function pickFor(k, prods) {
-        var rx = k === 'ex' ? /aha|bha|pha|peel|exfol|pad|acid/i : k === 'mask' ? /mask|pack/i : /serum|ampoule|cream|essence|toner/i;
-        return prods.find(function (x) { return rx.test(x.name) && !(k === 'routine' && /sun|spf/i.test(x.name)); }) || null;
+    var RX_EX = /aha|bha|pha|peel|exfol|pad|acid/i, RX_MASK = /mask|pack/i;
+    /* every product the customer has ordered or has in the bag, skincare and makeup */
+    function allProducts(orders) {
+        var seen = {}, out = [];
+        function add(brand, name, img) {
+            var base = String(name || '').split(' · ')[0], k = sq(brand) + sq(base); if (!base || seen[k]) return; seen[k] = 1;
+            var p = findProduct(brand, base); out.push({ b: brand || (p && p.brand) || '', n: base, img: (p && p.img) || img || '', mk: MAKEUP.test(base) });
+        }
+        (orders || []).filter(function (o) { return o.status !== 'cancelled'; }).sort(function (a, b) { return b.at - a.at; }).forEach(function (o) { (o.items || []).forEach(function (i) { add(i.brand, i.name, i.img); }); });
+        try { cart.forEach(function (i) { add(i.brand, i.name, i.img); }); } catch (e) {}
+        return out;
     }
-    function routineSteps(prods) {
-        var s = []; [[/cleansing oil|cleansing balm/i, 'Oil cleanse'], [/cleanser|foam|wash/i, 'Cleanse'], [/toner|essence/i, 'Toner'], [/serum|ampoule/i, 'Serum'], [/cream|moistur|gel|lotion|sleeping/i, 'Cream']].forEach(function (r) { if (prods.some(function (x) { return r[0].test(x.name); })) s.push(r[1]); });
-        return s.length >= 2 ? s.join(' · ') : 'Cleanse · Toner · Serum · Cream';
+    function pkey(x) { return sq(x.b) + '|' + sq(x.n); }
+    function rank(n) { var R = [/cleansing oil|cleansing balm/i, /cleanser|foam|wash/i, /toner|pad|mist/i, /essence/i, /serum|ampoule/i, /eye/i, /sheet mask/i, /cream|moistur|gel|lotion|emulsion/i, /sleeping/i, /sun|spf/i]; for (var i = 0; i < R.length; i++) if (R[i].test(n)) return i; return 7; }
+    function mkRank(n) { var R = [/primer/i, /cushion|foundation/i, /concealer/i, /powder/i, /brow/i, /shadow|palette/i, /liner/i, /mascara/i, /blush|cheek/i, /lip|tint|gloss/i]; for (var i = 0; i < R.length; i++) if (R[i].test(n)) return i; return 5; }
+    /* suggested routines from the products (used until the customer saves their own) */
+    function suggest(list) {
+        var am = [], pm = [], mu = [];
+        list.forEach(function (x) {
+            if (x.mk) { mu.push(x); return; }
+            if (/sheet mask/i.test(x.n) || RX_MASK.test(x.n) && !/sleeping/i.test(x.n)) return;   /* masks go on mask nights */
+            if (/sun|spf/i.test(x.n)) { am.push(x); return; }
+            if (/cleansing oil|cleansing balm|sleeping|retin/i.test(x.n) || RX_EX.test(x.n)) { pm.push(x); return; }
+            am.push(x); pm.push(x);
+        });
+        return { am: am, pm: pm, mu: mu };
     }
-    function tonightText(k, prods, p) {
-        if (k === 'ex') return (p ? 'Use your ' + p.name + '.' : 'Use your exfoliating toner or pads.') + ' Skip retinol and other strong actives tonight.';
-        if (k === 'mask') return (p ? p.name + ' after toner, ' : 'A sheet mask after toner, ') + '15 to 20 minutes, then pat in what is left and moisturise.';
-        return routineSteps(prods);
+    function routines(list, p) {
+        var byKey = {}; list.forEach(function (x) { byKey[pkey(x)] = x; });
+        function load(saved, fallback) { if (!saved) return fallback; return saved.map(function (s) { return byKey[sq(s.b) + '|' + sq(s.n)] || { b: s.b, n: s.n, img: (findProduct(s.b, s.n) || {}).img || '', mk: MAKEUP.test(s.n) }; }); }
+        var sg = suggest(list), r = { am: load(p.am, sg.am), pm: load(p.pm, sg.pm), mu: load(p.mu, sg.mu) };
+        r.am.sort(function (a, b) { return rank(a.n) - rank(b.n); }); r.pm.sort(function (a, b) { return rank(a.n) - rank(b.n); }); r.mu.sort(function (a, b) { return mkRank(a.n) - mkRank(b.n); });
+        r.saved = !!(p.am || p.pm || p.mu); return r;
+    }
+    function thumbs(list) {
+        var w = el('div', 'cal-thumbs');
+        list.forEach(function (x) { var t = el('span', 'cal-th'); if (x.img) { var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = function () { im.remove(); t.textContent = x.mk ? '💄' : '🧴'; }; im.src = x.img; t.append(im); } else t.textContent = x.mk ? '💄' : '🧴'; t.title = (x.b ? x.b + ' ' : '') + x.n; w.append(t); });
+        return w;
+    }
+    function stepList(list, empty) {
+        var ol = el('ol', 'cal-steps'); if (!list.length) { var li = el('li', 'cal-empty', empty); ol.append(li); return ol; }
+        list.forEach(function (x) { var li = el('li'); li.append(el('small', '', x.b || ''), el('span', '', x.n)); ol.append(li); });
+        return ol;
     }
     function nextOf(k, p, today) { for (var i = 1; i <= 7; i++) { var d = (today + i) % 7; if (kind(d, p) === k) return i; } return 0; }
     function whenWord(n, today) { return n === 1 ? 'Tomorrow' : FULL[(today + n) % 7]; }
-    var calEdit = false;
-    function renderCal(prods) {
+    var calEdit = false, rtEdit = null, rtAsk = false, calList = [];
+    function renderCal(list) {
         if (!me()) { var o = document.getElementById('nwCal'); if (o) o.remove(); return; }
-        var sec = profileCard('nwCal', ['nwFirstWeek', 'nwFinish', 'nwPoints', 'nwStaff']); if (!sec) return;
-        prods = prods || [];
-        var p = plan(), now = new Date(), today = wd(now), mon = new Date(now); mon.setDate(now.getDate() - today);
-        head(sec, 'Skincare calendar', 'Plan your mask and exfoliation days. The cat reminds you on the day.');
+        var sec = profileCard('nwCal', ['nwShare', 'nwStickers', 'nwPoints']); if (!sec) return;
+        calList = list = list || calList || [];
+        var p = plan(), R = routines(list, p), now = new Date(), today = wd(now), mon = new Date(now); mon.setDate(now.getDate() - today);
+        head(sec, 'Skincare calendar', 'Your morning, night and makeup routines, plus your mask and exfoliation days. The cat reminds you on the day.');
         var top = el('div', 'nwx-row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '12px';
         top.append(el('b', '', 'This week'), el('small', '', now.toLocaleDateString('en-GB', { month: 'long' }))); top.lastChild.style.color = '#6e6e73'; sec.append(top);
         var wk = el('div', 'cal-week');
@@ -11596,18 +11723,47 @@ body.checkout-mode #nwWa{display:none}
         }
         sec.append(wk);
         var key = el('div', 'cal-key'); key.append(el('span', '', '🧴 Routine'), el('span', '', '✨ Exfoliate'), el('span', '', '🫧 Mask')); sec.append(key);
-        var tk = kind(today, p), tp = pickFor(tk, prods), tn = el('div', 'cal-tonight');
-        if (tp && tp.img) { var im = el('img'); im.src = tp.img; im.alt = ''; im.loading = 'lazy'; tn.append(im); } else { var ic = el('span', '', KIND[tk][0]); ic.style.fontSize = '30px'; tn.append(ic); }
-        var tt = el('div'); tt.append(el('small', '', 'Tonight · ' + FULL[today]), el('b', '', KIND[tk][1]), el('span', '', tonightText(tk, prods, tp))); tn.append(tt); sec.append(tn);
+        /* today */
+        var tk = kind(today, p), exP = list.filter(function (x) { return !x.mk && RX_EX.test(x.n); }), maskP = list.filter(function (x) { return !x.mk && RX_MASK.test(x.n) && !/sleeping/i.test(x.n); });
+        var night = R.pm.slice();
+        if (tk === 'ex') { night = night.filter(function (x) { return !/retin/i.test(x.n); }); exP.forEach(function (x) { if (night.indexOf(x) < 0) night.splice(Math.min(2, night.length), 0, x); }); }
+        if (tk === 'mask') maskP.forEach(function (x) { if (night.indexOf(x) < 0) night.splice(Math.max(0, night.length - 1), 0, x); });
+        var tn = el('div', 'cal-tonight'), tt = el('div');
+        tt.append(el('small', '', 'Tonight · ' + FULL[today]), el('b', '', KIND[tk][0] + ' ' + KIND[tk][1]));
+        if (tk === 'ex') tt.append(el('p', 'cal-note', 'Skip retinol and other strong actives tonight.'));
+        if (tk === 'mask') tt.append(el('p', 'cal-note', maskP.length ? 'Mask after toner for 15 to 20 minutes, then pat in what is left.' : 'A sheet mask after toner for 15 to 20 minutes, then pat in what is left.'));
+        tt.append(stepList(night, 'Cleanse · Toner · Serum · Cream')); tn.append(tt); sec.append(tn);
+        /* my routines */
+        sec.append(el('div', 'nwx-lbl', 'My routines'));
+        [['am', '☀️ Morning', 'Add the products you use in the morning.'], ['pm', '🌙 Night', 'Add the products you use at night.'], ['mu', '💄 Makeup', 'Add the makeup you wear.']].forEach(function (g) {
+            var box = el('div', 'cal-rt'), hd = el('div', 'cal-rth'); hd.append(el('b', '', g[1]), el('small', '', R[g[0]].length + ' product' + (R[g[0]].length === 1 ? '' : 's')));
+            box.append(hd);
+            if (R[g[0]].length) box.append(thumbs(R[g[0]]), stepList(R[g[0]], '')); else box.append(el('p', 'cal-note', g[2]));
+            sec.append(box);
+        });
+        if (!R.saved && list.length) sec.append(el('p', 'nwx-sub', 'Suggested from your orders. Tap “Edit my routine” to make it yours.'));
+        if (!list.length && !R.saved) { var sh = el('div', 'nwx-btns'); sh.append(btn('Shop skincare', function () { if (typeof showPage === 'function') showPage('skincare-page'); window.scrollTo(0, 0); }, 'alt'), btn('Shop makeup', function () { if (typeof showPage === 'function') showPage('makeup-page'); window.scrollTo(0, 0); }, 'alt')); sec.append(sh); }
+        /* coming up */
         var nx = el('div', 'cal-next'); nx.append(el('div', 'nwx-lbl', 'Coming up')); nx.firstChild.style.margin = '0 0 2px';
         ['ex', 'mask'].forEach(function (k) {
             var n = nextOf(k, p, today); if (!n) return;
-            var pp = pickFor(k, prods), r = el('div'), t = el('span');
-            t.append(el('b', '', (k === 'ex' ? 'Exfoliate' : 'Mask night') + ' · ' + whenWord(n, today)), el('small', '', k === 'ex' ? (pp ? pp.name + ', ' : '') + 'skip retinol that night' : (pp ? pp.name + ', ' : '') + '15 to 20 minutes'));
+            var ps = k === 'ex' ? exP : maskP, r = el('div'), t = el('span');
+            t.append(el('b', '', (k === 'ex' ? 'Exfoliate' : 'Mask night') + ' · ' + whenWord(n, today)), el('small', '', (ps.length ? ps.map(function (x) { return x.n; }).join(', ') + ', ' : '') + (k === 'ex' ? 'skip retinol that night' : '15 to 20 minutes')));
             r.append(el('i', '', KIND[k][0]), t); nx.append(r);
         });
         if (nx.children.length > 1) sec.append(nx);
-        var eb = el('div', 'nwx-btns'); eb.append(btn(calEdit ? 'Done' : 'Edit my plan', function () { calEdit = !calEdit; renderCal(prods); }, 'alt')); sec.append(eb);
+        /* reminders status */
+        var rs = el('p', 'nwx-sub'); rs.style.marginTop = '8px';
+        rs.textContent = p.remind ? '🔔 Reminders are on.' : '🔕 Reminders are off.';
+        var rb = el('button', 'cal-link', p.remind ? 'Turn off' : 'Turn on'); rb.type = 'button';
+        rb.onclick = function () { var q = plan(); q.remind = !q.remind; savePlan(q); renderCal(); };
+        rs.append(' ', rb); sec.append(rs);
+        var eb = el('div', 'nwx-btns');
+        eb.append(btn(rtEdit ? 'Cancel' : 'Edit my routine', function () { rtEdit = rtEdit ? null : { am: R.am.map(pkey), pm: R.pm.map(pkey), mu: R.mu.map(pkey), extra: [] }; rtAsk = false; calEdit = false; renderCal(); }, 'alt'),
+            btn(calEdit ? 'Done' : 'Edit mask & exfoliation days', function () { calEdit = !calEdit; rtEdit = null; renderCal(); }, 'alt'));
+        sec.append(eb);
+        if (rtEdit) sec.append(routineEditor(list, R));
+        if (rtAsk) sec.append(askRemind());
         if (calEdit) {
             var ed = el('div', 'cal-edit');
             [['ex', 'Exfoliate on'], ['mask', 'Mask on']].forEach(function (g) {
@@ -11618,7 +11774,7 @@ body.checkout-mode #nwWa{display:none}
                     b.onclick = function () {
                         var q = plan(), l = q[g[0]], j = l.indexOf(i), other = q[g[0] === 'ex' ? 'mask' : 'ex'];
                         if (j >= 0) l.splice(j, 1); else { if (l.length >= 3) l.shift(); l.push(i); var o2 = other.indexOf(i); if (o2 >= 0) other.splice(o2, 1); }
-                        savePlan(q); renderCal(prods);
+                        savePlan(q); renderCal();
                     };
                     row.append(b);
                 });
@@ -11631,17 +11787,90 @@ body.checkout-mode #nwWa{display:none}
         var line = tm === 'ex' ? 'Tomorrow is exfoliation day ✨ Don’t forget!' : tm === 'mask' ? 'Tomorrow is mask night 🫧 Get your favourite mask ready!' : tk === 'routine' ? 'Tonight is a simple routine night. Your skin will thank you 💕' : 'Tonight is ' + KIND[tk][1].toLowerCase() + ' ' + KIND[tk][0];
         sec.append(talk('cal-talk', 'happy', line, 56));
     }
+    /* editor: every product, with Morning / Night / Makeup toggles, plus any product from the shop */
+    function routineEditor(list, R) {
+        var box = el('div', 'cal-editor'), items = list.slice();
+        rtEdit.extra.forEach(function (x) { if (!items.some(function (y) { return pkey(y) === pkey(x); })) items.push(x); });
+        R.am.concat(R.pm, R.mu).forEach(function (x) { if (!items.some(function (y) { return pkey(y) === pkey(x); })) items.push(x); });
+        box.append(el('p', 'nwx-sub', 'Tap where you use each product. You can pick more than one.'));
+        items.forEach(function (x) {
+            var row = el('div', 'cal-erow'), im = el('span', 'cal-th'); if (x.img) { var ii = el('img'); ii.alt = ''; ii.onerror = function () { ii.remove(); im.textContent = x.mk ? '💄' : '🧴'; }; ii.src = x.img; im.append(ii); } else im.textContent = x.mk ? '💄' : '🧴';
+            var t = el('div', 'cal-et'); t.append(el('small', '', x.b || ''), el('span', '', x.n));
+            var ch = el('div', 'cal-ech'), k = pkey(x);
+            (x.mk ? [['mu', '💄']] : [['am', '☀️'], ['pm', '🌙']]).forEach(function (g) {
+                var on = rtEdit[g[0]].indexOf(k) >= 0, b = el('button', 'nwx-chipbtn' + (on ? ' on' : ''), g[1]); b.type = 'button';
+                b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', { am: 'Morning', pm: 'Night', mu: 'Makeup' }[g[0]] + ': ' + x.n);
+                b.onclick = function () { var l = rtEdit[g[0]], j = l.indexOf(k); if (j >= 0) l.splice(j, 1); else l.push(k); renderCal(); };
+                ch.append(b);
+            });
+            row.append(im, t, ch); box.append(row);
+        });
+        /* add any product from the shop */
+        var add = el('input', 'nwx-field'); add.type = 'text'; add.placeholder = 'Add another product from the shop'; add.setAttribute('aria-label', 'Add another product'); add.style.marginTop = '10px';
+        var sug = el('div', 'cal-sug');
+        add.addEventListener('input', function () {
+            sug.textContent = ''; var q = sq(add.value); if (q.length < 2) return;
+            catalog().filter(function (p) { return (sq(p.brand) + sq(p.name)).indexOf(q) >= 0 || sq(p.name).indexOf(q) >= 0; }).slice(0, 6).forEach(function (p) {
+                var b = el('button', '', (p.brand ? p.brand + ' · ' : '') + p.name); b.type = 'button';
+                b.onclick = function () { var x = { b: p.brand, n: p.name, img: p.img, mk: MAKEUP.test(p.name) }; rtEdit.extra.push(x); rtEdit[x.mk ? 'mu' : 'pm'].push(pkey(x)); if (!x.mk && !/cleansing oil|cleansing balm|sleeping|retin|sun|spf/i.test(x.n) && !RX_EX.test(x.n)) rtEdit.am.push(pkey(x)); if (!x.mk && /sun|spf/i.test(x.n)) { rtEdit.pm.splice(rtEdit.pm.indexOf(pkey(x)), 1); rtEdit.am.push(pkey(x)); } renderCal(); };
+                sug.append(b);
+            });
+        });
+        box.append(add, sug);
+        var sv = el('div', 'nwx-btns'); sv.append(btn('Save my routine', function () { rtAsk = true; renderCal(); })); box.append(sv);
+        return box;
+    }
+    /* permission before the routine goes into the calendar with reminders */
+    function askRemind() {
+        var box = el('div', 'cal-ask');
+        box.append(talk('nwx-row', 'curious', 'Can I add your routine to your calendar and remind you each morning and night when you visit Newria?', 52));
+        function finish(yes) {
+            var q = plan(), all = {}; calList.concat(rtEdit.extra).forEach(function (x) { all[pkey(x)] = x; });
+            ['am', 'pm', 'mu'].forEach(function (g) { q[g] = rtEdit[g].map(function (k) { var x = all[k]; return x ? { b: x.b, n: x.n } : null; }).filter(Boolean).slice(0, 25); });
+            q.remind = yes; savePlan(q); rtEdit = null; rtAsk = false; renderCal();
+            if (C()) C().say(yes ? 'Done! Your routine is on your calendar 📅\nI’ll remind you when you visit 💕' : 'Saved! Your routine is on your calendar 📅', 'love', 5000);
+        }
+        var r = el('div', 'nwx-btns'); r.append(btn('Yes, add and remind me', function () { finish(true); }), btn('Just save it', function () { finish(false); }, 'alt'));
+        box.append(r); return box;
+    }
     function calNudge() {
         if (!me()) return;
-        var now = new Date(), k = kind(wd(now), plan()); if (k === 'routine' || now.getHours() < 17) return;
-        var key = 'nw_cal_nudge', today = now.toDateString(); if (store(key) === today) return;
-        setTimeout(function () { if (!sleeping() && C() && C().say(k === 'ex' ? 'Tonight is exfoliation night ✨\nSkip retinol and strong actives tonight.' : 'Tonight is mask night 🫧\nTreat your skin for 15 to 20 minutes.', 'happy', 8000)) store(key, today); }, 32000);
+        var p = plan(); if (!p.remind) return;
+        var now = new Date(), h = now.getHours(), today = now.toDateString(), k = kind(wd(now), p), msg = '', key = '';
+        function names(l) { return (l || []).map(function (x) { return x.n; }).join(' → '); }
+        if (h >= 5 && h < 12 && (p.am || p.mu)) { key = 'nw_cal_am'; msg = 'Good morning! ☀️' + (p.am && p.am.length ? '\nMorning routine: ' + names(p.am) : '') + (p.mu && p.mu.length ? '\nMakeup: ' + names(p.mu) : ''); }
+        else if (h >= 17 && h < 23) {
+            key = 'nw_cal_pm';
+            msg = k === 'ex' ? 'Tonight is exfoliation night ✨\nSkip retinol and strong actives tonight.' : k === 'mask' ? 'Tonight is mask night 🫧\nTreat your skin for 15 to 20 minutes.' : '';
+            if (p.pm && p.pm.length) msg = (msg ? msg + '\n' : 'Time for your night routine 🌙\n') + names(p.pm.filter(function (x) { return k !== 'ex' || !/retin/i.test(x.n); }));
+        }
+        if (!msg || store(key) === today) return;
+        setTimeout(function () { if (!sleeping() && C() && C().say(msg, 'happy', 9000)) store(key, today); }, 32000);
     }
     async function syncPlan() {
         if (!me()) return;
         var r = await api('prefs'); if (!r || !r.plan || !Array.isArray(r.plan.ex)) { var local = store('nw_plan'); if (local) api('prefs', { plan: local }); return; }
-        store('nw_plan', { ex: r.plan.ex, mask: r.plan.mask || [] });
+        store('nw_plan', r.plan);
     }
+    /* Share my routine can send its morning / night steps here (with the customer's yes) */
+    window.NewriaCalendar = {
+        addRoutine: function (am, pm, mu, remind) { var q = plan(); q.am = (am || []).slice(0, 25); q.pm = (pm || []).slice(0, 25); if (mu !== undefined) q.mu = (mu || []).slice(0, 25); if (remind !== undefined) q.remind = remind; savePlan(q); var s = document.getElementById('nwCal'); if (s) renderCal(); }
+    };
+
+    /* ---------- profile page order ---------- */
+    var PROFILE_ORDER = ['#pfCard', '.pf-continue', '#nwStaff', '#nwPoints', '#nwMyOrders', '#nwFirstWeek', '#nwFinish', '#nwBadges', '#nwCatName', '#nwStickers', '#nwShare', '#nwCal', '#nwDiaryCard', '#nwGuard'];
+    function orderProfile() {
+        var page = document.getElementById('account-profile'); if (!page) return;
+        var want = []; PROFILE_ORDER.forEach(function (s) { var n = page.querySelector(':scope > ' + s); if (n) want.push(n); });
+        var have = [].filter.call(page.children, function (n) { return want.indexOf(n) >= 0; });
+        if (have.every(function (n, i) { return n === want[i]; })) return;
+        var anchor = want[0]; for (var i = 1; i < want.length; i++) { anchor.after(want[i]); anchor = want[i]; }
+    }
+    (function () {
+        var page = document.getElementById('account-profile'); if (!page || !window.MutationObserver) return;
+        var q = 0; new MutationObserver(function () { if (q) return; q = requestAnimationFrame(function () { q = 0; orderProfile(); }); }).observe(page, { childList: true });
+        orderProfile();
+    })();
 
     /* ---------- doors ---------- */
     window.NewriaIdeas3 = { stickers: stickerPack };
@@ -11651,7 +11880,7 @@ body.checkout-mode #nwWa{display:none}
         try {
             renderStickers();
             var orders = await myOrders(), fw = await firstWeek(orders);
-            renderFirstWeek(fw); renderCal(myProducts(orders));
+            renderFirstWeek(fw); renderCal(allProducts(orders));
         } finally { busy = false; }
     }
     if (prof && window.MutationObserver) new MutationObserver(function () { if (prof.classList.contains('active')) setTimeout(profileRefresh, 160); }).observe(prof, { attributes: true, attributeFilter: ['class'] });
