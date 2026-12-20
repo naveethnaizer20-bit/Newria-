@@ -32,7 +32,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js']);
+const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -192,6 +192,10 @@ async function api(req, res, route) {
   if (route === 'stock') return require('./stock')(req, res, currentUser(req));        // stock levels, notify-me list, best sellers (see stock.js)
   if (route === 'report') return monitor.report(req, res);                             // problems seen in customers' browsers (see monitor.js)
   if (route === 'health') return monitor.health(req, res, currentUser(req));           // admin: store health and test email (see monitor.js)
+  if (route === 'badges') return require('./badges')(req, res, currentUser(req));        // customer badges on the profile (see badges.js)
+  if (route === 'stickers') return require('./stickers')(req, res, currentUser(req));   // which cat sticker set a customer gets (see stickers.js)
+  if (route === 'prefs') return require('./prefs')(req, res, currentUser(req));          // cat name, allergy list, opened products (see prefs.js)
+  if (route === 'weather') return require('./weather')(req, res);                      // Colombo weather for the cat's daily tip (see weather.js)
   if (route === 'backup' && req.method === 'GET') {
     // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup
     const u = currentUser(req);
