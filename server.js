@@ -440,8 +440,33 @@ async function api(req, res, route) {
 
 // ---- static files (only ./public) ----
 const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+/* Faster loading:
+   1. Text files (the website, styles, scripts) are sent compressed (Brotli, or gzip for older browsers): index.html goes from about 3.3 MB to about 1.25 MB.
+      Each file is compressed once and kept in memory until the file changes, so the server does not redo the work for every visitor.
+   2. Every file has a version tag (ETag). A returning visitor's phone asks "has it changed?" and, if not, the server answers
+      "not modified" in a few bytes and the phone shows its saved copy at once. After you upload a new version, visitors get it on their next visit. */
+const zlib = require('zlib');
+const COMPRESS = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt']);
+const packed = new Map();   /* file -> { tag, br, gz } */
+function pack(file, tag, cb) {
+  const hit = packed.get(file);
+  if (hit && hit.tag === tag) return cb(null, hit);
+  fs.readFile(file, (err, buf) => {
+    if (err) return cb(err);
+    zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }, (e1, br) => {
+      zlib.gzip(buf, { level: 9 }, (e2, gz) => {
+        if (e1 && e2) return cb(e1);
+        const out = { tag, br: e1 ? null : br, gz: e2 ? null : gz };
+        if (packed.size > 60) packed.delete(packed.keys().next().value);
+        packed.set(file, out);
+        cb(null, out);
+      });
+    });
+  });
+}
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname);
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
@@ -450,7 +475,29 @@ function serveStatic(req, res, pathname) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    const tag = 'W/"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"';
+    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff', 'ETag': tag, 'Last-Modified': st.mtime.toUTCString() };
+    const zipOk = COMPRESS.has(ext) && st.size > 1024;
+    if (zipOk) head['Vary'] = 'Accept-Encoding';
+    /* unchanged since the visitor's last visit: tell the phone to use its saved copy */
+    const inm = String(req.headers['if-none-match'] || '');
+    if (inm && inm.split(',').some(t => t.trim() === tag || t.trim() === tag.slice(2))) { res.writeHead(304, head); return res.end(); }
+    if (!inm && req.headers['if-modified-since'] && Date.parse(req.headers['if-modified-since']) >= Math.floor(st.mtimeMs / 1000) * 1000) { res.writeHead(304, head); return res.end(); }
+    const accept = String(req.headers['accept-encoding'] || '');
+    if (zipOk && /\b(br|gzip)\b/.test(accept)) {
+      return pack(file, tag, (e, p) => {
+        if (e || !p) { res.writeHead(200, head); return fs.createReadStream(file).pipe(res); }
+        const useBr = p.br && /\bbr\b/.test(accept), body = useBr ? p.br : p.gz;
+        if (!body) { res.writeHead(200, head); return fs.createReadStream(file).pipe(res); }
+        head['Content-Encoding'] = useBr ? 'br' : 'gzip'; head['Content-Length'] = body.length;
+        res.writeHead(200, head);
+        res.end(req.method === 'HEAD' ? undefined : body);
+      });
+    }
+    head['Content-Length'] = st.size;
+    res.writeHead(200, head);
+    if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
 }
