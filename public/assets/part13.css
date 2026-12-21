@@ -1,0 +1,100 @@
+
+/* ===== Home banner (3 slides): full-width banner look, product big and tilted, "Shop now" bottom right ===== */
+/* "All" box next to the search bar (laptop): black outline, same as the search bar */
+@media (min-width:900px){ body.on-home header .nw-cat>button{ border:1px solid #000!important; } }
+/* Story circles: closer together, but the gap after "Add to story" stays as it was */
+#nwStories{ gap:8px; }
+#nwStories>.nw-story.add{ margin-right:6px; }
+
+#home .home-content{ padding-bottom:0; }
+#home .desk-banners{ margin-top:30px; }
+.nwb{ position:relative; z-index:2; container-type:inline-size; margin:44px 0 0; overflow:hidden; background:#efe9e2; text-align:left; aspect-ratio:100/104; -webkit-tap-highlight-color:transparent;
+      width:calc(100% + 32px); margin-left:-16px; border-radius:0; }
+.nwb-slide{ position:absolute; inset:0; color:var(--ink,#1d1d1f); background:linear-gradient(120deg,var(--a,#f4e4d0),var(--b,#e9c9a6)); opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s .6s; overflow:hidden; font-family:var(--font-sans); }
+.nwb-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
+.nwb-slide::before{ content:''; position:absolute; width:90cqw; height:90cqw; right:-20cqw; top:-14cqw; border-radius:50%; background:radial-gradient(closest-side,rgba(255,255,255,.7),rgba(255,255,255,0)); pointer-events:none; }
+.nwb-slide::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg,rgba(255,255,255,0) 52%,rgba(255,255,255,.28) 66%,rgba(255,255,255,0) 78%); pointer-events:none; }
+.nwb-pill{ position:absolute; z-index:3; left:5cqw; top:5cqw; display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.92); color:#1d1d1f; font:500 13px var(--font-sans); padding:8px 14px 8px 12px; border-radius:12px; }
+.nwb-pill i{ width:9px; height:9px; border-radius:50%; background:var(--ac,#b4561f); }
+.nwb-art{ position:absolute; right:-6cqw; top:12cqw; width:74%; height:62%; display:flex; justify-content:center; align-items:center; pointer-events:none; }
+.nwb-art img{ height:100%; max-width:100%; object-fit:contain; mix-blend-mode:multiply; transform:rotate(14deg); transform-origin:center; }
+.nwb-copy{ position:absolute; z-index:3; left:6cqw; bottom:7cqw; width:56%; }
+.nwb-copy h2{ font-family:var(--font-serif); font-weight:600; font-size:9.4cqw; line-height:1.05; letter-spacing:-.02em; margin:0 0 6px; color:var(--ink); text-wrap:balance; }
+.nwb-copy p{ font-size:3.4cqw; line-height:1.4; margin:0; color:var(--ink); opacity:.85; }
+.nwb-btn{ appearance:none; -webkit-appearance:none; border:0; cursor:pointer; position:absolute; z-index:4; right:5cqw; bottom:7cqw; background:#1d1d1f; color:#fff; font:500 13px var(--font-sans); letter-spacing:.2px; padding:11px 22px; border-radius:999px; transition:transform .2s ease, background .2s ease; }
+.nwb-btn:hover{ background:#000; transform:translateY(-1px); }
+.nwb-btn:focus-visible, .nwb-arrow:focus-visible, .nwb-dot:focus-visible{ outline:2px solid #000; outline-offset:2px; }
+.nwb-slide.poster{ background-color:#efe9e2; background-size:cover; background-position:center; }
+.nwb-slide.poster::before, .nwb-slide.poster::after{ display:none; }
+.nwb-arrow{ position:absolute; z-index:6; top:50%; margin-top:-15px; width:30px; height:30px; padding:0; display:grid; place-items:center; border-radius:50%; border:1px solid #000; background:rgba(255,255,255,.92); color:#000; cursor:pointer; transition:background .2s ease, transform .2s ease; }
+.nwb-arrow:hover{ background:#fff; transform:scale(1.08); }
+.nwb-arrow svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.nwb-prev{ left:8px; } .nwb-next{ right:8px; }
+.nwb-dots{ position:absolute; z-index:6; right:5cqw; top:calc(5cqw + 13px); display:flex; gap:7px; pointer-events:none; }
+.nwb-dot{ pointer-events:auto; width:7px; height:7px; padding:0; border:0; border-radius:999px; background:rgba(0,0,0,.28); cursor:pointer; transition:width .3s ease, background .3s ease; }
+.nwb-dot.on{ width:22px; background:#000; }
+
+/* Laptop and tablet */
+@media (min-width:600px){
+  .nwb{ width:100%; margin:30px 0 0; border-radius:16px; aspect-ratio:3.3/1; max-height:440px; box-shadow:var(--shadow-card); }
+  .nwb-pill{ left:4.5cqw; top:3cqw; font-size:clamp(12px,1.15cqw,14px); }
+  .nwb-art{ right:5cqw; top:-8%; width:34%; height:116%; }
+  .nwb-copy{ left:4.5cqw; bottom:4.2cqw; width:52%; }
+  .nwb-copy h2{ font-size:clamp(28px,5cqw,66px); margin-bottom:clamp(6px,.9cqw,12px); }
+  .nwb-copy p{ font-size:clamp(13px,1.4cqw,18px); max-width:30em; }
+  .nwb-btn{ right:4.5cqw; bottom:4.2cqw; font-size:clamp(13px,1.2cqw,15px); padding:clamp(10px,1.1cqw,14px) clamp(22px,2.4cqw,32px); }
+  .nwb-arrow{ margin-top:-17px; width:34px; height:34px; }
+  .nwb-prev{ left:14px; } .nwb-next{ right:14px; }
+  .nwb-dots{ right:4.5cqw; top:calc(3cqw + 14px); }
+}
+
+/* ===== Layout polish ===== */
+/* Laptop: logo and Contact us closer to the corners, larger profile and cart icons */
+@media (min-width:900px){
+  body>header{ padding-left:20px!important; padding-right:20px!important; }
+  .header-actions .cart-icon-btn{ padding:5px; }
+  .header-actions .cart-icon-btn svg{ width:34px; height:34px; }
+  .hdr-avatar{ width:34px; height:34px; }
+  .profile-icon-btn.has-initials .hdr-avatar{ font-size:13px; }
+}
+/* Our brands: heading and both tiles centred (laptop and phone) */
+.hm-brand{ align-items:center; text-align:center; }
+.hm-brand b{ text-align:center; }
+/* Create your own routine: Add a product on its own row, Save routine and Start over side by side below it (same height) */
+#routine-page .myr-add{ display:block; box-sizing:border-box; width:100%; min-width:0; height:48px; padding:0 14px; margin:2px 0 4px; border-radius:16px; font-size:14px; }
+#routine-page .myr-actions{ display:flex; flex-direction:row; justify-content:stretch; gap:10px; margin-top:14px; }
+#routine-page .myr-save{ flex:1 1 auto; min-width:0; width:auto; height:48px; padding:0 14px; border-radius:999px; font-size:14px; }
+#routine-page .myr-ghost{ flex:0 0 auto; width:auto; height:48px; padding:0 24px; border-radius:999px; font-size:14px; }
+@media (min-width:900px){
+  #routine-page .myr-add, #routine-page .myr-actions{ max-width:420px; margin-left:auto; margin-right:auto; }
+  #routine-page .myr-add{ margin-top:12px; }
+  /* search bar in the middle of the page */
+  #routine-page>.desk-search-slot.nw-inl{ margin:2px auto 18px!important; justify-self:center; }
+}
+/* Space under the search bar on inner pages (not the front screen, not Create your own routine) */
+.desk-search-slot.nw-inl{ margin-bottom:34px!important; }
+#routine-page>.desk-search-slot.nw-inl{ margin-bottom:18px!important; }
+/* Less empty space above About Us on inner pages */
+.page:not(#home){ padding-bottom:16px; }
+@media (min-width:900px){ .page:not(#home){ padding-bottom:20px; } }
+body:not(.on-home) .about-section{ margin-top:8px; }
+
+/* ===== Newria Community: transparent glass message box, home page visible through it ===== */
+#nwComm .nwc-scrim{ background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#nwComm .nwc-panel{ left:0; right:0; top:0; bottom:0; width:100%; max-width:none; height:100%; max-height:100dvh; box-sizing:border-box; padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px); border-radius:0;
+  background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,.14)); -webkit-backdrop-filter:blur(16px) saturate(1.35); backdrop-filter:blur(16px) saturate(1.35);
+  border:0; box-shadow:none; opacity:0; transform:translateX(-100%); transition:transform .32s cubic-bezier(.22,.8,.3,1), opacity .25s ease; }
+#nwComm.open .nwc-panel{ opacity:1; transform:none; }
+/* header (logo, title, close), emoji reactions and the "messaging is restricted" note */
+#nwComm .nwc-head{ position:static; padding:calc(14px + env(safe-area-inset-top,0px)) 14px 12px 16px; border-bottom:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.78); }
+#nwComm .nwc-list{ flex:1 1 auto; min-height:0; padding:14px 14px 16px; }
+#nwComm .nwc-bub{ background:rgba(255,255,255,.62); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.75); box-shadow:0 4px 18px rgba(0,0,0,.07); }
+#nwComm .nwc-comp{ background:rgba(255,255,255,.78); border-top:1px solid rgba(0,0,0,.08); }
+#nwComm .nwc-in input{ background:rgba(255,255,255,.72); }
+/* full screen on laptop: messages kept in a comfortable centred column */
+@media (min-width:900px){ #nwComm .nwc-panel{ top:0; width:100%; max-height:100dvh; box-shadow:none; }
+  #nwComm .nwc-head{ padding-left:max(16px,calc((100% - 760px) / 2)); padding-right:max(14px,calc((100% - 760px) / 2)); }
+  #nwComm .nwc-list{ padding-left:max(14px,calc((100% - 760px) / 2)); padding-right:max(14px,calc((100% - 760px) / 2)); }
+  #nwComm .nwc-comp{ padding-left:max(12px,calc((100% - 760px) / 2)); padding-right:max(12px,calc((100% - 760px) / 2)); } }
+@media (prefers-reduced-motion:reduce){ #nwComm .nwc-panel{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ .nwb-slide, .nwb-slide.on, .nwb-btn, .nwb-arrow, .nwb-dot{ transition:none; } }
