@@ -32,7 +32,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json']);
+const PRIVATE_NAMES = new Set(['admin.js', 'admin.json', 'roles.js', 'server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'slips.js', 'slips', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json', 'buddy.js', 'buddy.json', 'game.js', 'game.json']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -107,6 +107,16 @@ function cleanup() {
   db.codes = (db.codes || []).filter(c => c.expires > now);
 }
 
+// remove an account and its log ins (used by the owner's "Delete customer data" in admin.js)
+function dropUser(id) {
+  db.users = db.users.filter(u => u.id !== id);
+  db.sessions = db.sessions.filter(s => s.userId !== id);
+  db.resets = db.resets.filter(r => r.userId !== id);
+  save();
+}
+// the games were removed: delete their old data file
+try { fs.unlinkSync(path.join(DATA_DIR, 'game.json')); } catch (e) { /* already gone */ }
+
 // ---- crypto helpers ----
 const sha256 = v => crypto.createHash('sha256').update(v).digest('hex');
 function hashPassword(pw) {
@@ -122,7 +132,8 @@ function verifyPassword(pw, stored) {
   return crypto.timingSafeEqual(expected, actual);
 }
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', isAdmin: ADMIN_EMAILS.includes(String(u.email || '').toLowerCase()) });
+const roles = require('./roles');   /* owner (ADMIN_EMAILS) and staff added in the admin dashboard */
+const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', isAdmin: roles.isAdmin(u), role: roles.role(u) });
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -184,22 +195,25 @@ async function api(req, res, route) {
   cleanup();
 
   if (route === 'news' && req.method === 'GET') return handleNews(req, res, send);
-  if (route === 'stories') return require('./stories-server')(req, res, currentUser(req));   // stories + Latest news (guests allowed, user is null)
-  if (route === 'community') return require('./community')(req, res, currentUser(req));   // Newria Community channel
+  if (route === 'stories') return require('./stories-server')(req, res, currentUser(req), () => db.users);   // stories + Latest news (guests allowed, user is null)
+  if (route === 'community') return require('./community')(req, res, currentUser(req), () => db.users);   // Newria Community channel
   if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
   if (route === 'orders') return require('./orders')(req, res, currentUser(req));      // order saving + tracking (see orders.js)
+  if (route === 'slips') return require('./slips')(req, res, currentUser(req));        // payment slips read and checked by Newria AI (see slips.js)
   if (route === 'reviews') return require('./reviews')(req, res, currentUser(req));    // product ratings and reviews (see reviews.js)
   if (route === 'stock') return require('./stock')(req, res, currentUser(req));        // stock levels, notify-me list, best sellers (see stock.js)
   if (route === 'report') return monitor.report(req, res);                             // problems seen in customers' browsers (see monitor.js)
   if (route === 'health') return monitor.health(req, res, currentUser(req));           // admin: store health and test email (see monitor.js)
   if (route === 'badges') return require('./badges')(req, res, currentUser(req));        // customer badges on the profile (see badges.js)
   if (route === 'stickers') return require('./stickers')(req, res, currentUser(req));   // which cat sticker set a customer gets (see stickers.js)
+  if (route === 'buddy') return require('./buddy')(req, res, currentUser(req), () => db.users);          // routine buddy: streaks and nudges between two friends (see buddy.js)
   if (route === 'prefs') return require('./prefs')(req, res, currentUser(req));          // cat name, allergy list, opened products (see prefs.js)
+  if (route === 'admin') return require('./admin')(req, res, currentUser(req), { users: () => db.users, dropUser });   // admin dashboard: insights, points, moderation, stickers, staff, customer data (see admin.js)
   if (route === 'weather') return require('./weather')(req, res);                      // Colombo weather for the cat's daily tip (see weather.js)
   if (route === 'backup' && req.method === 'GET') {
     // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup
     const u = currentUser(req);
-    if (!u || !ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return send(res, 403, { error: 'Admins only.' });
+    if (!roles.isOwner(u)) return send(res, 403, { error: 'Only the owner can download a backup.' });
     const out = { app: 'Newria', made: new Date().toISOString(), files: {} };
     let names = []; try { names = fs.readdirSync(DATA_DIR).filter(n => n.endsWith('.json') && n !== 'monitor-state.json'); } catch (e) {}
     for (const n of names) {
@@ -297,6 +311,30 @@ async function api(req, res, route) {
     const ok = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, hashPassword('x')), false);
     if (!ok) console.log('[login failed] %s for %s (accounts stored: %d)', user ? 'wrong password' : 'no account with this email', email, db.users.length);
     if (!ok) return send(res, 401, { error: 'Incorrect email or password.' });
+    if (roles.isAdmin(user)) {
+      /* owner and staff accounts also need a 6 digit code we email them each time they sign in */
+      const code = String(body.code || '').replace(/\D/g, '');
+      db.codes = (db.codes || []).filter(c => c.expires > Date.now());
+      const pending = db.codes.find(c => c.kind === 'login' && c.email === email);
+      if (!code || body.resend) {
+        if (pending && Date.now() - pending.sentAt < 30e3) return send(res, 200, { needCode: true, info: 'We already sent you a code. Please check your email.' });
+        if (limited('lcode:' + email, 8, 3600e3)) return send(res, 429, { error: 'Too many codes requested. Please try again later.' });
+        const fresh = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+        db.codes = db.codes.filter(c => !(c.kind === 'login' && c.email === email));
+        db.codes.push({ kind: 'login', email, hash: sha256('login:' + email + ':' + fresh), expires: Date.now() + CODE_TTL, tries: 0, sentAt: Date.now() });
+        save();
+        try {
+          await sendMail(email, 'Your Newria sign in code: ' + fresh,
+            `Your Newria admin sign in code is: ${fresh}\n\nIt is valid for 10 minutes. If you did not try to sign in, change your password straight away.`,
+            `<p>Your Newria admin sign in code is:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;margin:10px 0">${fresh}</p><p>It is valid for 10 minutes. If you did not try to sign in, change your password straight away.</p>`);
+        } catch (err) { console.error('Sign in code email failed:', err.message); return send(res, 500, { error: 'We could not send the sign in code right now. Please try again later.' }); }
+        return send(res, 200, { needCode: true });
+      }
+      if (!pending) return send(res, 400, { error: 'This code has expired. Please tap "Send a new code".', needCode: true });
+      if (pending.tries >= CODE_TRIES) return send(res, 400, { error: 'Too many wrong codes. Please tap "Send a new code".', needCode: true });
+      if (sha256('login:' + email + ':' + code) !== pending.hash) { pending.tries++; save(); return send(res, 400, { error: 'That code is not correct. Please check the email and try again.', needCode: true }); }
+      db.codes = db.codes.filter(c => c !== pending);
+    }
     const cookie = startSession(user, !!body.remember);
     save();
     return send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookie });
@@ -389,7 +427,7 @@ async function api(req, res, route) {
     let codes = {}; try { codes = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* none yet */ }
     if (body.register) {
       const u = currentUser(req);
-      if (!u || !ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return send(res, 403, { error: 'Admins only.' });
+      if (!roles.isAdmin(u)) return send(res, 403, { error: 'Admins only.' });
       codes[key] = { product: String(body.product || '').trim().slice(0, 120), code: String(body.code).slice(0, 80), added: new Date().toISOString() };
       fs.writeFileSync(file, JSON.stringify(codes, null, 2));
       return send(res, 200, { ok: true, authentic: true, product: codes[key].product });

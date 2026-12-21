@@ -15,8 +15,8 @@ const { check } = require('./moderate');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'reviews.json');
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const BAD = /\b(fuck|shit|bitch|asshole|bastard|slut|whore|dick|cunt|nigg|rape|kill yourself)\w*/i;
 const norm = s => String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
 
@@ -98,7 +98,7 @@ module.exports = async function handleReviews(req, res, user) {
     if (body.action === 'delete') {
       const d = read(), list = d.reviews[key] || [], r = list.find(x => x.id === body.id);
       if (!r) return send(res, 404, { error: 'Review not found.' });
-      if (r.uid !== String(user.id) && !isAdmin(user)) return send(res, 403, { error: 'You can only delete your own review.' });
+      if (r.uid !== String(user.id) && !roles.isOwner(user)) return send(res, 403, { error: 'You can only delete your own review.' });
       d.reviews[key] = list.filter(x => x !== r);
       write(d);
       return send(res, 200, { ok: true, ...stats(d.reviews[key]) });

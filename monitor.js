@@ -25,8 +25,8 @@ const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : pat
 const STATE = path.join(DATA_DIR, 'monitor-state.json');
 const EVERY = 10 * 60e3;
 const REMIND = 24 * 3600e3;
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isOwner;   /* store health is for the owner (see roles.js) */
 
 let opt = {}, state = { issues: {}, lastRun: 0, lastBeat: 0, clean: true, mails: [], started: 0 }, current = {}, running = false;
 const errLog = [];        /* server errors from console.error, last 30 minutes */

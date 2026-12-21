@@ -16,8 +16,8 @@ const read = () => { try { const d = JSON.parse(fs.readFileSync(DB, 'utf8')); re
 const write = d => { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(DB + '.tmp', JSON.stringify(d)); fs.renameSync(DB + '.tmp', DB); };
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
 
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const BAD = /\b(fuck|shit|bitch|asshole|bastard|slut|whore|dick|cunt|nigg|rape|kill yourself|hate you|scam|fraud|fake|useless|garbage|trash|rubbish)\w*/i;
 
 const catalogue = () => [...new Set([...fs.readFileSync(fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public', 'index.html') : path.join(__dirname, 'index.html'), 'utf8')
@@ -69,14 +69,17 @@ async function safeComment(text) { return !BAD.test(text); }
 const showComment = (c, uid) => ({ id: c.id || '', name: c.name, photo: c.photo || '', text: c.text || '', sticker: c.sticker || '', at: c.at || 0,
   mine: !!uid && c.uid === uid, liked: !!uid && (c.likes || []).includes(uid), likes: (c.likes || []).length });
 
-module.exports = async (req, res, user) => {
+const badgesOf = (uid, users) => { try { return require('./badges').publicFor(uid, users); } catch (e) { return null; } };   /* earned badges the writer chose to show (badges.js) */
+
+module.exports = async (req, res, user, accounts) => {
+  const users = () => { try { return typeof accounts === 'function' ? accounts() : []; } catch (e) { return []; } };
   const uid = user ? String(user.id || user.email) : '';
   const live = list => list.filter(s => Date.now() - s.at < 864e5);
   try {
     if (req.method === 'GET') {
       const d = read(), counts = {}, liked = [];
       for (const [k, ids] of Object.entries(d.likes)) { counts[k] = ids.length; if (uid && ids.includes(uid)) liked.push(k); }
-      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, comments: (s.comments || []).filter(c => !c.reported).map(c => showComment(c, uid)), mine: !!uid && owner === uid })) });
+      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, badges: badgesOf(owner, users()) || undefined, comments: (s.comments || []).filter(c => !c.reported).map(c => showComment(c, uid)), mine: !!uid && owner === uid })) });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed.' });
     let raw = '';
@@ -114,7 +117,7 @@ module.exports = async (req, res, user) => {
         return send(res, 200, { ok: true, liked, count: ids.size });
       }
       if (action === 'delete-comment') {
-        if (c.uid !== uid && s.uid !== uid && !isAdmin(user)) return send(res, 403, { error: 'You can only delete your own comments.' });
+        if (c.uid !== uid && s.uid !== uid && !roles.isOwner(user)) return send(res, 403, { error: 'You can only delete your own comments.' });
         s.comments = s.comments.filter(x => x !== c); write(d);
         return send(res, 200, { ok: true });
       }

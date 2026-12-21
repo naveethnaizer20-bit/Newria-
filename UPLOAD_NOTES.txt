@@ -1,0 +1,18 @@
+Newria: the complete set of website files, with every change made on 21 December 2026
+
+HOW TO UPLOAD TO GITHUB
+1. Put everything in the "public" folder into your repository's public/ folder (replace the old files).
+2. Put all the .js files in the main folder of your repository (replace the old files).
+3. DELETE game.js from your repository (the game was removed).
+4. Do NOT touch public/images (your photos stay as they are).
+5. Do NOT upload authenticity.html yet (it is still a draft).
+
+RENDER SETTINGS (Environment) BEFORE YOU REDEPLOY
+- NEWRIA_BANK_ACCOUNT  = your bank account number (digits only). Type it in Render yourself.
+- NEWRIA_BANK_NAME     = the account holder name as it shows on slips (optional).
+- ADMIN_EMAILS, GEMINI_API_KEY, DATA_DIR=/var/data stay as they are.
+Then redeploy.
+
+STILL NEEDED
+- Your WhatsApp number for CHECKOUT_CONFIG.orderWhatsApp in index.html (the slip button uses Instagram until then).
+- Your bank details for CHECKOUT_CONFIG.bank in index.html.

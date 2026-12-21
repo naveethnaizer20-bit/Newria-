@@ -7,6 +7,8 @@
  *   { action: 'list', status? }                 admins only              -> { orders: [...] } (with customer details)
  *   { action: 'status', no, status, note? }     admins only              -> { ok, order }
  *   { action: 'points' }                        logged-in customers      -> { points, log }
+ *   Payment slips are read and checked by Newria AI in slips.js (POST /api/slips).
+ *   { action: 'paid', no, paid, ref? }          admins only              -> { ok, order }   payment slip received (moves a placed order to confirmed)
  * Loyalty points: Rs 100 spent = 1 point (on items after discounts, not delivery), added when the order is marked delivered.
  * 1 point = Rs 1 off at checkout. Points used on an order come back if it is cancelled. Saved in DATA_DIR/loyalty.json.
  * Statuses: placed > confirmed > packed > shipped > delivered (or cancelled).
@@ -17,8 +19,8 @@ const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'orders.json');
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const STATUSES = ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
 const MAX_ORDERS = 5000;
 const LOYALTY_FILE = path.join(DATA_DIR, 'loyalty.json');
@@ -26,12 +28,15 @@ const POINT_EVERY = 100;            /* Rs spent for 1 point */
 
 function readPts() { try { const d = JSON.parse(fs.readFileSync(LOYALTY_FILE, 'utf8')); return { users: d.users || {} }; } catch (e) { return { users: {} }; } }
 function writePts(d) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(LOYALTY_FILE + '.tmp', JSON.stringify(d)); fs.renameSync(LOYALTY_FILE + '.tmp', LOYALTY_FILE); }
-function addPoints(uid, delta, why, no) {
+function addPoints(uid, delta, why, no, extra) {
   if (!uid || !delta) return 0;
   const d = readPts(), u = d.users[uid] = d.users[uid] || { points: 0, log: [] };
   const real = delta < 0 ? -Math.min(u.points, -delta) : delta;
   u.points += real;
-  u.log = u.log.concat({ d: real, why, no, at: Date.now() }).slice(-60);
+  const e = { d: real, why, no, at: Date.now() };
+  if (extra && extra.note) e.note = String(extra.note).slice(0, 120);   /* a points change made by the owner: the reason and who made it */
+  if (extra && extra.by) e.by = String(extra.by).slice(0, 120);
+  u.log = u.log.concat(e).slice(-200);
   writePts(d);
   return real;
 }
@@ -64,12 +69,18 @@ function view(o, full) {
   const v = {
     no: o.no, at: o.at, status: o.status, history: o.history || [], note: o.note || '',
     items: (o.items || []).map(i => ({ id: i.id, name: i.name, brand: i.brand, price: i.price, qty: i.qty, img: i.img || '' })),
-    subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, method: o.method, points: o.points || 0, earned: o.earned || 0,
+    subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, method: o.method, points: o.points || 0, earned: o.earned || 0, reorder: !!o.reorder, test: !!o.test, paid: !!o.paid, paidAt: o.paid ? o.paid.at : 0, paidRef: full && o.paid ? (o.paid.ref || '') : '',
     pointsNote: full ? (o.pointsNote || '') : '',
-    shipping: full ? o.shipping : { name: String((o.shipping || {}).name || '').split(' ')[0], city: (o.shipping || {}).city || '', district: (o.shipping || {}).district || '' }
+    shipping: full ? o.shipping : { name: String((o.shipping || {}).name || '').split(' ')[0], city: (o.shipping || {}).city || '', district: (o.shipping || {}).district || '' },
+    slip: o.slips && o.slips.length ? slips().slipSummary(o) : null      /* the customer's view of their latest payment slip */
   };
   return v;
 }
+function slips() { return require('./slips'); }
+/* owner and staff: the order with the AI checks of its payment slips */
+function adminView(o) { const v = view(o, true); v.slips = (o.slips || []).map(slips().adminSlip); return v; }
+
+const REORDER_POINTS = 100;   /* Never run out: points for a one tap reorder */
 
 module.exports = async function handleOrders(req, res, user) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
@@ -101,18 +112,29 @@ module.exports = async function handleOrders(req, res, user) {
       /* points used at checkout: only for signed-in customers, never more than they have or than the items cost */
       let pointsUsed = 0;
       const want = Math.min(num(o.points), num(o.subtotal));
-      if (want && user) pointsUsed = -addPoints(String(user.id), -want, 'used', no);
+      const test = isAdmin(user);   /* orders placed by owner or staff accounts are test orders: no points, badges or insights */
+      if (want && user && !test) pointsUsed = -addPoints(String(user.id), -want, 'used', no);
+      /* Never run out: a one tap reorder of one product this customer had delivered before earns 100 points
+         (or the usual points if that is more) when it is delivered. Once every 30 days per product. */
+      let reorder = false;
+      if (o.reorder === true && user && !test && items.length === 1) {
+        const key = i => String((i.brand || '') + ' ' + String(i.name || '').split(' · ')[0]).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const k = key(items[0]), mine = d.orders.filter(x => x.userId === String(user.id) && x.status !== 'cancelled');
+        const had = mine.some(x => x.status === 'delivered' && (x.items || []).some(i => key(i) === k));
+        const recentBonus = mine.some(x => x.reorder && now - x.at < 30 * 864e5 && (x.items || []).some(i => key(i) === k));
+        reorder = had && !recentBonus;
+      }
       const st = stock(); if (st) st.adjust(items, -1);
       d.orders.push({
         no, at: now, userId: user ? String(user.id) : '', email: str(s.email || (user && user.email), 200).toLowerCase(), phone: digits(s.phone),
         items, subtotal: num(o.subtotal), discount: num(o.discount), delivery: num(o.delivery), total: num(o.total), method: str(o.method, 20),
         shipping: { name: str(s.name, 100), phone: str(s.phone, 30), email: str(s.email, 200), address1: str(s.address1, 200), address2: str(s.address2, 200), city: str(s.city, 80), district: str(s.district, 60), postal: str(s.postal, 12), notes: str(s.notes, 400) },
-        status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: pointsUsed,
+        status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: pointsUsed, reorder, test,
         pointsNote: want && pointsUsed < want ? 'Customer asked to use ' + want + ' points but had ' + pointsUsed + '.' : ''
       });
       if (d.orders.length > MAX_ORDERS) d.orders = d.orders.slice(-MAX_ORDERS);
       write(d);
-      return send(res, 200, { ok: true, no });
+      return send(res, 200, { ok: true, no, reorder });
     }
 
     if (action === 'track') {
@@ -130,7 +152,7 @@ module.exports = async function handleOrders(req, res, user) {
 
     if (action === 'points') {
       const u = readPts().users[String(user.id)] || { points: 0, log: [] };
-      return send(res, 200, { points: u.points, log: u.log.slice().reverse().slice(0, 20), every: POINT_EVERY });
+      return send(res, 200, { points: u.points, log: u.log.slice().reverse().slice(0, 20).map(e => ({ d: e.d, why: e.why, no: e.no, at: e.at, note: e.note || '' })), every: POINT_EVERY });
     }
 
     if (action === 'mine') {
@@ -143,8 +165,34 @@ module.exports = async function handleOrders(req, res, user) {
 
     if (action === 'list') {
       const st = STATUSES.includes(body.status) ? body.status : '';
-      const list = read().orders.filter(o => !st || o.status === st).sort((a, b) => b.at - a.at).slice(0, 300);
-      return send(res, 200, { orders: list.map(o => view(o, true)) });
+      const all = read().orders, list = all.filter(o => !st || o.status === st).sort((a, b) => b.at - a.at).slice(0, 300);
+      const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return send(res, 200, { orders: list.map(o => {
+        const v = adminView(o);
+        if (o.reorder && o.userId) {
+          const prev = all.filter(x => x.userId === o.userId && x.at < o.at && x.status !== 'cancelled' && x.shipping).sort((a, b) => b.at - a.at)[0];
+          if (prev) {
+            const a = o.shipping || {}, b = prev.shipping || {}, ch = [];
+            if (norm(a.address1 + a.address2 + a.city + a.district) !== norm(b.address1 + b.address2 + b.city + b.district)) ch.push('address');
+            if (digits(a.phone) !== digits(b.phone)) ch.push('phone');
+            if (ch.length) v.changed = ch;
+          }
+        }
+        return v;
+      }) });
+    }
+
+    if (action === 'paid') {
+      /* the owner or staff found the customer's payment slip (WhatsApp, with the order number) and marks the order paid */
+      const d = read(), o = d.orders.find(x => x.no === str(body.no, 20).toUpperCase().replace(/^NW/, '#NW'));
+      if (!o) return send(res, 404, { error: 'Order not found.' });
+      if (body.paid === false) delete o.paid;
+      else {
+        o.paid = { at: Date.now(), by: String(user.email || ''), ref: str(body.ref, 60) };
+        if (o.status === 'placed') { o.status = 'confirmed'; o.history = (o.history || []).concat({ s: 'confirmed', at: Date.now() }); }
+      }
+      write(d);
+      return send(res, 200, { ok: true, order: adminView(o) });
     }
 
     if (action === 'status') {
@@ -164,11 +212,11 @@ module.exports = async function handleOrders(req, res, user) {
           if (stk) stk.adjust(o.items, -1);
           if (o.userId && o.points) o.points = -addPoints(o.userId, -o.points, 'used', o.no);
         }
-        if (st === 'delivered' && o.userId && !o.earned) o.earned = addPoints(o.userId, Math.floor(Math.max(0, num(o.subtotal) - num(o.discount) - num(o.points)) / POINT_EVERY), 'earned', o.no);
+        if (st === 'delivered' && o.userId && !o.earned && !o.test) { const pts = Math.floor(Math.max(0, num(o.subtotal) - num(o.discount) - num(o.points)) / POINT_EVERY); o.earned = addPoints(o.userId, o.reorder ? Math.max(pts, REORDER_POINTS) : pts, o.reorder ? 'reorder' : 'earned', o.no); }
       }
       if (body.note !== undefined) o.note = str(body.note, 300);
       write(d);
-      return send(res, 200, { ok: true, order: view(o, true) });
+      return send(res, 200, { ok: true, order: adminView(o) });
     }
 
     return send(res, 400, { error: 'Unknown action.' });
@@ -178,3 +226,7 @@ module.exports = async function handleOrders(req, res, user) {
   }
 };
 module.exports.read = read;
+module.exports.adminView = adminView;   /* used by slips.js */
+module.exports.addPoints = addPoints;   /* used by admin.js */
+module.exports.readPts = readPts;
+module.exports.REORDER_POINTS = 100;

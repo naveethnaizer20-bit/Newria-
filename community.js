@@ -14,8 +14,8 @@ const crypto = require('crypto');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'community.json');
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const MAX_MESSAGES = 200;
 const { check } = require('./moderate');   // Newria AI checks customer messages before they appear (see moderate.js)
 const recent = new Map();                  // customer uid -> times of recent messages (stops flooding)
@@ -31,9 +31,15 @@ function write(d) {
 }
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
 const counts = m => { const out = {}; for (const [e, ids] of Object.entries(m.reacts || {})) if (ids.length) out[e] = ids.length; return out; };
-const view = (m, uid) => ({ id: m.id, name: m.name, text: m.text, image: m.image || '', at: m.at, reactions: counts(m), team: !m.uid, mine: !!uid && m.uid === uid });
+const view = (m, uid, users) => {
+  const v = { id: m.id, name: m.name, text: m.text, image: m.image || '', at: m.at, reactions: counts(m), team: !m.uid, mine: !!uid && m.uid === uid };
+  if (m.uid && users) { const b = badgesOf(m.uid, users); if (b) v.badges = b; }   /* earned badges the writer chose to show (badges.js) */
+  return v;
+};
+const badgesOf = (uid, users) => { try { return require('./badges').publicFor(uid, users); } catch (e) { return null; } };
 
-module.exports = async function handleCommunity(req, res, user) {
+module.exports = async function handleCommunity(req, res, user, accounts) {
+  const users = () => { try { return typeof accounts === 'function' ? accounts() : []; } catch (e) { return []; } };
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
   let body;
   try {
@@ -44,7 +50,7 @@ module.exports = async function handleCommunity(req, res, user) {
 
   try {
     const action = body.action;
-    if (action === 'list') { const me = user ? String(user.id || user.email) : ''; return send(res, 200, { messages: read().messages.map(m => view(m, me)) }); }
+    if (action === 'list') { const me = user ? String(user.id || user.email) : ''; return send(res, 200, { messages: read().messages.map(m => view(m, me, users())) }); }
 
     if (!user) return send(res, 401, { error: 'Please log in first.' });
     const uid = String(user.id || user.email);
@@ -66,13 +72,13 @@ module.exports = async function handleCommunity(req, res, user) {
       const m = { id: crypto.randomUUID(), uid, name: parts[0] + (parts[1] ? ' ' + parts[1][0].toUpperCase() + '.' : ''), text, image: '', at: now, reacts: {} };
       d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
       write(d);
-      return send(res, 200, { ok: true, message: view(m, uid) });
+      return send(res, 200, { ok: true, message: view(m, uid, users()) });
     }
 
     if (action === 'delete') {
       const d = read(), m = d.messages.find(x => x.id === body.id);
       if (!m) return send(res, 404, { error: 'Message not found.' });
-      if (m.uid !== uid && !isAdmin(user)) return send(res, 403, { error: 'You can only delete your own messages.' });
+      if (m.uid !== uid && !roles.isOwner(user)) return send(res, 403, { error: 'You can only delete your own messages.' });
       d.messages = d.messages.filter(x => x !== m);
       write(d);
       return send(res, 200, { ok: true });
@@ -86,7 +92,18 @@ module.exports = async function handleCommunity(req, res, user) {
       const m = { id: crypto.randomUUID(), name: 'Newria Team', text, image, at: Date.now(), reacts: {} };
       d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
       write(d);
-      return send(res, 200, { ok: true, message: view(m, uid) });
+      return send(res, 200, { ok: true, message: view(m, uid, users()) });
+    }
+
+    if (action === 'report') {
+      /* a customer reports another customer's message; the owner sees it in the admin dashboard (see admin.js) */
+      if (!isAdmin(user) && limitedReport(uid)) return send(res, 429, { error: 'Please wait a little before reporting again.' });
+      const d = read(), m = d.messages.find(x => x.id === body.id);
+      if (!m || !m.uid || m.uid === uid) return send(res, 400, { error: 'This message cannot be reported.' });
+      const r = new Set(m.reports || []); r.add(uid); m.reports = [...r].slice(-50);
+      m.reportWhy = String(body.why || '').replace(/\s+/g, ' ').trim().slice(0, 120) || m.reportWhy || '';
+      write(d);
+      return send(res, 200, { ok: true });
     }
 
     if (action === 'react') {
@@ -110,3 +127,7 @@ module.exports = async function handleCommunity(req, res, user) {
   }
 };
 module.exports.isAdmin = isAdmin;
+module.exports.read = read;
+module.exports.write = write;
+const reportHits = new Map();
+function limitedReport(uid) { const now = Date.now(), a = (reportHits.get(uid) || []).filter(t => now - t < 3600e3); a.push(now); reportHits.set(uid, a); if (reportHits.size > 5000) reportHits.clear(); return a.length > 10; }

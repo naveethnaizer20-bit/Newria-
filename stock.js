@@ -14,8 +14,8 @@ const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'stock.json');
-const ADMINS = (process.env.ADMIN_EMAILS || process.env.NOTIFY_EMAIL || 'newria.lk@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = u => !!u && ADMINS.includes(String(u.email || '').toLowerCase());
+const roles = require('./roles');
+const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const norm = s => String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
 const itemKey = i => norm(String(i.brand || '') + String(i.name || '').split(' · ')[0]);
 
@@ -85,7 +85,7 @@ async function handleStock(req, res, user) {
       if (!key) return send(res, 400, { error: 'Unknown product.' });
       const d = read(), q = body.qty === '' || body.qty === null || body.qty === undefined ? null : Math.round(Number(body.qty));
       if (q === null) delete d.stock[key];
-      else if (!Number.isFinite(q) || q < 0 || q > 100000) return send(res, 400, { error: 'Enter a number from 0 upwards, or leave it empty.' });
+      else if (!Number.isFinite(q) || q < 0 || q > 100000) return send(res, 400, { error: 'Enter a number from 0 upwards or leave it empty.' });
       else d.stock[key] = q;
       write(d);
       return send(res, 200, { ok: true, qty: q });
