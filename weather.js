@@ -40,7 +40,7 @@ async function refresh(name, w) {
     let uvMax = null, rainChance = null;
     list.forEach(e => {
       if (colomboDay(Date.parse(e.time)) !== today) return;
-      const uv = num(((e.data || {}).instant || {}).details && e.data.instant.details.ultraviolet_index_clear_sky);
+      const uv = Date.parse(e.time) + 3600e3 <= now ? null : num(((e.data || {}).instant || {}).details && e.data.instant.details.ultraviolet_index_clear_sky);
       if (uv != null) uvMax = Math.max(uvMax || 0, uv);
       ['next_1_hours', 'next_6_hours', 'next_12_hours'].forEach(k => {
         const p = num((((e.data || {})[k] || {}).details || {}).probability_of_precipitation);
@@ -54,7 +54,7 @@ async function refresh(name, w) {
 }
 
 module.exports = async function weather(req, res) {
-  const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }); res.end(JSON.stringify(obj)); };
+  const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(obj)); };
   const q = new URLSearchParams(String(req.url || '').split('?')[1] || '').get('district') || '';
   const name = Object.keys(PLACES).find(k => k.toLowerCase() === q.trim().toLowerCase()) || 'Colombo';
   const w = store[name] = store[name] || { cache: null, at: 0, busy: null, lastMod: '' };
@@ -63,5 +63,7 @@ module.exports = async function weather(req, res) {
     await w.busy;
   }
   if (!w.cache) return send(503, { error: 'Weather is not available right now.' });
-  send(200, w.cache);
+  // No UV between 6 pm and 6 am in Sri Lanka, whatever time the saved reading was taken.
+  const hour = new Date(Date.now() + 5.5 * 3600e3).getUTCHours(), night = hour >= 18 || hour < 6;
+  send(200, Object.assign({}, w.cache, { night }, night ? { uv: 0, uvMax: 0 } : {}));
 };
