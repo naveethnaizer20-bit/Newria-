@@ -12564,6 +12564,9 @@ body:has(#nwStkOffer) #nwNightCard{display:none}
          [16, 'Reindeer antlers', 250], [37, 'Valentine’s hearts', 250], [8, 'Birthday party hat', 300], [47, 'Froggy hat', 300], [34, 'Cowboy', 400], [3, 'Bunny spa headband', 500], [28, 'Pirate captain', 600], [27, 'Wizard night', 700], [57, 'Little angel', 800], [1, 'Rose flower crown', 1000]
         ].forEach(function (o) { var k = 'n' + o[0]; OF_FRAG[k] = a[k]; OUTFITS.push(o[2] ? { k: k, name: o[1], points: o[2] } : { k: k, name: o[1], free: true }); });
     })();
+    /* free outfits first (bow, then this month's, then other seasons), points outfits underneath */
+    (function () { var m = new Date().getMonth() + 1; function rank(o) { return o.free ? 0 : o.points ? 3 : o.season.indexOf(m) >= 0 ? 1 : 2; } OUTFITS.sort(function (a, b) { return rank(a) - rank(b) || (a.points || 0) - (b.points || 0); }); })();
+
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     function ofBy(k) { return OUTFITS.find(function (o) { return o.k === k; }) || null; }
     function month() { return new Date().getMonth() + 1; }
@@ -12662,6 +12665,14 @@ body:has(#nwStkOffer) #nwNightCard{display:none}
         var k = wearing(), row = el('div', 'nw-wd-row'), t = el('div');
         t.append(el('b', '', k ? ofBy(k).name : 'No outfit'), el('small', '', k ? 'Newria AI is wearing this now.' : 'Pick an outfit for Newria AI.'));
         row.append(dressedPic(k, '', 72), t); sec.append(row);
+        var show = el('div', 'nw-wd-show');
+        /* just six to tempt: three free, then three points outfits */
+        OUTFITS.filter(function (o) { return !o.points; }).slice(0, 3).concat(OUTFITS.filter(function (o) { return o.points; }).slice(-3)).forEach(function (o) {
+            var c = el('button'); c.type = 'button';
+            c.append(dressedPic(o.k, '', 64), el('span', '', o.name), el('small', '', o.points ? o.points + ' points' : 'Free'));
+            c.onclick = function () { openWardrobe(o.k); }; show.append(c);
+        });
+        sec.append(show);
         var r = el('div', 'nwx-btns'); r.append(btn('Open wardrobe', function () { openWardrobe(); })); sec.append(r);
     }
     async function syncWardrobe() {
@@ -13779,5 +13790,13 @@ body:has(#nwStkOffer) #nwNightCard{display:none}
 })();
 </script>
 
+<style id="nw-extra-fixes">
+.nw-wd-show{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.nw-wd-show button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:8px 3px;border:1px solid rgba(0,0,0,.08);border-radius:16px;background:#fff;color:#1d1d1f;font:600 11px/1.25 var(--font-sans);text-align:center;cursor:pointer}
+.nw-wd-show small{margin-top:auto;font-weight:500;font-size:10.5px;color:#6e6e73}
+/* night routine reminder: same size, right side, above the chat greeting */
+#nwNightCard{left:auto;right:10px;bottom:calc(170px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 190px)}
+#nwNightCard.open{max-height:min(60vh,calc(100vh - 190px))}
+</style>
 </body>
 </html>
