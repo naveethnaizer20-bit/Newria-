@@ -43,7 +43,7 @@ th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vert
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
 .foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 0;max-width:460px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";flex:0 0 100%;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:4px}.foot nav a{flex:0 0 50%;box-sizing:border-box;padding:0 8px;text-align:center;line-height:1.4}@media(min-width:900px){.foot nav{max-width:760px}.foot nav a{flex-basis:33.333%}}
+.foot nav{display:grid;grid-template-columns:auto auto;grid-auto-flow:row dense;justify-content:center;align-items:start;column-gap:44px;row-gap:12px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:6px}.foot nav a{grid-column:2;text-align:left;line-height:1.4;white-space:nowrap}.foot nav a[href="faq.html"],.foot nav a[href="authenticity.html"]{grid-column:1}@media(max-width:360px){.foot nav{column-gap:24px}}@media(min-width:900px){.foot nav{column-gap:72px}}
 .foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
 .foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
@@ -77,7 +77,7 @@ tr:last-child td{border-bottom:none}
 </header>
 <main class="doc">
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated 20 December 2026</p>
+<p class="updated">Last updated 21 December 2026</p>
 <div class="divider"></div>
 <p class="lede">We only collect the information we need to deliver your orders, run your account and look after you. This page explains what that is, who sees it and how you can control it.</p>
 
@@ -88,9 +88,14 @@ tr:last-child td{border-bottom:none}
 <ul>
 <li>Your name, email address and, if you add it, your contact number.</li>
 <li>Your password. We never store it as you typed it: it is kept only in a scrambled (hashed) form that cannot be turned back into your password.</li>
-<li>A short code we email you to confirm your email address when you create an account, and links we email you if you reset your password.</li>
+<li>A short code we email you to confirm your email address when you create an account and links we email you if you reset your password.</li>
 <li>Your loyalty points, the orders linked to your account and the badges you earn.</li>
-<li>If you choose to add them: the name you give the Newria cat, your allergy guard list (the ingredients you want to avoid) and reminders for products you have opened.</li>
+<li>If you choose to add them: the name you give Newria AI, your allergy guard list (the ingredients you want to avoid), reminders for products you have opened (shown on My shelf, with any you mark as almost finished) and your skincare calendar (the days you choose for exfoliating and masks).</li>
+<li>Routine buddy (only if you choose to pair with a friend): the days you tick your morning and night routine, your streak and any nudges. Your buddy sees only your first name, your routine ticks and your streak. They never see your diary, photos, orders or any other details. You can remove your buddy at any time. To find a friend, you type the email address or phone number of their Newria account. We use it only to send them your request and we never tell you whether an account exists. Your friend sees your first name and chooses Accept or Decline. Requests disappear after 14 days.</li>
+<li>Never run out: when you reorder a product from My shelf, we use the address and payment method from your last order (you can change them before you place the order) and we note that the order is a reorder, so we can add your reorder points and count it towards the Never run out badge.</li>
+<li>Your Newria recap: the days you tick your morning and night routine are kept for about a year so Newria AI can show you a yearly recap each December (your most used product, routines completed, your longest streak, products you tried and your most indulgent purchase). Only you see your recap unless you choose to share it.</li>
+<li>Newria AI wardrobe and hidden stickers: the outfit you choose for Newria AI, the outfits you have collected and the hidden limited stickers you have found. If you are logged in, these are kept with your account; otherwise they stay on your device only.</li>
+<li>Newria AI stickers: a random code made on your device, so we know which free sticker set you received and you only receive one set. If you are logged in, the set is also kept with your account. This code does not contain your name or any other details about you.</li>
 </ul>
 <h3>Your orders</h3>
 <ul>
@@ -98,6 +103,7 @@ tr:last-child td{border-bottom:none}
 <li>Your delivery address, including city, district and postal code.</li>
 <li>The products you order, your order number, your chosen payment method, any discount code or points used and the order&rsquo;s delivery status.</li>
 <li>Messages you send us, for example on Instagram and bank transfer slips you send as proof of payment.</li>
+<li>Payment slips you upload on the Site or send us. Newria AI reads the slip (amount, date, reference, the accounts and names on it) and checks it against your order so we can match your payment quickly. A Newria team member always confirms the payment in our bank account. Newria AI does not decide it on its own.</li>
 </ul>
 <h3>Things you post on the Site</h3>
 <ul>
@@ -109,14 +115,15 @@ tr:last-child td{border-bottom:none}
 <h3>Other things you send us</h3>
 <ul>
 <li>Your phone number or email address if you ask us to tell you when an out of stock product is back. We do not send these messages automatically.</li>
-<li>Questions and photos you send to Newria AI, our chat assistant, and photos or text you use with our scanners: the ingredient scanner, the packaging check, Shelf scan (a photo of your products), Is it still good? (a photo of a batch code or date), Shade matcher (a photo of your skin, such as your jawline) and Dupe or not? (a product name).</li>
+<li>Questions and photos you send to Newria AI (our chat assistant) and photos or text you use with our scanners: the ingredient scanner, the packaging check, Shelf scan (a photo of your products), Check the expiry date (a photo of a batch code or date), Shade matcher (a photo of your skin, such as your jawline) and Find a similar product (a product name).</li>
 </ul>
 <h3>Payment details</h3>
 <p>If you pay by card, your card details are handled by the payment provider that processes the payment. We do not store full card numbers and the Site never saves your card details on your device.</p>
 <h3>Information stored on your device</h3>
-<p>If you tick &ldquo;Save this information for next time&rdquo; at checkout, your shipping details are stored in your own browser on your own device so the form is pre-filled on your next visit. We do not receive this copy. Clearing your browser data or unticking the option removes it. The Site also keeps on your device a cookie that keeps you logged in, your email address if you tick &ldquo;Save this login information&rdquo;, the birthdate and gender you choose to add to your profile, things you ask Newria AI to remember and a running order number. Your skin diary photos are kept only in your own browser on your own device and are never sent to us. Your cat’s name, allergy guard list and opened product reminders are also kept on your device, and with your account when you are logged in. Some browsers, including Safari on iPhone, may clear what a website saved on your device if you do not visit it for a while. You can save a copy of your skin diary photos to your phone from the diary.</p>
+<p>The Site also keeps a note on your device that you have visited before, so the free sticker offer is only shown on your first visit, your sticker code and (if you are not logged in) your Newria AI outfit and the hidden stickers you have found. Clearing your browser data removes them.</p>
+<p>If you tick &ldquo;Save this information for next time&rdquo; at checkout, your shipping details are stored in your own browser on your own device so the form is prefilled on your next visit. We do not receive this copy. Clearing your browser data or unticking the option removes it. The Site also keeps on your device a cookie that keeps you logged in, your email address if you tick &ldquo;Save this login information&rdquo;, the birthdate and gender you choose to add to your profile, things you ask Newria AI to remember and a running order number. Your skin diary photos are kept only in your own browser on your own device and are never sent to us. Your cat’s name, allergy guard list and opened product reminders are also kept on your device and with your account when you are logged in. Some browsers, including Safari on iPhone, may clear what a website saved on your device if you do not visit it for a while. You can save a copy of your skin diary photos to your phone from the diary.</p>
 <h3>Technical information</h3>
-<p>Like any website, the servers that host and deliver the Site may record technical data such as your IP address, browser type and the pages requested. If something on a page fails to load or work, your browser sends us a short error report (the page, the part that failed and the browser type) so we can fix it. The Site loads fonts and animated stickers from Google, which means your browser contacts Google to fetch them. Our server gets Colombo weather for the daily skin tip from MET Norway; no information about you is sent to them. The Site does not use advertising cookies or third-party analytics.</p></section><section><h2 id="use">3. How we use your information</h2>
+<p>Like any website, the servers that host and deliver the Site may record technical data such as your IP address, browser type and the pages requested. If something on a page fails to load or work, your browser sends us a short error report (the page, the part that failed and the browser type) so we can fix it. The Site loads fonts and animated stickers from Google, which means your browser contacts Google to fetch them. Our server gets Colombo weather for the daily skin tip from MET Norway; no information about you is sent to them. The Site does not use advertising cookies or third party analytics.</p></section><section><h2 id="use">3. How we use your information</h2>
 <ul>
 <li>To create and run your account, confirm your email address and help you reset your password.</li>
 <li>To process, confirm, pack and deliver your orders, to confirm payments and to let you track your orders on the Site.</li>
@@ -124,6 +131,7 @@ tr:last-child td{border-bottom:none}
 <li>To contact you about your order, delivery, returns or exchanges.</li>
 <li>To answer your questions and provide customer support, including through Newria AI.</li>
 <li>To show your reviews, stories, comments and Community messages on the Site.</li>
+<li>To review Community messages that other customers report and to keep the Site safe, for example by hiding a customer&rsquo;s badges or stopping their friend requests if these are misused. We never tell anyone who reported a message.</li>
 <li>To detect and prevent fraud, spam and misuse of the Site and to keep it working properly.</li>
 <li>To keep accounting and tax records and to meet our legal obligations.</li>
 <li>To send you news or offers, only if you have agreed to receive them.</li>
@@ -134,6 +142,7 @@ tr:last-child td{border-bottom:none}
 <p>We use your personal information where it is needed to run your account and carry out your order (performance of a contract), where you have given your consent, where the law requires it and where it is in our legitimate interests to run, secure and improve our business and these interests are not overridden by your rights.</p></section><section><h2 id="sharing">6. Who we share it with</h2>
 <p>We do not sell your personal information. We share it only with those who need it to serve you:</p>
 <ul>
+<li><b>Newria staff</b>, who see order and delivery details so they can pack and send your order. Only the shop owner can see your account, change your points or handle your data requests.</li>
 <li><b>Couriers and delivery partners</b>, who receive your name, phone number, delivery address and, for cash on delivery orders, the amount to collect.</li>
 <li><b>Payment and banking providers</b>, to process card payments and to match bank transfers to your order.</li>
 <li><b>Service providers</b> that help us run the store. These include Render, which hosts the Site and stores account, order and Site data; Brevo, which sends our emails such as verification codes, password reset links and account emails; and Google, which provides Newria AI and the automatic checks described above. They may only use your information to provide their service to us.</li>
@@ -144,21 +153,24 @@ tr:last-child td{border-bottom:none}
 <li>your reviews and ratings, with your first name and the first letter of your last name and a &ldquo;Verified buyer&rdquo; label if you bought the product;</li>
 <li>your stories, with your name, profile picture, photo and review;</li>
 <li>your comments and stickers on stories, with your name;</li>
-<li>your Community messages, with your first name and the first letter of your last name.</li>
+<li>your Community messages, with your first name and the first letter of your last name;</li>
+<li>the badges you have earned and the month you joined Newria, next to your name on your Community messages and stories. Only the badge names are shown, never the orders or numbers behind them. You can turn this off at any time with &ldquo;Show my badges to other customers&rdquo; in My badges on your profile.</li>
 </ul>
 <p>Your email address, phone number, address and orders are never shown to other customers.</p></section><section><h2 id="transfers">8. Transfers outside Sri Lanka</h2>
 <p>Our service providers, including Render, Brevo and Google, store or process data on servers outside Sri Lanka. Where this happens, we take reasonable steps to make sure your information is protected to a standard that meets the requirements of Sri Lankan law.</p></section><section><h2 id="retention">9. How long we keep it</h2>
 <ul>
-<li><b>Your account</b>, including your cat&rsquo;s name, allergy guard list and opened product reminders, is kept until you remove them or ask us to delete your account.</li>
+<li><b>Your account</b>, including your Newria AI&rsquo;s name, Newria AI outfit, hidden stickers found, allergy guard list, opened product reminders and skincare calendar, is kept until you remove them or ask us to delete your account.</li>
+<li><b>Sticker codes</b> (which sticker set a device received) are kept so each visitor receives only one set. We remove the oldest codes over time.</li>
 <li><b>Skin diary photos</b> stay on your own device until you delete them or your browser clears them.</li>
 <li><b>Order and payment records</b> are kept for as long as required for accounting, tax and legal purposes.</li>
+<li><b>Payment slip photos</b> are kept privately and deleted after 90 days. They are never shown on the Site.</li>
 <li><b>Stories</b> disappear from the Site 24 hours after they are published.</li>
 <li><b>Reviews, comments and Community messages</b> stay until you or we delete them.</li>
 <li><b>Email verification codes</b> stop working after 10 minutes and <b>password reset links</b> after 1 hour.</li>
-<li><b>Backups:</b> our host keeps daily backups of Site data for at least seven days, and we keep our own backup copies in a private place so we can restore the store if something goes wrong.</li>
+<li><b>Backups:</b> our host keeps daily backups of Site data for at least seven days and we keep our own backup copies in a private place so we can restore the store if something goes wrong.</li>
 </ul>
 <p>When information is no longer needed, we delete it or anonymise it.</p></section><section><h2 id="security">10. How we protect it</h2>
-<p>We use reasonable technical and organisational measures to protect your information. The Site uses an encrypted (HTTPS) connection, passwords and one time codes are stored only in scrambled form, and access to customer information is limited to the people who need it. No online service can be completely secure, so we cannot guarantee absolute security. Please contact us straight away if you believe your information has been misused.</p></section><section><h2 id="rights">11. Your rights</h2>
+<p>We use reasonable technical and organisational measures to protect your information. The Site uses an encrypted (HTTPS) connection, passwords and one time codes are stored only in scrambled form and access to customer information is limited to the people who need it. No online service can be completely secure, so we cannot guarantee absolute security. Please contact us straight away if you believe your information has been misused.</p></section><section><h2 id="rights">11. Your rights</h2>
 <p>Under the Personal Data Protection Act, you have rights over your personal data. Subject to the conditions and exceptions in the law, you may:</p>
 <ul>
 <li>ask what personal data we hold about you and request a copy;</li>

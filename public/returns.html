@@ -43,7 +43,7 @@ th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vert
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
 .foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
+.foot nav{display:grid;grid-template-columns:auto auto;grid-auto-flow:row dense;justify-content:center;align-items:start;column-gap:44px;row-gap:12px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:6px}.foot nav a{grid-column:2;text-align:left;line-height:1.4;white-space:nowrap}.foot nav a[href="faq.html"],.foot nav a[href="authenticity.html"]{grid-column:1}@media(max-width:360px){.foot nav{column-gap:24px}}@media(min-width:900px){.foot nav{column-gap:72px}}
 .foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
 .foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
@@ -79,14 +79,14 @@ tr:last-child td{border-bottom:none}
 <h1>Return/Exchange Policy</h1>
 <p class="updated">Last updated 20 December 2026</p>
 <div class="divider"></div>
-<p class="lede">Skincare and makeup are personal-care products, so our rules are a little different from other shops. This page explains what we can return, exchange and refund and how.</p>
+<p class="lede">Skincare and makeup are personal care products, so our rules are a little different from other shops. This page explains what we can return, exchange and refund and how.</p>
 
 <details class="toc"><summary>In this policy</summary><ol><li><a href="#summary">The short version</a></li><li><a href="#approach">Why our rules look like this</a></li><li><a href="#fault">If something is wrong with your order</a></li><li><a href="#exchange">Exchanges for unopened items</a></li><li><a href="#excluded">What we cannot take back</a></li><li><a href="#reactions">Skin reactions</a></li><li><a href="#how">How to request a return or exchange</a></li><li><a href="#refunds">Refunds</a></li><li><a href="#cancel">Cancelling an order</a></li><li><a href="#rights">Your legal rights</a></li><li><a href="#contact">Contact us</a></li></ol></details>
 <section><h2 id="summary">1. The short version</h2>
 <div class="key">
 <ul>
 <li>If your item arrives damaged, defective, expired or wrong, report it within <b>48 hours</b> of delivery and we will put it right.</li>
-<li>Because skincare and makeup are personal-care products, we cannot accept returns of <b>opened or used</b> items for a change of mind.</li>
+<li>Because skincare and makeup are personal care products, we cannot accept returns of <b>opened or used</b> items for a change of mind.</li>
 <li>Unopened, sealed items can be <b>exchanged within 7 days</b> of delivery.</li>
 </ul>
 </div></section><section><h2 id="approach">2. Why our rules look like this</h2>
@@ -105,7 +105,7 @@ tr:last-child td{border-bottom:none}
 <li>in its original packaging, in the condition you received it;</li>
 <li>accompanied by your order number.</li>
 </ul>
-<p>You can exchange for another product of the same or higher price (you pay the difference), subject to stock. For change-of-mind exchanges, you pay the courier costs of returning the item and of sending the replacement. If the item you want is not available, we will offer store credit or another product instead. We do not refund change-of-mind returns.</p></section><section><h2 id="excluded">5. What we cannot take back</h2>
+<p>You can exchange for another product of the same or higher price (you pay the difference), subject to stock. For change of mind exchanges, you pay the courier costs of returning the item and of sending the replacement. If the item you want is not available, we will offer store credit or another product instead. We do not refund change of mind returns.</p></section><section><h2 id="excluded">5. What we cannot take back</h2>
 <ul>
 <li>Products that have been opened, used, tested or have a broken seal, unless there is a fault as described above.</li>
 <li>Makeup and tools that touch the lips, eyes or skin directly, such as lip products, mascara, eyeliner and brushes, once opened.</li>
@@ -131,7 +131,7 @@ tr:last-child td{border-bottom:none}
 <p>This policy does not affect your statutory rights as a consumer in Sri Lanka. If you are not happy with how we have handled your request, you have the right to raise a complaint with the Consumer Affairs Authority.</p></section><section><h2 id="contact">11. Contact us</h2><p>Email us at <a href="mailto:newria.lk@gmail.com">newria.lk@gmail.com</a> or message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
-<nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html">Shipping Policy</a><a href="returns.html" aria-current="page">Return/Exchange Policy</a></nav>
+<nav aria-label="Help and policies"><a href="faq.html">FAQ</a><a href="shipping.html">Shipping Policy</a><a href="returns.html" aria-current="page">Return/Exchange Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="authenticity.html">Authenticity</a></nav>
 <p>&copy; Newria. All rights reserved.</p>
 </footer>
 </body>

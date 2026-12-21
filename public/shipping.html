@@ -43,7 +43,7 @@ th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vert
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
 .foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin:0 auto 32px}
+.foot nav{display:grid;grid-template-columns:auto auto;grid-auto-flow:row dense;justify-content:center;align-items:start;column-gap:44px;row-gap:12px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:6px}.foot nav a{grid-column:2;text-align:left;line-height:1.4;white-space:nowrap}.foot nav a[href="faq.html"],.foot nav a[href="authenticity.html"]{grid-column:1}@media(max-width:360px){.foot nav{column-gap:24px}}@media(min-width:900px){.foot nav{column-gap:72px}}
 .foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
 .foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
@@ -91,14 +91,14 @@ tr:last-child td{border-bottom:none}
 <tr><td>Outside Colombo</td><td>3 to 5 working days</td></tr>
 </tbody></table></div>
 <p>The exact time depends on order volume. When we are handling many orders, for example during sales or festive periods, your parcel may take the longer end of the range. These are estimates, not guarantees and the count starts from the day your order is confirmed (see below).</p></section><section><h2 id="working-days">3. What we mean by working days</h2>
-<p>Working days are Monday to Friday, excluding public, bank and Poya holidays. Orders confirmed after our daily cut-off or on a weekend or holiday, are processed on the next working day.</p></section><section><h2 id="processing">4. How your order is processed</h2>
+<p>Working days are Monday to Friday, excluding public, bank and Poya holidays. Orders confirmed after our daily cutoff or on a weekend or holiday, are processed on the next working day.</p></section><section><h2 id="processing">4. How your order is processed</h2>
 <ul>
 <li><b>Cash on delivery:</b> your order is confirmed once we have placed it in our system. We may contact you by phone or message to confirm it before dispatch.</li>
 <li><b>Bank transfer:</b> your order is confirmed once we receive your payment and transfer slip. Delivery time is counted from that day.</li>
 <li><b>Card payment:</b> your order is confirmed once the payment is approved.</li>
 </ul>
 <p>We then pack your order and hand it to our courier partner. We will let you know when it is on its way.</p></section><section><h2 id="fees">5. Delivery fees</h2>
-<p>The delivery fee depends on your delivery district: within Colombo Rs. 300 and outside Colombo Rs. 400. It is calculated at checkout and shown before you place your order, together with your order total. Any free-delivery offers will be announced on our Instagram and apply only to the orders and dates stated.</p></section><section><h2 id="tracking">6. Courier and tracking</h2>
+<p>The delivery fee depends on your delivery district: within Colombo Rs. 300 and outside Colombo Rs. 400. It is calculated at checkout and shown before you place your order, together with your order total. Any free delivery offers will be announced on our Instagram and apply only to the orders and dates stated.</p></section><section><h2 id="tracking">6. Courier and tracking</h2>
 <p>Orders are delivered by courier partners. Where tracking is available, we will share the tracking details or the courier&rsquo;s contact number with you using the phone number or email you gave at checkout. Please keep your phone switched on and answer calls from unknown numbers around your delivery time.</p></section><section><h2 id="cod">7. Paying cash on delivery</h2>
 <p>Please keep the exact order total ready in cash. Couriers may not carry change and they cannot accept partial payments or hand over the parcel without payment.</p></section><section><h2 id="attempts">8. If we cannot deliver</h2>
 <p>The courier will make reasonable attempts to reach you by phone and at your address. If no one can be reached or no one accepts the parcel, the parcel is returned to us and we will contact you. You can then:</p>
@@ -113,7 +113,7 @@ tr:last-child td{border-bottom:none}
 <p>The goods are at our risk until they are delivered to the address you gave us. Once delivered, they are at your risk and ownership passes to you when we have received full payment.</p></section><section><h2 id="contact">13. Contact us</h2><p>Questions about a delivery? Get in touch and we will check it for you.</p><p>Email us at <a href="mailto:newria.lk@gmail.com">newria.lk@gmail.com</a> or message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
-<nav aria-label="Store policies"><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="shipping.html" aria-current="page">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a></nav>
+<nav aria-label="Help and policies"><a href="faq.html">FAQ</a><a href="shipping.html" aria-current="page">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="authenticity.html">Authenticity</a></nav>
 <p>&copy; Newria. All rights reserved.</p>
 </footer>
 </body>
