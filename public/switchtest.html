@@ -1581,6 +1581,13 @@ window.NEWRIA_API = window.NEWRIA_API || '';
 </style>
 </head>
 <body class="on-home">
+<div id="nwLoad" role="status" aria-label="Loading Newria"><style>#nwLoad{position:fixed;inset:0;z-index:2147483646;background:#e8e6e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:nwLoadOut 0s 20s forwards}#nwLoad b{font:italic 500 44px 'Playfair Display',Georgia,serif;color:#1d1d1f}#nwLoad i{width:28px;height:28px;border-radius:50%;border:3px solid #f3c3cd;border-top-color:#1d1d1f;animation:nwLoadSpin .8s linear infinite}@keyframes nwLoadSpin{to{transform:rotate(1turn)}}@keyframes nwLoadOut{to{visibility:hidden}}</style><b>Newria</b><i></i></div>
+<script>
+(function(){var l=document.getElementById('nwLoad');function go(){if(l){l.remove();l=null}}
+document.addEventListener('DOMContentLoaded',function(){var w=[].slice.call(document.querySelectorAll('.db-imgs .batch.on img'));
+Promise.all(w.map(function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r})})).then(go);setTimeout(go,4000)});
+setTimeout(go,20000)})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="llA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebf8"/><stop offset="1" stop-color="#9dbfdc"/></linearGradient>
 <linearGradient id="llB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f1dcc7"/></linearGradient>
@@ -13800,5 +13807,6 @@ body:has(#nwStkOffer) #nwNightCard{display:none}
 </style>
 <style id="nw-still-outfits">.nw-wd-show .nwx-cat *,.nw-wd-grid .nwx-cat *{animation:none!important}</style>
 <style id="nw-lazy-cards">.page .product-display-card{content-visibility:auto;contain-intrinsic-size:auto 420px}</style>
+<style id="nw-no-page-fade">.page{animation:none!important}</style>
 </body>
 </html>
