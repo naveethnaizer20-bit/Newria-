@@ -1581,6 +1581,31 @@ window.NEWRIA_API = window.NEWRIA_API || '';
 </style>
 </head>
 <body class="on-home">
+<!-- Loading screen -->
+<style>#nrldBoot{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#e8e6e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .4s,visibility .4s}
+#nrldBoot.nrld-done{opacity:0;visibility:hidden}
+.nrld-logo{position:relative;z-index:1;display:flex;align-items:baseline;font:italic 34px 'Playfair Display',serif;color:#1d1d1f;transform:scale(1.8)}
+.nrld-w{font-size:36px;margin:0 -1px}
+.nrld-i{position:relative;display:inline-block;margin-left:1px}
+.nrld-base{display:inline-block;position:relative;width:0;height:0}
+.nrld-drop{display:block;position:absolute;left:-.11em;bottom:.64em;width:.26em;height:.26em;transform:translateX(-50%) rotate(45deg);background:#ffb3c1;border-radius:0 50% 50% 50%}
+.nrld-ring{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;border:3px solid #ffb3c1;border-right-color:#1d1d1f;animation:nrldSpin .8s linear infinite}
+.nrld-b{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,rgba(214,209,200,.6));box-shadow:15px 25px 35px rgba(0,0,0,.06),inset -8px -8px 20px rgba(255,255,255,.8);animation:nrldFloat 5s ease-in-out infinite alternate}
+.nrld-b:nth-child(even){animation-delay:-2.5s}
+@keyframes nrldSpin{to{transform:rotate(360deg)}}
+@keyframes nrldFloat{to{translate:0 -14px}}
+@media(prefers-reduced-motion:reduce){.nrld-b{animation:none}}
+.nrld-1 { width: 80px; height: 80px; top: 10%; left: 70%; } .nrld-2 { width: 250px; height: 250px; top: 15%; right: -80px; } .nrld-3 { width: 120px; height: 120px; top: 35%; left: -20px; } .nrld-4 { width: 60px; height: 60px; top: 50%; right: 15%; } .nrld-5 { width: 40px; height: 40px; top: 40%; left: 40%; } .nrld-6 { width: 150px; height: 150px; bottom: 10%; left: -40px; } .nrld-7 { width: 90px; height: 90px; bottom: 25%; right: 5%; } .nrld-8 { width: 35px; height: 35px; top: 65%; left: 15%; } .nrld-9 { width: 45px; height: 45px; bottom: 40%; right: 40%; } .nrld-10 { width: 180px; height: 180px; top: 5%; left: 10%; } .nrld-11 { width: 70px; height: 70px; bottom: 5%; right: 25%; }</style>
+<div id="nrldBoot" role="status" aria-label="Loading Newria"><div aria-hidden="true"><i class="nrld-b nrld-1"></i><i class="nrld-b nrld-2"></i><i class="nrld-b nrld-3"></i><i class="nrld-b nrld-4"></i><i class="nrld-b nrld-5"></i><i class="nrld-b nrld-6"></i><i class="nrld-b nrld-7"></i><i class="nrld-b nrld-8"></i><i class="nrld-b nrld-9"></i><i class="nrld-b nrld-10"></i><i class="nrld-b nrld-11"></i></div><div class="nrld-logo" role="img" aria-label="Newria"><span class="nrld-l">N</span><span class="nrld-l">e</span><span class="nrld-w">w</span><span class="nrld-l">r</span><span class="nrld-i">&#305;<span class="nrld-base"><span class="nrld-drop"></span></span></span><span class="nrld-l">a</span></div><div class="nrld-ring"></div></div>
+<noscript><style>#nrldBoot{display:none}</style></noscript>
+<script>
+(function(){
+  var el=document.getElementById('nrldBoot'),start=Date.now(),done=false;
+  function hide(){if(done)return;done=true;el.classList.add('nrld-done');setTimeout(function(){el.remove();},500);}
+  window.addEventListener('load',function(){setTimeout(hide,Math.max(0,900-(Date.now()-start)));});
+  setTimeout(hide,6000);
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="llA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebf8"/><stop offset="1" stop-color="#9dbfdc"/></linearGradient>
 <linearGradient id="llB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#f1dcc7"/></linearGradient>
