@@ -1584,12 +1584,12 @@ window.NEWRIA_API = window.NEWRIA_API || '';
 <!-- Loading screen -->
 <style>#nrldBoot{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#e8e6e1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .4s,visibility .4s}
 #nrldBoot.nrld-done{opacity:0;visibility:hidden}
-.nrld-logo{position:relative;z-index:1;display:flex;align-items:baseline;font:italic 34px 'Playfair Display',serif;color:#1d1d1f;transform:scale(1.8)}
+.nrld-logo{position:relative;z-index:1;display:flex;align-items:baseline;font:italic 34px 'Playfair Display',serif;color:#1d1d1f;transform:scale(1.45)}
 .nrld-w{font-size:36px;margin:0 -1px}
 .nrld-i{position:relative;display:inline-block;margin-left:1px}
 .nrld-base{display:inline-block;position:relative;width:0;height:0}
 .nrld-drop{display:block;position:absolute;left:-.11em;bottom:.64em;width:.26em;height:.26em;transform:translateX(-50%) rotate(45deg);background:#ffb3c1;border-radius:0 50% 50% 50%}
-.nrld-ring{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;border:3px solid #ffb3c1;border-right-color:#1d1d1f;animation:nrldSpin .8s linear infinite}
+.nrld-ring{margin-top:-14px;position:relative;z-index:1;width:34px;height:34px;border-radius:50%;border:3px solid #ffb3c1;border-right-color:#1d1d1f;animation:nrldSpin .8s linear infinite}
 .nrld-b{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,rgba(214,209,200,.6));box-shadow:15px 25px 35px rgba(0,0,0,.06),inset -8px -8px 20px rgba(255,255,255,.8);animation:nrldFloat 5s ease-in-out infinite alternate}
 .nrld-b:nth-child(even){animation-delay:-2.5s}
 @keyframes nrldSpin{to{transform:rotate(360deg)}}
@@ -7743,7 +7743,7 @@ body.on-home #searchInput{padding-right:52px}
             o.append(i, t); return o;
         }
         show(head('Product scanner', 'What would you like to check?'),
-            opt(ICON.shield, 'Check the product authenticity', 'Scan the QR code or barcode', authScreen, 'auth'),
+            opt(ICON.shield, 'Product Authenticity Check', 'Identify whether a product is authentic or counterfeit', packScreen, 'auth'),
             opt(ICON.leaf, 'Check the product ingredients', 'Scan the product name or ingredient list', ingScreen, 'ing'),
             opt(ICON.shelf, 'Shelf scan', 'Photo of your products: check your routine', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.shelf(); }, 'shelf'),
             opt(ICON.dupe, 'Find a similar product', 'Love a product? See the closest match we sell', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.dupe(); }, 'dupe'),
@@ -7853,8 +7853,8 @@ body.on-home #searchInput{padding-right:52px}
         function tile(icon, label, fn, cls) { var t = el('button', 'nws-tile ' + cls); t.type = 'button'; t.onclick = fn; var i = el('span', 'nws-ti'); i.textContent = icon; t.append(i, label); return t; }
         var tiles = el('div', 'nws-tiles');
         tiles.append(tile('📷', 'Scan the product', function () { packCamera([], 0); }, 'cam'), tile('🖼️', 'Upload from gallery', packGallery, 'gal'));
-        show(head('Check the packaging', 'Show Newria AI the front and back of the product. She looks for signs of a fake.'), tiles,
-            el('p', 'nws-hint', 'Tip: use good light and hold the product close so the small print is sharp.'), b('Back', authScreen, 'nws-alt'));
+        show(head('Product Authenticity Check', 'Identify whether a product is authentic or counterfeit. Show Newria AI the front and back, and she looks for signs of a fake.'), tiles,
+            el('p', 'nws-hint', 'Tip: use good light and hold the product close so the small print is sharp.'), b('Back', menu, 'nws-alt'));
     }
     function packShot(c) { var k = Math.min(1, 1280 / Math.max(c.width, c.height)); if (k < 1) { var d = document.createElement('canvas'); d.width = Math.round(c.width * k); d.height = Math.round(c.height * k); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); c = d; } return c.toDataURL('image/jpeg', 0.82); }
     function packThumbs(shots) { var r = el('div', 'nws-thumbs'); shots.forEach(function (s) { var f = el('figure'), im = el('img'); im.src = s.src; im.alt = s.label; f.append(im, el('figcaption', '', s.label)); r.append(f); }); return r; }
@@ -7913,7 +7913,7 @@ body.on-home #searchInput{padding-right:52px}
             clearTimeout(t); code = res.status; if (res.ok) r = await res.json();
         } catch (e) { r = null; }
         if (!overlay) return;
-        if (!r || !r.verdict) return packFail(code === 501 || code === 404 ? 'The packaging check is not switched on yet. Please scan the QR code or barcode instead.' : 'Newria AI is busy right now. Please try again in a moment.');
+        if (!r || !r.verdict) return packFail(code === 501 || code === 404 ? 'The authenticity check is not switched on yet.' : 'Newria AI is busy right now. Please try again in a moment.');
         packResult(r, shots);
     }
     function packResult(r, shots) {
