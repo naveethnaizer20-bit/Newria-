@@ -65,12 +65,57 @@ function limited(key, max, ms) {
   return a.length > max;
 }
 
+/* ---------- prices are worked out here, never taken on trust from the browser ----------
+   They are read from the shop page (product cards, SIZE_OPTIONS and CHECKOUT_CONFIG), so you still edit prices in one place. */
+const PAGE = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public', 'index.html') : path.join(__dirname, 'index.html');
+const unescapeHtml = v => String(v).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+let cache = null;
+function catalog() {
+  try {
+    const at = fs.statSync(PAGE).mtimeMs;
+    if (cache && cache.at === at) return cache;
+    const html = fs.readFileSync(PAGE, 'utf8');
+    const c = { at, products: {}, sizes: {}, codes: {}, fees: null };
+    const block = (html.match(/const SIZE_OPTIONS = \{([\s\S]*?)\n\s*\};/) || [])[1] || '';
+    for (const m of block.matchAll(/'((?:\\'|[^'])+)':\s*\{\s*sizes:\s*\[([^\]]*)\](?:,\s*prices:\s*\{([^}]*)\})?/g)) {
+      const prices = {};
+      for (const p of String(m[3] || '').matchAll(/'([^']+)':\s*(\d+)/g)) prices[p[1]] = Number(p[2]);
+      c.sizes[m[1].replace(/\\'/g, "'")] = { sizes: [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1]), prices };
+    }
+    const starts = [...html.matchAll(/<div class="product-display-card[^"]*"([^>]*)>/g)];
+    starts.forEach((m, i) => {
+      const attr = n => unescapeHtml((m[1].match(new RegExp('data-' + n + '="([^"]*)"')) || [])[1] || '');
+      const body = html.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : m.index + 200000);
+      const vol = (body.match(/<span>\s*Volume\s*<\/span>\s*<strong[^>]*>([^<]*)<\/strong>/) || [])[1];
+      const id = attr('id'), price = Number(attr('price'));
+      if (id && price > 0) c.products[id] = { price, vol: vol ? unescapeHtml(vol).trim() : '', key: (attr('brand') + '|' + attr('name')).toLowerCase() };
+    });
+    const codes = (html.match(/discountCodes:\s*\{([^}]*)\}/) || [])[1] || '';
+    for (const m of codes.matchAll(/'([^']+)':\s*(\d+)/g)) c.codes[m[1].toUpperCase()] = Number(m[2]);
+    const fees = html.match(/deliveryFees:\s*\{\s*colombo:\s*(\d+),\s*other:\s*(\d+)/);
+    if (fees) c.fees = { colombo: Number(fees[1]), other: Number(fees[2]) };
+    cache = c;
+    return c;
+  } catch (e) { console.error('price list error:', e.message); return null; }
+}
+/* the real price of one cart line (id looks like "sk3|100ml|shade"), or 0 if it cannot be found */
+function unitPrice(c, id) {
+  const [pid, vol] = String(id).split('|'), p = c && Object.prototype.hasOwnProperty.call(c.products, pid) ? c.products[pid] : null;
+  if (!p) return 0;
+  if (!p.vol || !vol || vol === p.vol) return p.price;
+  const opt = c.sizes[p.key];
+  if (!opt || !opt.sizes.includes(vol)) return 0;
+  if (opt.prices[vol]) return opt.prices[vol];
+  return Math.round(p.price * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.85) / 50) * 50;   /* same sum as the shop page */
+}
+
 function view(o, full) {
   const v = {
     no: o.no, at: o.at, status: o.status, history: o.history || [], note: o.note || '',
     items: (o.items || []).map(i => ({ id: i.id, name: i.name, brand: i.brand, price: i.price, qty: i.qty, img: i.img || '' })),
     subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, method: o.method, points: o.points || 0, earned: o.earned || 0, reorder: !!o.reorder, test: !!o.test, paid: !!o.paid, paidAt: o.paid ? o.paid.at : 0, paidRef: full && o.paid ? (o.paid.ref || '') : '',
     pointsNote: full ? (o.pointsNote || '') : '',
+    checkNote: full ? (o.checkNote || '') : '',
     shipping: full ? o.shipping : { name: String((o.shipping || {}).name || '').split(' ')[0], city: (o.shipping || {}).city || '', district: (o.shipping || {}).district || '' },
     slip: o.slips && o.slips.length ? slips().slipSummary(o) : null      /* the customer's view of their latest payment slip */
   };
@@ -107,11 +152,36 @@ module.exports = async function handleOrders(req, res, user) {
       if (!items.length) return send(res, 400, { error: 'The order has no items.' });
       const s = o.shipping || {};
       const d = read();
-      if (d.orders.some(x => x.no === no)) return send(res, 409, { error: 'This order was already saved.' });
+      const same = d.orders.find(x => x.no === no);
+      if (same) {
+        /* the customer's page trying again after a slow connection: say yes, save nothing twice */
+        const list = a => a.map(i => i.id + 'x' + i.qty).join();
+        if (same.phone === digits(s.phone) && list(same.items) === list(items)) return send(res, 200, { ok: true, no, reorder: !!same.reorder });
+        return send(res, 409, { error: 'This order was already saved.' });
+      }
       const now = Date.now();
       /* points used at checkout: only for signed-in customers, never more than they have or than the items cost */
       let pointsUsed = 0;
-      const want = Math.min(num(o.points), num(o.subtotal));
+      const c = catalog(), warn = [];
+      items.forEach(i => {
+        const real = unitPrice(c, i.id);
+        if (!real) warn.push('Price of "' + i.name + '" could not be checked.');
+        else if (real !== i.price) { warn.push('Price of "' + i.name + '" was sent as Rs ' + i.price + ', the real price is Rs ' + real + '.'); i.price = real; }
+      });
+      const subtotal = items.reduce((t, i) => t + i.price * i.qty, 0);
+      /* discount: a real code, once per customer */
+      let discount = 0, discountCode = str(o.discountCode, 30).toUpperCase();
+      const pct = c && Object.prototype.hasOwnProperty.call(c.codes, discountCode) ? c.codes[discountCode] : 0;
+      const phone = digits(s.phone), email = str(s.email || (user && user.email), 200).toLowerCase();
+      const used = d.orders.some(x => x.status !== 'cancelled' && !x.test && x.discount > 0 &&
+        ((user && x.userId === String(user.id)) || (phone && x.phone === phone) || (email && x.email === email)));
+      if (pct && (!used || isAdmin(user))) discount = Math.round(subtotal * pct / 100);
+      else {
+        if (num(o.discount)) warn.push(pct ? 'Discount code already used by this customer, so it was removed.' : 'The discount code was not valid, so it was removed.');
+        discountCode = '';
+      }
+      const delivery = c && c.fees ? (str(s.district, 60) === 'Colombo' ? c.fees.colombo : c.fees.other) : num(o.delivery);
+      const want = discount ? 0 : Math.min(num(o.points), subtotal);
       const test = isAdmin(user);   /* orders placed by owner or staff accounts are test orders: no points, badges or insights */
       if (want && user && !test) pointsUsed = -addPoints(String(user.id), -want, 'used', no);
       /* Never run out: a one tap reorder of one product this customer had delivered before earns 100 points
@@ -124,10 +194,12 @@ module.exports = async function handleOrders(req, res, user) {
         const recentBonus = mine.some(x => x.reorder && now - x.at < 30 * 864e5 && (x.items || []).some(i => key(i) === k));
         reorder = had && !recentBonus;
       }
+      const total = subtotal - discount - pointsUsed + delivery;
+      if (total !== num(o.total)) warn.push('The customer saw a total of Rs ' + num(o.total) + ', the correct total is Rs ' + total + '.');
       const st = stock(); if (st) st.adjust(items, -1);
       d.orders.push({
         no, at: now, userId: user ? String(user.id) : '', email: str(s.email || (user && user.email), 200).toLowerCase(), phone: digits(s.phone),
-        items, subtotal: num(o.subtotal), discount: num(o.discount), delivery: num(o.delivery), total: num(o.total), method: str(o.method, 20),
+        items, subtotal, discount, discountCode, delivery, total, checkNote: warn.join(' ').slice(0, 800), method: str(o.method, 20),
         shipping: { name: str(s.name, 100), phone: str(s.phone, 30), email: str(s.email, 200), address1: str(s.address1, 200), address2: str(s.address2, 200), city: str(s.city, 80), district: str(s.district, 60), postal: str(s.postal, 12), notes: str(s.notes, 400) },
         status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: pointsUsed, reorder, test,
         pointsNote: want && pointsUsed < want ? 'Customer asked to use ' + want + ' points but had ' + pointsUsed + '.' : ''

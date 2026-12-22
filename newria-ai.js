@@ -483,13 +483,13 @@ let shopMin = 0, shopCount = 0;
 function allowed(ip) {
   const now = Date.now();
   if (now - shopMin > 60e3) { shopMin = now; shopCount = 0; }
-  if (++shopCount > SHOP_PER_MIN) return false;
   const h = hits.get(ip) || { m: now, mc: 0, d: now, dc: 0 };
   if (now - h.m > 60e3) { h.m = now; h.mc = 0; }
   if (now - h.d > 864e5) { h.d = now; h.dc = 0; }
   h.mc++; h.dc++; hits.set(ip, h);
   if (hits.size > 20000) hits.clear();
-  return h.mc <= 15 && h.dc <= 300;
+  if (h.mc > 15 || h.dc > 300) return false;
+  return ++shopCount <= SHOP_PER_MIN;   /* one blocked visitor no longer uses up the whole shop's allowance */
 }
 
 function cleanMessages(list) {

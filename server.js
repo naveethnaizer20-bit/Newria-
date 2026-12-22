@@ -149,6 +149,8 @@ function limited(key, max, windowMs) {
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
 
 // ---- http helpers ----
+// each visitor's own address (behind Render's proxy the socket address is the same for everyone)
+const clientIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
 function send(res, status, obj, headers) {
   const body = JSON.stringify(obj);
   res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers));
@@ -191,7 +193,7 @@ function sameOrigin(req) {
 
 // ---- API ----
 async function api(req, res, route) {
-  const ip = req.socket.remoteAddress || '?';
+  const ip = clientIp(req);
   if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
   cleanup();
 
@@ -307,6 +309,7 @@ async function api(req, res, route) {
     if (limited('login:' + ip, 20, 15 * 60e3)) return send(res, 429, { error: 'Too many attempts. Please try again in a few minutes.' });
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    if (limited('login-e:' + email.slice(0, 200), 20, 15 * 60e3)) return send(res, 429, { error: 'Too many attempts. Please try again in a few minutes.' });
     const user = db.users.find(u => u.email === email);
     // run the hash even if the user is unknown so timing doesn't reveal accounts
     const ok = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, hashPassword('x')), false);
@@ -444,7 +447,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset
 const packed = new Map();   // compressed copies kept in memory: file + encoding -> { tag, body }
 const TEXT_TYPES = new Set(['.html', '.txt', '.css', '.js', '.json', '.svg']);
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname);
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
