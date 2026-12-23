@@ -20,8 +20,10 @@
                  'products-skincare-new', 'skincare-skin-type', 'skincare-product-type', 'skincare-brand', 'products-skincare-allproducts',
                  'products-skincare-all', 'products-skincare-dry', 'products-skincare-oily', 'products-skincare-sensitive',
                  'products-type-cleansing-oil', 'products-type-cleanser', 'products-type-toner', 'products-type-serum',
-                 'products-type-moisturizer', 'products-type-sunscreen', 'products-type-mask'];
-    var KNOWN_V = '?v=2';   /* change to ?v=2 after replacing these pictures, so phones fetch the new ones */
+                 'products-type-moisturizer', 'products-type-sunscreen', 'products-type-mask',
+                 'products-type-concealer', 'products-type-contour', 'products-type-lipbalm', 'products-type-brushes', 'products-type-lipoil',
+                 'products-type-sets', 'products-type-bronzer', 'products-type-highlighter', 'products-type-other'];
+    var KNOWN_V = '?v=3';   /* change to ?v=2 after replacing these pictures, so phones fetch the new ones */
     var CK = 'nw_tile_logos_v1', cache = {}, HOLD = 12 * 3600e3;
     try { cache = JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { cache = {}; }
     function remember(id, v) { cache[id] = { v: v, t: Date.now() }; try { localStorage.setItem(CK, JSON.stringify(cache)); } catch (e) {} }
