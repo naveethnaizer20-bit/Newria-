@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-    <title>Newria | Skincare & Makeup</title>
+    <title>Newria | Korean Skincare & Makeup in Sri Lanka</title>
     <meta name="description" content="Shop Korean skincare and makeup at Newria. Browse by category, skin type, product type or brand, with delivery in Sri Lanka.">
     <link rel="canonical" href="https://newria.com.lk/">
     <meta name="claude:search" content="Newria is a minimalist online shop for Korean skincare and makeup. Browse by category, skin type, product type or brand, search products and add items to a cart. Skincare pages are neutral blue and makeup pages are soft pink. Resembles a modern beauty store storefront.">
@@ -1470,6 +1470,7 @@ window.NEWRIA_API = window.NEWRIA_API || '';
             <a href="privacy.html">Privacy Policy</a>
             <a href="authenticity.html">Authenticity</a>
         </nav>
+        <nav class="nw-browse" aria-label="Browse the shop" style="margin:28px auto 0;text-align:center;font-size:13px;line-height:2.2"><a href="/shop/korean-skincare.html" style="color:inherit;text-decoration:none;margin:0 9px">Korean skincare</a> <a href="/shop/makeup.html" style="color:inherit;text-decoration:none;margin:0 9px">Makeup</a> <a href="/shop/brands.html" style="color:inherit;text-decoration:none;margin:0 9px">All brands</a></nav>
         <p class="policy-copy">&copy; Newria. All rights reserved.</p>
     </section>
 
@@ -1871,5 +1872,22 @@ main.page>.page-title+#deskSearchSlot{padding-top:14px!important}
 #nwNightCard.open{max-height:min(60vh,calc(100vh - 190px))}
 </style>
 <style id="nw-still-outfits">.nw-wd-show .nwx-cat *,.nw-wd-grid .nwx-cat *{animation:none!important}</style>
+<script id="nw-open-product">
+/* Opens one product when someone arrives from its Google page, for example /?p=sk3 */
+(function () {
+    var id; try { id = new URLSearchParams(location.search).get('p'); } catch (e) {}
+    if (!id) return;
+    function open() {
+        var card = [].slice.call(document.querySelectorAll('.page .product-display-card[data-id]')).find(function (c) { return c.dataset.id === id; });
+        if (!card) return;
+        try {
+            var hit = Array.from(searchProducts.values ? searchProducts.values() : searchProducts).find(function (e) { return e.card && e.card.dataset.name === card.dataset.name && e.card.dataset.brand === card.dataset.brand; });
+            if (hit) { showSearchPage(card.dataset.name, card.dataset.brand, [hit], null); window.scrollTo(0, 0); return; }
+        } catch (e) {}
+        try { showPage(card.closest('.page').id); setTimeout(function () { card.scrollIntoView({ block: 'center' }); }, 300); } catch (e) {}
+    }
+    if (document.readyState === 'complete') setTimeout(open, 0); else window.addEventListener('load', function () { setTimeout(open, 0); });
+})();
+</script>
 </body>
 </html>
