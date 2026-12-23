@@ -1010,16 +1010,38 @@
     async function buddyFind() {
         var b = open('Find a friend on Newria', 'Type the email address or phone number your friend uses for their Newria account.');
         var c = el('div', 'x-card'), inp = el('input', 'bd-find'); inp.type = 'text'; inp.inputMode = 'email'; inp.autocomplete = 'off'; inp.placeholder = 'friend@email.com or 07X XXX XXXX'; inp.setAttribute('aria-label', 'Friend’s email or phone number');
-        c.append(inp, el('small', 'bd-lbl', 'For their privacy, we never show whether an account exists. If it does, your friend sees your request on their Routine buddy card and chooses Accept or Decline.'));
+        c.append(inp, el('small', 'bd-lbl', 'Type the full email or number to see their profile. They choose Accept or Decline on their Routine buddy card.'));
         b.append(c);
-        var msg = el('p', 'nw-stk-note'), row = el('div', 'nwx-btns'); row.style.justifyContent = 'center';
-        var go = btn('Send request', async function () {
-            var v = inp.value.trim(); if (!v) { msg.textContent = 'Please type your friend’s email or phone number.'; return; }
-            go.disabled = true; var x = await api('buddy', { action: 'request', to: v }); go.disabled = false;
-            if (x && x.ok) { close(); if (C()) C().say('Request sent 🐾 If your friend has a Newria account, they will see it on their Routine buddy card.', 'wink', 8000); renderBuddy(); }
-            else msg.textContent = (x && x.error) || 'Could not send. Please try again.';
-        });
-        row.append(go); b.append(row, msg);
+        var prof = el('div', 'bd-prof'), msg = el('p', 'nw-stk-note'), timer = null, shown = '';
+        prof.hidden = true; prof.setAttribute('aria-live', 'polite');
+        function complete(v) { if (v.indexOf('@') > -1) return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v); var d = v.replace(/\D/g, ''); return /^[\d\s+()-]+$/.test(v) && (d.length >= 10 || (d.length === 9 && d.charAt(0) === '7')); }
+        function clear() { prof.hidden = true; prof.textContent = ''; msg.textContent = ''; }
+        function card(name, v) {
+            var av = el('span', 'bd-av', name.charAt(0).toUpperCase()), t = el('div');
+            t.append(el('b', '', name), el('small', '', 'On Newria'));
+            var go = btn('Send request', async function () {
+                go.disabled = true; var x = await api('buddy', { action: 'request', to: v }); go.disabled = false;
+                if (x && x.ok) { close(); if (C()) C().say('Request sent to ' + name + ' 🐾 They will see it on their Routine buddy card.', 'wink', 8000); renderBuddy(); }
+                else msg.textContent = (x && x.error) || 'Could not send. Please try again.';
+            });
+            prof.textContent = ''; prof.append(av, t, go); prof.hidden = false;
+        }
+        async function look() {
+            clearTimeout(timer);
+            var v = inp.value.trim();
+            if (!complete(v) || v === shown) return;
+            shown = v; msg.textContent = 'Searching…';
+            var x = await api('buddy', { action: 'find', to: v });
+            if (inp.value.trim() !== v) return;
+            msg.textContent = '';
+            if (x && x.found) card(x.found.name, v);
+            else if (x && x.found === null) msg.textContent = 'No Newria account found. Check it, or share your buddy code below.';
+            else { shown = ''; msg.textContent = (x && x.error) || 'Could not search. Please try again.'; }
+        }
+        inp.oninput = function () { clearTimeout(timer); if (inp.value.trim() === shown) return; shown = ''; clear(); timer = setTimeout(look, 900); };
+        inp.onkeydown = function (e) { if (e.key === 'Enter') look(); };
+        inp.onblur = look;
+        b.append(prof, msg);
         var code = await api('buddy', { action: 'invite' });
         if (code && code.code && b.isConnected) {
             b.append(el('p', 'nw-hid-note', 'Or give your friend your buddy code: ' + code.code + '. They can type it under “I have a code”.'));
