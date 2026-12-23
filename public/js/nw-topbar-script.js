@@ -1,0 +1,50 @@
+
+(function () {
+    var hdr = document.querySelector('body>header'), root = document.documentElement;
+    if (!hdr) return;
+    var wide = window.matchMedia('(min-width: 900px)'), slot = document.getElementById('deskSearchSlot'), actions = hdr.querySelector('.header-actions');
+    var hidden = false, last = window.pageYOffset || 0, tick = false, hh = 0;
+    /* product lists, brand pages and the routine page: the search bar sits right under the page title on phones and laptops.
+       Everywhere else: phones keep it below the top bar; laptops keep it inside it */
+    var UNDER_TITLE = /^(products-|brand-)/;
+    function placeSlot() {
+        if (!slot) return;
+        var pg = document.querySelector('main.page.active'), inl = !!pg && (UNDER_TITLE.test(pg.id) || pg.id === 'routine-page');
+        if (slot.classList.contains('nw-inl') !== inl) slot.classList.toggle('nw-inl', inl);
+        if (wide.matches && !inl) { if (slot.parentNode !== hdr) hdr.insertBefore(slot, actions); }
+        else {
+            var anchor = pg && (pg.querySelector(':scope > .myr-intro') || pg.querySelector(':scope > .page-title'));
+            if (anchor) { if (slot.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', slot); }
+            else if (slot.previousElementSibling !== hdr || slot.parentNode !== document.body) hdr.insertAdjacentElement('afterend', slot);
+        }
+    }
+    function measure() {
+        var h = Math.round(hdr.getBoundingClientRect().height) || hdr.offsetHeight;
+        if (!h) { requestAnimationFrame(measure); return; }   /* never store 0: that is what let the bar cover the stories */
+        hh = h;
+        root.style.setProperty('--nw-hh', h + 'px');
+        root.style.setProperty('--nw-bt', hidden ? '0px' : h + 'px');
+    }
+    function setHidden(v) { if (v === hidden) return; hidden = v; hdr.classList.toggle('nw-hide', v); measure(); }
+    function onScroll() {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+            tick = false;
+            var y = Math.max(0, window.pageYOffset || 0), d = y - last, h = hh || hdr.getBoundingClientRect().height;   /* cached height: no forced layout on every scroll frame */
+            if (y <= 4) setHidden(false);
+            else if (Math.abs(d) > 6) { setHidden(d > 0 && y > h); last = y; }
+        });
+    }
+    function init() { placeSlot(); measure(); }
+    try { new MutationObserver(function () { placeSlot(); }).observe(document.querySelector('main.page') ? document.querySelector('main.page').parentNode : document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', init);
+    if (wide.addEventListener) wide.addEventListener('change', init);
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(hdr);
+    window.addEventListener('load', init);
+    window.addEventListener('pageshow', init);
+    window.addEventListener('orientationchange', init);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) init(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(init);
+    init();
+})();
