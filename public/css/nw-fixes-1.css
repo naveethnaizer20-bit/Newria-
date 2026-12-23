@@ -1,0 +1,75 @@
+
+/* Top bar stays in the page (sticky) instead of floating over it, so it can never cover the brand circles at the very top (phone and laptop, every page) */
+body>header{position:sticky!important;top:0}
+body{padding-top:0!important}
+/* Newria Community on a laptop: a side panel that slides in from the left (full height, not full screen), home page visible beside it */
+@media (min-width:900px){
+  #nwComm .nwc-scrim{background:rgba(20,20,30,.10);-webkit-backdrop-filter:none;backdrop-filter:none}
+  #nwComm .nwc-panel{left:0;right:auto;top:0;bottom:0;width:min(440px,38vw);min-width:380px;height:100%;max-height:100dvh;padding:0;border-radius:0 22px 22px 0;overflow:hidden;
+    background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(255,255,255,.5));-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+    border:0;border-right:1px solid rgba(255,255,255,.8);box-shadow:14px 0 44px rgba(0,0,0,.22);opacity:1;transform:translateX(-104%);
+    transition:transform .32s cubic-bezier(.22,.8,.3,1)}
+  #nwComm.open .nwc-panel{opacity:1;transform:none}
+  #nwComm .nwc-head{padding:14px 14px 12px 16px}
+  #nwComm .nwc-list{padding-left:14px;padding-right:14px}
+  #nwComm .nwc-comp{padding-left:12px;padding-right:12px}
+}
+/* Create your own routine on a laptop: "Add a product" stretches across the whole card */
+@media (min-width:900px){ #routine-page .myr-add{max-width:none;width:100%;margin-left:0;margin-right:0} }
+/* "All" next to the search bar: same colour as the search bar */
+.nw-cat>button{background:rgba(255,255,255,.7)!important;box-shadow:var(--shadow-card)}
+/* Banner posters: soft rings behind the product, brand line, "hottest" ribbon */
+.nwb-ring{ position:absolute; border-radius:50%; pointer-events:none; border:1.5px solid rgba(255,255,255,.65); }
+.nwb-ring.r1{ width:62cqw; height:62cqw; right:-8cqw; top:-4cqw; background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0)); }
+.nwb-ring.r2{ width:96cqw; height:96cqw; right:-26cqw; top:-22cqw; border-color:rgba(255,255,255,.4); }
+.nwb-art img{ filter:drop-shadow(0 18px 18px rgba(0,0,0,.22)); }
+/* Rhode banner on phones: product nudged right so it no longer covers the comma in the headline */
+@media (max-width:599px){ .nwb-rhode .nwb-art{ transform:translateX(6cqw); } .nwb-huda .nwb-art{ transform:translateX(3cqw) scale(.84); } }
+.nwb-brand{ display:block; margin:0 0 6px; font:600 11px/1 var(--font-sans); letter-spacing:.16em; text-transform:uppercase; color:var(--ac,#b4561f); }
+.nwb-hot{ position:absolute; z-index:3; left:5cqw; top:calc(5cqw + 40px); display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:#1d1d1f; color:#fff; font:600 11.5px var(--font-sans); letter-spacing:.04em; text-transform:uppercase; box-shadow:0 6px 16px rgba(0,0,0,.2); }
+.nwb-hot::before{ content:'\1F525'; font-size:12px; }
+@media (min-width:600px){
+  .nwb-hot{ left:4.5cqw; top:calc(3cqw + 44px); font-size:clamp(11px,1cqw,13px); }
+  .nwb-brand{ font-size:clamp(11px,1.05cqw,13px); }
+}
+
+/* ===== TikTok finds: sits between Latest news and Our brands ===== */
+#home .nw-sec:has(#nwNews){margin-bottom:0}
+#home .nw-sec.nw-tok{margin-top:28px;margin-bottom:44px}
+@media(min-width:900px){#home .nw-sec.nw-tok{margin-top:36px}}
+#nwTok{gap:12px;padding-bottom:4px}
+.tk-headtxt{min-width:0}
+.tk-sub{margin:4px 0 0;font:14px/1.4 var(--font-sans);color:#5a5a60}
+.tk-card{flex:0 0 min(74vw,270px);scroll-snap-align:start;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 6px 18px rgba(0,0,0,.06);font-family:var(--font-sans);color:#111;text-align:left}
+@media(min-width:900px){#nwTok{gap:18px}.tk-card{flex:0 0 calc((100% - 54px) / 4);min-width:220px}}
+.tk-poster{position:relative;display:block;width:100%;aspect-ratio:9/12;padding:0;border:0;cursor:pointer;overflow:hidden;background:linear-gradient(170deg,var(--a,#f4e4d0),var(--b,#e9c9a6));-webkit-tap-highlight-color:transparent}
+.tk-poster::before{content:'';position:absolute;width:130%;aspect-ratio:1;left:-15%;top:-30%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.7),rgba(255,255,255,0))}
+.tk-poster img{position:absolute;left:50%;bottom:7%;height:70%;max-width:78%;object-fit:contain;transform:translateX(-50%) rotate(6deg);mix-blend-mode:multiply;filter:drop-shadow(0 16px 14px rgba(0,0,0,.2))}
+.tk-poster img.tk-cover{left:0;bottom:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 28%;transform:none;mix-blend-mode:normal;filter:none;background:#e9e9ec}
+.tk-poster.has-cover::before,.tk-poster.has-cover .tk-fb{display:none}
+.tk-poster.has-cover>img:not(.tk-cover),.tk-poster.has-art .tk-fb{display:none}
+@supports not (aspect-ratio:1){.tk-poster{height:0;padding-top:133.333%}}
+.tk-fb{position:absolute;z-index:1;left:0;right:0;bottom:24%;padding:0 18px;text-align:center;font:600 13px/1.35 var(--font-sans);color:var(--ink,#222);opacity:.75}
+.tk-handle{position:absolute;z-index:2;left:12px;top:12px;max-width:calc(100% - 24px);padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.9);font:600 11.5px/1 var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink,#222)}
+.tk-play{position:absolute;z-index:2;right:12px;bottom:12px;width:46px;height:46px;border-radius:50%;background:rgba(17,17,17,.88);display:grid;place-items:center;transition:transform .2s ease}
+.tk-play svg{width:19px;height:19px;fill:#fff;margin-left:3px}
+.tk-poster:hover .tk-play{transform:scale(1.08)}
+.tk-poster:focus-visible,.tk-b:focus-visible{outline:2px solid #000;outline-offset:2px}
+.tk-body{display:flex;flex-direction:column;gap:10px;padding:12px 12px 14px;flex:1}
+.tk-who{display:flex;align-items:center;gap:10px;min-width:0}
+.tk-thumb{flex:none;width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,var(--a,#f4e4d0),var(--b,#e9c9a6));border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.1);overflow:hidden;display:grid;place-items:center;padding:0;cursor:pointer}
+.tk-thumb img{width:80%;height:80%;object-fit:contain;mix-blend-mode:multiply}
+.tk-who div{min-width:0}
+.tk-who small{display:block;font:600 11px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:#6a6a70;margin-bottom:4px}
+.tk-who h3{margin:0;font:600 14px/1.25 var(--font-sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tk-body p{margin:0;font-size:12.5px;line-height:1.45;color:#4a4a4f;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tk-btns{display:flex;gap:8px;margin-top:auto}
+.tk-b{flex:1 1 0;min-width:0;height:40px;padding:0 10px;border-radius:12px;border:1px solid #111;background:#fff;color:#111;font:600 13px var(--font-sans);cursor:pointer;white-space:nowrap}
+.tk-b.dark{background:#111;color:#fff}
+#nwTikModal{position:fixed;inset:0;z-index:100003;display:none;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));background:rgba(15,15,22,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#nwTikModal.open{display:flex}
+#nwTikModal .tk-box{position:relative;width:min(360px,100%);height:min(740px,100%);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+#nwTikModal .tk-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid rgba(0,0,0,.08);font:600 13px var(--font-sans);color:#111}
+#nwTikModal .tk-top a{color:#111;font-weight:500;font-size:12.5px;text-decoration:underline}
+#nwTikModal .tk-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#f1f1f3;color:#111;font-size:24px;line-height:1;cursor:pointer}
+#nwTikModal iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}
