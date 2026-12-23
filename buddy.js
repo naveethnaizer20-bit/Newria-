@@ -11,10 +11,11 @@
  *   POST /api/buddy { action: 'seen' }               -> status                 (clears a nudge they received)
  *   POST /api/buddy { action: 'leave' }              -> status                 (stop being buddies)
  *   POST /api/buddy { action: 'history' }            -> { ticks }              (the customer's own morning and night ticks, for their yearly recap)
+ *   POST /api/buddy { action: 'find', to }           -> { found }              (name of the account with that email or phone, or null; 10 searches a day)
  *   POST /api/buddy { action: 'request', to }        -> { ok }                 (ask a friend inside Newria, by the email or phone number of their account)
  *   POST /api/buddy { action: 'accept', rid }        -> status                 (say yes to a request)
  *   POST /api/buddy { action: 'decline', rid }       -> status
- * A request never tells the sender whether an account exists for that email or phone: the answer is always the same.
+ * A search needs the full email or phone number and shows only the first name and last initial. The answer to a request itself is always the same.
  * The friend sees the request on their own Routine buddy card, with the sender's first name, and chooses Accept or Decline.
  * status: { code, me: { days, streak }, buddy: { name, days, streak } | null, nudge: { from, at } | null, nudgedToday, requests: [{ rid, name, at }], sent }
  * A buddy only ever sees the other person's first name, routine ticks and streak. Never orders, diary, photos or other details.
@@ -30,6 +31,7 @@ const write = d => { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSy
 const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const first = n => String(n || 'Friend').trim().split(/\s+/)[0].replace(/[<>]/g, '').slice(0, 20) || 'Friend';
 const dayKey = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });   // YYYY-MM-DD in Sri Lanka
+const short = n => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return first(n) + (p.length > 1 ? ' ' + p[p.length - 1].replace(/[<>]/g, '').charAt(0).toUpperCase() + '.' : ''); };
 const DAY = 864e5;
 const REQ_TTL = 14 * DAY;          /* requests disappear after 14 days */
 const digits = v => String(v || '').replace(/\D/g, '');
@@ -111,6 +113,19 @@ module.exports = async function buddy(req, res, user, accounts) {
     if (u.nudgeDay === today) return send(res, 429, { error: 'You already nudged your buddy today.' });
     u.nudgeDay = today; d.users[u.buddy].nudge = { from: u.name, at: Date.now() };
     if (!save()) return; return send(res, 200, status(d, id));
+  }
+  if (a === 'find') {
+    const to = String(b.to || '').trim().toLowerCase().slice(0, 200);
+    if (!to || (!/@/.test(to) && digits(to).length < 9)) return send(res, 400, { error: 'Please type your friend’s email address or phone number.' });
+    if (u.buddy) return send(res, 409, { error: 'You already have a routine buddy. Remove them first to ask someone new.' });
+    if (to === String(user.email || '').toLowerCase() || samePhone(to, user.phone)) return send(res, 400, { error: 'That is your own account 😊 Type your friend’s email or phone number.' });
+    const today = dayKey(now0); if (u.findDay !== today) { u.findDay = today; u.findCount = 0; }
+    if ((u.findCount || 0) >= 10) return send(res, 429, { error: 'You can search up to 10 times a day. Please try again tomorrow, or share your buddy code.' });
+    u.findCount = (u.findCount || 0) + 1;
+    if (!save()) return;
+    const list = typeof accounts === 'function' ? accounts() : [];
+    const t = require('./roles').isBlocked(id) ? null : list.find(x => String(x.id) !== id && (/@/.test(to) ? String(x.email || '').toLowerCase() === to : samePhone(x.phone, to)));
+    return send(res, 200, { found: t ? { name: short(t.name) } : null });
   }
   if (a === 'request') {
     const to = String(b.to || '').trim().toLowerCase().slice(0, 200);
