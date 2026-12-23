@@ -1249,6 +1249,9 @@
         @media (min-width: 900px) { .fc-ico { width: 68px; height: 68px; margin-bottom: 16px; } .fc-ico svg { width: 38px; height: 38px; } .fc-ico.fc-brand svg { width: 52px; height: 52px; } }
         /* Real brand logo files (images/logos/<name>.png) replace the monogram automatically when present */
         .fc-logo { display: none; }
+        /* a lazy picture that is display:none is never fetched, so keep brand logos in the layout (unseen) until they load */
+        .fc-ico.fc-brand:not(.has-logo) { position: relative; }
+        .fc-ico.fc-brand:not(.has-logo) .fc-logo { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
         .fc-ico.has-logo { width: 100%; max-width: 132px; height: 60px; border-radius: 0; background: transparent; padding: 0 4px; box-sizing: border-box; }
         .fc-ico.has-logo svg { display: none; }
         .fc-ico.has-logo .fc-logo { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
