@@ -468,7 +468,7 @@ async function api(req, res, route) {
 }
 
 // ---- static files (only ./public) ----
-const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 const packed = new Map();   // compressed copies kept in memory: file + encoding -> { tag, body }
 const TEXT_TYPES = new Set(['.html', '.txt', '.css', '.js', '.json', '.svg']);
 function serveStatic(req, res, pathname) {
@@ -521,3 +521,6 @@ http.createServer((req, res) => {
   console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
   monitor.start({ port: PORT, sendMail, notifyEmail: NOTIFY_EMAIL, mailReady: apiReady || smtpReady, publicDir: PUBLIC_DIR });
 });
+
+// makes the Google pages for every product, brand and category (see seo-pages.mjs)
+import('./seo-pages.mjs').catch(() => {});
