@@ -92,6 +92,10 @@ function notifyNewAccount(user) {
   ).catch(err => console.error('New-account notification failed:', err.message));
 }
 
+require('./mail').setup(sendMail, BASE_URL, NOTIFY_EMAIL);   // order, request and back in stock emails (see mail.js)
+
+const control = require('./control');   // shop settings and admin activity (see control.js)
+
 // ---- storage (atomic JSON file) ----
 fs.mkdirSync(DATA_DIR, { recursive: true });
 let db = { users: [], sessions: [], resets: [], codes: [] };
@@ -106,6 +110,24 @@ function cleanup() {
   db.sessions = db.sessions.filter(s => s.expires > now);
   db.resets = db.resets.filter(r => r.expires > now && !r.used);
   db.codes = (db.codes || []).filter(c => c.expires > now);
+}
+
+control.setup(() => db.users);
+
+// the "reset your password" email (the customer asks for it, or the owner sends it from the dashboard)
+async function sendReset(user) {
+  const email = user.email;
+  const token = crypto.randomBytes(32).toString('hex');
+  db.resets = db.resets.filter(r => r.userId !== user.id);      // only the latest link works
+  db.resets.push({ hash: sha256(token), userId: user.id, expires: Date.now() + RESET_TTL, used: false });
+  save();
+  const link = `${BASE_URL}/?reset=${token}`;
+  await sendMail(email, 'Reset your Newria password',
+    `Hi ${user.name},\n\nWe received a request to reset your password. Open this link within 1 hour:\n\n${link}\n\nIf you did not ask for this, you can ignore this email; your password will not change.`,
+    `<p>Hi ${esc(user.name)},</p><p>We received a request to reset your password. This link is valid for 1 hour:</p>` +
+    `<p><a href="${esc(link)}" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none">Reset password</a></p>` +
+    `<p style="color:#777;font-size:13px">Or paste this into your browser:<br>${esc(link)}</p>` +
+    `<p style="color:#777;font-size:13px">If you did not ask for this, ignore this email; your password will not change.</p>`);
 }
 
 // remove an account and its log ins (used by the owner's "Delete customer data" in admin.js)
@@ -150,7 +172,7 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.so
 
 // ---- http helpers ----
 // each visitor's own address (behind Render's proxy the socket address is the same for everyone)
-const clientIp = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+const clientIp = require('./ip');
 function send(res, status, obj, headers) {
   const body = JSON.stringify(obj);
   res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers));
@@ -166,7 +188,7 @@ function readJson(req) {
 }
 function parseCookies(req) {
   const out = {};
-  String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
+  String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) { try { out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); } catch (e) { /* a broken cookie is ignored */ } } });
   return out;
 }
 function cookieHeader(token, maxAgeMs) {
@@ -178,7 +200,8 @@ function currentUser(req) {
   const sid = parseCookies(req).sid; if (!sid) return null;
   const h = sha256(sid), now = Date.now();
   const s = db.sessions.find(x => x.hash === h && x.expires > now);
-  return s ? db.users.find(u => u.id === s.userId) || null : null;
+  const u = s ? db.users.find(u => u.id === s.userId) : null;
+  return u && !u.suspended ? u : null;
 }
 function startSession(user, remember) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -197,6 +220,10 @@ async function api(req, res, route) {
   if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
   cleanup();
 
+  if (route === 'shop.js' && req.method === 'GET') {   // the owner's shop settings, read by every page as it loads
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end('window.NEWRIA_SHOP=' + JSON.stringify(control.publicSettings()) + ';');
+  }
   if (route === 'news' && req.method === 'GET') return handleNews(req, res, send);
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req), () => db.users);   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req), () => db.users);   // Newria Community channel
@@ -207,11 +234,12 @@ async function api(req, res, route) {
   if (route === 'stock') return require('./stock')(req, res, currentUser(req));        // stock levels, notify-me list, best sellers (see stock.js)
   if (route === 'report') return monitor.report(req, res);                             // problems seen in customers' browsers (see monitor.js)
   if (route === 'health') return monitor.health(req, res, currentUser(req));           // admin: store health and test email (see monitor.js)
+  if (route === 'refer') return require('./refer')(req, res, currentUser(req));        // invite links and shares for the marketing challenges (see refer.js)
   if (route === 'badges') return require('./badges')(req, res, currentUser(req));        // customer badges on the profile (see badges.js)
   if (route === 'stickers') return require('./stickers')(req, res, currentUser(req));   // which cat sticker set a customer gets (see stickers.js)
   if (route === 'buddy') return require('./buddy')(req, res, currentUser(req), () => db.users);          // routine buddy: streaks and nudges between two friends (see buddy.js)
   if (route === 'prefs') return require('./prefs')(req, res, currentUser(req));          // cat name, allergy list, opened products (see prefs.js)
-  if (route === 'admin') return require('./admin')(req, res, currentUser(req), { users: () => db.users, dropUser });   // admin dashboard: insights, points, moderation, stickers, staff, customer data (see admin.js)
+  if (route === 'admin') return require('./admin')(req, res, currentUser(req), { users: () => db.users, dropUser, save, sendReset, signOut: id => { db.sessions = db.sessions.filter(s => s.userId !== id); db.resets = db.resets.filter(r => r.userId !== id); save(); }, devices: id => db.sessions.filter(s => s.userId === id && s.expires > Date.now()).length });   // admin dashboard: insights, points, moderation, stickers, staff, customer data (see admin.js)
   if (route === 'weather') return require('./weather')(req, res);                      // Colombo weather for the cat's daily tip (see weather.js)
   if (route === 'backup' && req.method === 'GET') {
     // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup
@@ -239,9 +267,15 @@ async function api(req, res, route) {
   let body;
   try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
 
+  if (route === 'shop-check') {   // asked just before an order is placed
+    if (limited('sc:' + clientIp(req), 60, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Please wait a few minutes.' });
+    const u = currentUser(req);
+    return send(res, 200, { stop: control.canOrder({ email: body.email, phone: body.phone, method: body.method, user: u, test: roles.isAdmin(u) }) });
+  }
+
   if (route === 'register-code') {
     // Step 1 of creating an account: email a 6-digit code to prove the customer owns the address
-    const vip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;
+    const vip = clientIp(req);
     const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
     const name = String(body.name || '').trim().slice(0, 100);
     if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
@@ -271,7 +305,7 @@ async function api(req, res, route) {
   }
 
   if (route === 'register') {
-    const rip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;   // each customer's own address behind Render's proxy
+    const rip = clientIp(req);   // each customer's own address behind Render's proxy
     if (limited('reg:' + rip, 10, 3600e3)) return send(res, 429, { error: 'Too many attempts. Please try again later.' });
     const name = String(body.name || '').trim().slice(0, 100);
     const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
@@ -297,6 +331,7 @@ async function api(req, res, route) {
     db.users.push(user);
     const cookie = startSession(user, !!body.remember);
     save();
+    require('./refer').joined(parseCookies(req).nwref, user.id, rip);   // joined through a friend's invite link
     notifyNewAccount(user);
     sendMail(email, 'Welcome to Newria',
       `Hi ${name},\n\nYour Newria account has been created. Happy shopping!\n\n${BASE_URL}`,
@@ -315,6 +350,7 @@ async function api(req, res, route) {
     const ok = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, hashPassword('x')), false);
     if (!ok) console.log('[login failed] %s for %s (accounts stored: %d)', user ? 'wrong password' : 'no account with this email', email, db.users.length);
     if (!ok) return send(res, 401, { error: 'Incorrect email or password.' });
+    if (user.suspended && !roles.isAdmin(user)) return send(res, 403, { error: 'This account is paused. Please contact Newria.' });
     if (roles.isAdmin(user)) {
       /* owner and staff accounts also need a 6 digit code we email them each time they sign in */
       const code = String(body.code || '').replace(/\D/g, '');
@@ -357,19 +393,8 @@ async function api(req, res, route) {
       return send(res, 429, { error: 'Too many requests. Please try again later.' });
     const user = db.users.find(u => u.email === email);
     if (user) {
-      const token = crypto.randomBytes(32).toString('hex');
-      db.resets = db.resets.filter(r => r.userId !== user.id);      // only the latest link works
-      db.resets.push({ hash: sha256(token), userId: user.id, expires: Date.now() + RESET_TTL, used: false });
-      save();
-      const link = `${BASE_URL}/?reset=${token}`;
-      try {
-        await sendMail(email, 'Reset your Newria password',
-          `Hi ${user.name},\n\nWe received a request to reset your password. Open this link within 1 hour:\n\n${link}\n\nIf you did not ask for this, you can ignore this email; your password will not change.`,
-          `<p>Hi ${esc(user.name)},</p><p>We received a request to reset your password. This link is valid for 1 hour:</p>` +
-          `<p><a href="${esc(link)}" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none">Reset password</a></p>` +
-          `<p style="color:#777;font-size:13px">Or paste this into your browser:<br>${esc(link)}</p>` +
-          `<p style="color:#777;font-size:13px">If you did not ask for this, ignore this email; your password will not change.</p>`);
-      } catch (err) {
+      try { await sendReset(user); }
+      catch (err) {
         console.error('Reset email failed:', err.message);
         return send(res, 500, { error: 'We could not send the email right now. Please try again later.' });
       }
@@ -422,7 +447,7 @@ async function api(req, res, route) {
 
   if (route === 'verify') {
     // Authenticity check: a code is genuine only if it is in Newria's own list (data/auth-codes.json). Admins can add codes by scanning genuine stock.
-    const vip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || ip;   // behind Render's proxy every visitor shares one socket IP
+    const vip = clientIp(req);   // behind Render's proxy every visitor shares one socket IP
     if (limited('verify:' + vip, 60, 15 * 60e3)) return send(res, 429, { error: 'Too many checks. Please try again shortly.' });
     const norm = v => { const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^\d+$/.test(k) ? k.replace(/^0+/, '') : k; };
     const key = norm(body.code);
@@ -458,7 +483,7 @@ function serveStatic(req, res, pathname) {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
     const ext = path.extname(file).toLowerCase();
     const tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
-    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'ETag': tag };
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : /[?&]v=[0-9a-f]{10}(&|$)/.test(req.url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'ETag': tag };
     if (TEXT_TYPES.has(ext)) headers.Vary = 'Accept-Encoding';
     // unchanged since the last visit: the browser uses its saved copy, so nothing is downloaded again
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, headers); return res.end(); }
@@ -471,13 +496,19 @@ function serveStatic(req, res, pathname) {
     fs.readFile(file, (e, raw) => {
       if (e) { res.writeHead(500); return res.end(); }
       const done = (z, body) => { if (z) { res.writeHead(500); return res.end(); } packed.set(key, { tag, body }); out(body); };
-      if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }, done);
+      if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10 } }, done);
       else zlib.gzip(raw, done);
     });
   });
 }
 
 http.createServer((req, res) => {
+  /* browser protections: other sites cannot show ours in a frame, and the live site is always opened securely */
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (BASE_URL.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   let url;
   try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   if (url.pathname.startsWith('/api/')) {

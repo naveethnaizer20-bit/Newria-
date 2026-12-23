@@ -65,32 +65,47 @@ function local(text) {
   return null;
 }
 
-async function askGemini(key, payload) {
-  for (const model of MODELS) {
-    for (const think of [true, false]) {
-      const body = JSON.parse(JSON.stringify(payload));
-      if (!think) delete body.generationConfig.thinkingConfig;
-      try {
-        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-        const r = await fetch(API + encodeURIComponent(model) + ':generateContent', {
-          method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctl.signal
-        });
-        clearTimeout(t);
-        const data = await r.json().catch(() => null);
-        if (!r.ok) {
-          console.error('[moderate]', model, r.status, data && data.error && data.error.message);
-          if (r.status === 400 && think && /think/i.test(JSON.stringify(data || ''))) continue;   // model without thinking settings: retry plain
-          break;                                                                                  // try the backup model
-        }
-        const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-        const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
-        const out = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
-        if (typeof out.ok === 'boolean') return out;
-      } catch (e) { console.error('[moderate]', model, e && e.message); }
-      break;
-    }
+/* one model, with and without the thinking setting */
+async function askModel(key, model, payload, ms) {
+  for (const think of [true, false]) {
+    const body = JSON.parse(JSON.stringify(payload));
+    if (!think) delete body.generationConfig.thinkingConfig;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+      const r = await fetch(API + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctl.signal
+      });
+      clearTimeout(t);
+      const data = await r.json().catch(() => null);
+      if (!r.ok) {
+        console.error('[moderate]', model, r.status, data && data.error && data.error.message);
+        if (r.status === 400 && think && /think/i.test(JSON.stringify(data || ''))) continue;   // model without thinking settings: retry plain
+        return null;
+      }
+      const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      const text = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+      const out = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+      if (typeof out.ok === 'boolean') return out;
+    } catch (e) { console.error('[moderate]', model, e && e.message); }
+    return null;
   }
   return null;
+}
+
+async function askGemini(key, payload) {
+  for (const model of MODELS) { const out = await askModel(key, model, payload, 15000); if (out) return out; }
+  return null;
+}
+
+/* stories: the customer is waiting, so if the main model is slow or fails, the backup is asked too and the first answer wins */
+function askFast(key, payload) {
+  return new Promise(resolve => {
+    let left = 2, started = false, done = false;
+    const finish = out => { if (done) return; if (out) { done = true; clearTimeout(timer); resolve(out); return; } if (--left === 0) { done = true; resolve(null); } };
+    const backup = () => { if (started || done) return; started = true; clearTimeout(timer); askModel(key, MODELS[1], payload, 10000).then(finish); };
+    const timer = setTimeout(backup, 3500);
+    askModel(key, MODELS[0], payload, 10000).then(out => { if (!out) backup(); finish(out); });
+  });
 }
 
 async function check(kind, { text = '', image = '', product = '' } = {}) {
@@ -105,10 +120,10 @@ async function check(kind, { text = '', image = '', product = '' } = {}) {
   const pic = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image || '');
   if (pic) parts.push({ inlineData: { mimeType: pic[1], data: pic[2] } });
   parts.push({ text: (kind === 'story' ? 'Review: ' : 'Text: ') + JSON.stringify(String(text)) });
-  const out = await askGemini(key, {
+  const out = await (kind === 'story' ? askFast : askGemini)(key, {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: 400, temperature: 0, thinkingConfig: { thinkingLevel: 'low' } }
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: kind === 'story' ? 1200 : 400, temperature: 0, thinkingConfig: { thinkingLevel: 'low' } }
   });
   if (!out) return { ok: null };
   if (out.ok) return { ok: true };

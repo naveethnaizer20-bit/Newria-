@@ -312,7 +312,7 @@ const pending = new Map();   /* slips the owner checked with "find", waiting to 
 
 module.exports = async function handleSlips(req, res, user) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const ip = require('./ip')(req);
   let body;
   try {
     let raw = '';
@@ -336,7 +336,7 @@ module.exports = async function handleSlips(req, res, user) {
       if (o.paid) return send(res, 200, { ok: true, state: 'paid', message: 'Payment received ✓ Thank you!' });
       if ((o.slips || []).length >= 6) return send(res, 429, { error: 'We already have several slips for this order. Please message us on WhatsApp or Instagram.' });
       const got = await readSlip(pic.mime, pic.b64);
-      if (got.error) return send(res, 503, { error: 'We could not check your slip right now. Please try again in a minute, or send it to us on WhatsApp or Instagram.' });
+      if (got.error) return send(res, 503, { error: 'We could not check your slip right now. Please try again in a minute or send it to us on WhatsApp or Instagram.' });
       const id = crypto.randomBytes(12).toString('hex');
       save(id, pic.mime, pic.buf);
       d = readOrders(); const o2 = d.orders.find(x => x.no === no);

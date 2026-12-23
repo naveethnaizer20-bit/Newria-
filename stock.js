@@ -15,6 +15,8 @@ const path = require('path');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'stock.json');
 const roles = require('./roles');
+const mail = require('./mail');
+const control = require('./control');
 const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const norm = s => String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
 const itemKey = i => norm(String(i.brand || '') + String(i.name || '').split(' · ')[0]);
@@ -30,14 +32,43 @@ function write(d) {
 }
 const send = (res, code, body, extra) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, extra)); res.end(JSON.stringify(body)); };
 
+/* Emails the people waiting for a product that can be bought again, then takes them off the list.
+   option: '' for the whole product, or the key of one size / shade. Phone numbers stay on the list for the shop to contact. */
+async function release(product, option, preorder) {
+  const waiting = (read().wait[product] || []).filter(w => (w.option || '') === option && mail.isEmail(w.contact));
+  const done = [];
+  for (const w of waiting) {
+    const name = mail.clean(w.product, 160) || 'The product you asked about';
+    if (await mail.send(w.contact, (preorder ? 'You can pre order it now: ' : 'Back in stock: ') + name, ['Hi,', name + (preorder ? ' can now be pre ordered.' : ' is back in stock.'), 'You asked us to tell you. Visit our website to order it.'])) done.push(w);
+  }
+  if (done.length) {
+    const d = read();
+    d.wait[product] = (d.wait[product] || []).filter(w => !done.some(x => x.contact === w.contact && x.at === w.at));
+    if (!d.wait[product].length) delete d.wait[product];
+    write(d);
+  }
+  return done.length;
+}
+const blocked = (s, k) => s['avw' + k] === 0 || (s['avw' + k] !== 2 && s[k] === 0);
+
 /* called by orders.js: sign -1 takes stock for a new order, +1 puts it back for a cancelled one */
 function adjust(items, sign) {
   const d = read(); let changed = false;
+  const back = [];
   (items || []).forEach(i => {
     const k = itemKey(i);
+    if (sign > 0 && d.stock[k] === 0 && d.stock['avw' + k] !== 0) back.push(k);
     if (typeof d.stock[k] === 'number') { d.stock[k] = Math.max(0, d.stock[k] + sign * (Number(i.qty) || 1)); changed = true; }
   });
   if (changed) write(d);
+  back.forEach(k => release(k, '', false).catch(e => console.error('back in stock:', e.message)));
+}
+
+/* the first item the admin has marked out of stock, or ''. A pre order product can be ordered with no stock. */
+function unavailable(items) {
+  const s = read().stock;
+  const hit = (items || []).find(i => { const k = itemKey(i), mark = s['avw' + k]; return mark === 0 || (mark !== 2 && s[k] === 0); });
+  return hit ? hit.name : '';
 }
 
 function sold() {
@@ -68,12 +99,13 @@ async function handleStock(req, res, user) {
     const key = norm(body.key).slice(0, 160);
 
     if (body.action === 'notify') {
-      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+      const ip = require('./ip')(req);
       if (limited('sn:' + ip, 20, 3600e3)) return send(res, 429, { error: 'Too many requests. Please try again later.' });
       const contact = String(body.contact || (user && user.email) || '').trim().slice(0, 120);
       if (!key || contact.length < 6) return send(res, 400, { error: 'Please enter your email or phone number.' });
       const d = read(), list = d.wait[key] = d.wait[key] || [];
-      if (!list.some(w => w.contact.toLowerCase() === contact.toLowerCase())) list.push({ contact, name: user ? String(user.name || '') : '', at: Date.now(), product: String(body.product || '').slice(0, 160) });
+      const option = /^mkav[a-z0-9]+$/.test(String(body.option || '')) ? String(body.option) : '';
+      if (!list.some(w => w.contact.toLowerCase() === contact.toLowerCase() && (w.option || '') === option)) list.push({ option, contact, name: user ? String(user.name || '') : '', at: Date.now(), product: String(body.product || '').slice(0, 160) });
       d.wait[key] = list.slice(-500);
       write(d);
       return send(res, 200, { ok: true });
@@ -84,11 +116,24 @@ async function handleStock(req, res, user) {
     if (body.action === 'set') {
       if (!key) return send(res, 400, { error: 'Unknown product.' });
       const d = read(), q = body.qty === '' || body.qty === null || body.qty === undefined ? null : Math.round(Number(body.qty));
+      const prev = d.stock[key];
       if (q === null) delete d.stock[key];
       else if (!Number.isFinite(q) || q < 0 || q > 100000) return send(res, 400, { error: 'Enter a number from 0 upwards or leave it empty.' });
       else d.stock[key] = q;
       write(d);
-      return send(res, 200, { ok: true, qty: q });
+      control.log(user.email, 'Stock ' + key + ' set to ' + (q === null ? 'not tracked' : q));
+      /* can it be bought again? "listed" means the website itself shows it as out of stock */
+      let emailed = 0;
+      const cleared = q === null && prev === 0 && !body.listed;
+      if (key.startsWith('mkav')) {
+        const product = norm(body.of).slice(0, 160);
+        if (product && (q === 1 || q === 2 || cleared) && !blocked(d.stock, product)) emailed = await release(product, key, q === 2);
+      } else {
+        const whole = key.startsWith('avw'), product = whole ? key.slice(3) : key;
+        const positive = whole ? (q === 1 || q === 2) : (q > 0 && (!body.listed || d.stock['avw' + product] > 0));
+        if ((positive || cleared) && !blocked(d.stock, product)) emailed = await release(product, '', d.stock['avw' + product] === 2);
+      }
+      return send(res, 200, { ok: true, qty: q, emailed });
     }
     if (body.action === 'waitlist') return send(res, 200, { wait: read().wait });
     if (body.action === 'clearwait') { const d = read(); delete d.wait[key]; write(d); return send(res, 200, { ok: true }); }
@@ -101,3 +146,4 @@ async function handleStock(req, res, user) {
 module.exports = handleStock;
 module.exports.adjust = adjust;
 module.exports.itemKey = itemKey;
+module.exports.unavailable = unavailable;

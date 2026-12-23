@@ -23,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const roles = require('./roles');
+const control = require('./control');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const rj = (n, def) => { try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, n), 'utf8')); } catch (e) { return def; } };
@@ -55,7 +56,7 @@ module.exports = async function admin(req, res, user, host) {
   if (req.method !== 'POST') return send(res, 405, { error: 'GET or POST only' });
   let b; try { b = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
   const a = String(b.action || '');
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const ip = require('./ip')(req);
 
   try {
     if (a === 'event') {
@@ -123,7 +124,7 @@ module.exports = async function admin(req, res, user, host) {
       const m = Math.round(Number(b.m)); if (m >= 1 && m <= 12) s.m = m;
       if (PAGES.includes(b.where)) s.where = b.where;
       if (b.off === true) s.off = true;
-      c.stickers[id] = s; roles.write(c);
+      c.stickers[id] = s; roles.write(c); control.log(user.email, 'Changed limited sticker ' + id);
       return send(res, 200, { ok: true, settings: c.stickers });
     }
 
@@ -147,19 +148,65 @@ module.exports = async function admin(req, res, user, host) {
     };
     const findUser = id => users().find(u => String(u.id) === id || String(u.email || '') === id);
 
-    if (a === 'find') {
-      const q = String(b.q || '').trim().toLowerCase(); if (q.length < 2) return send(res, 400, { error: 'Type at least 2 letters or numbers.' });
-      const qd = digits(q), L = loyalty();
-      const list = users().filter(u => String(u.name || '').toLowerCase().includes(q) || String(u.email || '').toLowerCase().includes(q) || (qd.length >= 4 && digits(u.phone).includes(qd)))
-        .slice(0, 15).map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', points: (L[u.id] || {}).points || 0, admin: roles.isAdmin(u) }));
-      return send(res, 200, { customers: list });
+    if (a === 'find') {   /* with nothing typed: every customer, newest first */
+      const q = String(b.q || '').trim().toLowerCase(), qd = digits(q), L = loyalty();
+      const all = users().filter(u => !q || String(u.name || '').toLowerCase().includes(q) || String(u.email || '').toLowerCase().includes(q) || (qd.length >= 4 && digits(u.phone).includes(qd))).slice().reverse();
+      const from = Math.max(0, Math.round(Number(b.from)) || 0);
+      return send(res, 200, { total: all.length, paused: users().filter(u => u.suspended).length,
+        customers: all.slice(from, from + 20).map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', points: (L[u.id] || {}).points || 0, admin: roles.isAdmin(u), suspended: !!u.suspended })) });
+    }
+    if (a === 'shop' || a === 'saveShop') {
+      if (a === 'saveShop') {
+        const r = control.saveSettings(b.settings || {}); if (r.error) return send(res, 400, r);
+        control.log(user.email, 'Saved shop settings' + (r.settings.pause.on ? ' (ordering paused)' : ''));
+      }
+      const c = require('./orders').catalog() || {}, s = control.settings();
+      return send(res, 200, { ok: true, settings: Object.assign({ pause: { on: false, message: '' }, banner: { on: false, text: '' }, cod: true, bank: true, whatsapp: '', bankInfo: {},
+        delivery: { colombo: (c.fees || {}).colombo || 0, other: (c.fees || {}).other || 0, freeOver: c.freeOver || 15000 }, codes: c.codes || {} }, s) });
+    }
+    if (a === 'activity') return send(res, 200, { list: control.activity() });
+    if (a === 'ordersCsv') {
+      const rows = [['Order', 'Date', 'Status', 'Name', 'Phone', 'Email', 'Address', 'Items', 'Subtotal', 'Discount', 'Points used', 'Delivery', 'Total', 'Payment', 'Paid', 'Courier', 'Tracking', 'Test']];
+      orders().slice().reverse().forEach(o => { const s = o.shipping || {}; rows.push([o.no, new Date(o.at).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' }), o.status, s.name, s.phone, o.email, [s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).join(', '),
+        (o.items || []).map(i => i.qty + ' x ' + (i.brand ? i.brand + ' ' : '') + i.name).join('; '), o.subtotal, o.discount, o.points || 0, o.delivery, o.total, o.method, o.paid ? 'yes' : 'no', o.courier, o.tracking, o.test ? 'yes' : '']); });
+      control.log(user.email, 'Downloaded the orders list');
+      return send(res, 200, { csv: control.csv(rows) });
+    }
+    if (a === 'customersCsv') {
+      const L = loyalty(), O = orders();
+      const rows = [['Name', 'Email', 'Phone', 'Joined', 'Points', 'Orders', 'Account', 'Note']];
+      users().forEach(u => rows.push([u.name, u.email, u.phone, u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB') : '', (L[u.id] || {}).points || 0, O.filter(o => o.userId === String(u.id)).length, u.suspended ? 'paused' : roles.role(u) || 'active', u.adminNote]));
+      control.log(user.email, 'Downloaded the customer list');
+      return send(res, 200, { csv: control.csv(rows) });
+    }
+    if (['suspend', 'signout', 'sendReset', 'edit', 'note'].includes(a)) {
+      const u = findUser(uidOf()); if (!u) return send(res, 404, { error: 'Customer not found.' });
+      if (roles.isAdmin(u)) return send(res, 400, { error: 'Owner and staff accounts cannot be changed here.' });
+      if (a === 'suspend') {
+        if (b.on === false) delete u.suspended; else u.suspended = { at: Date.now(), by: user.email };
+        host.save(); if (u.suspended) host.signOut(u.id);
+        control.log(user.email, (u.suspended ? 'Paused' : 'Reopened') + ' the account of ' + u.email);
+      } else if (a === 'signout') {
+        host.signOut(u.id); control.log(user.email, 'Signed out ' + u.email + ' everywhere');
+      } else if (a === 'sendReset') {
+        if (limited('areset:' + u.id, 3, 3600e3)) return send(res, 429, { error: 'Already sent a few times. Please try again later.' });
+        try { await host.sendReset(u); } catch (e) { console.error('Reset email failed:', e.message); return send(res, 500, { error: 'The email could not be sent. Please try again later.' }); }
+        control.log(user.email, 'Sent a password reset email to ' + u.email);
+      } else if (a === 'edit') {
+        const name = control.text(b.name, 100), phone = control.text(b.phone, 30);
+        if (name.length < 2) return send(res, 400, { error: 'Please enter the full name.' });
+        u.name = name; u.phone = phone; host.save(); control.log(user.email, 'Edited the details of ' + u.email);
+      } else {
+        u.adminNote = control.text(b.note, 500); host.save(); control.log(user.email, 'Updated the note on ' + u.email);
+      }
+      return send(res, 200, { ok: true, suspended: !!u.suspended });
     }
     if (a === 'customer') {
       const u = findUser(uidOf()); if (!u) return send(res, 404, { error: 'Customer not found.' });
       const L = loyalty()[u.id] || { points: 0, log: [] }, em = String(u.email || '').toLowerCase();
       const os = orders().filter(o => o.userId === String(u.id) || (em && o.email === em)).sort((x, y) => y.at - x.at);
       const bd = (rj('badges.json', { users: {} }).users || {})[u.id] || {};
-      return send(res, 200, { customer: { id: u.id, name: u.name, email: u.email, phone: u.phone || '', since: u.createdAt || '', admin: roles.isAdmin(u),
+      return send(res, 200, { customer: { id: u.id, name: u.name, email: u.email, phone: u.phone || '', since: u.createdAt || '', admin: roles.isAdmin(u), suspended: !!u.suspended, note: u.adminNote || '', devices: host.devices(u.id),
         points: L.points, log: (L.log || []).slice().reverse(), orders: os.slice(0, 10).map(o => ({ no: o.no, at: o.at, status: o.status, total: o.total, reorder: !!o.reorder })), ordersCount: os.length,
         badges: Object.keys(bd.earned || {}), hidden: roles.badgesHidden(u.id), blocked: roles.isBlocked(u.id) } });
     }
@@ -170,6 +217,7 @@ module.exports = async function admin(req, res, user, host) {
       if (!delta || Math.abs(delta) > 100000) return send(res, 400, { error: 'Enter a number of points, for example 50 or -50.' });
       if (reason.length < 3) return send(res, 400, { error: 'Please write a short reason.' });
       const real = require('./orders').addPoints(String(u.id), delta, 'adjust', '', { note: reason, by: user.email });
+      control.log(user.email, 'Changed points of ' + u.email + ' by ' + real + ': ' + reason);
       return send(res, 200, { ok: true, changed: real, points: (loyalty()[u.id] || {}).points || 0 });
     }
     if (a === 'pointsReport') {
@@ -189,7 +237,7 @@ module.exports = async function admin(req, res, user, host) {
       if (!EMAIL_RE.test(em)) return send(res, 400, { error: 'Please enter a valid email address.' });
       if (roles.OWNERS.includes(em)) return send(res, 400, { error: 'This email is already an owner.' });
       const c = roles.read(); c.staff = c.staff.filter(x => x !== em); if (a === 'addStaff') c.staff.push(em);
-      roles.write(c); return send(res, 200, { ok: true, staff: c.staff });
+      roles.write(c); control.log(user.email, (a === 'addStaff' ? 'Added staff ' : 'Removed staff ') + em); return send(res, 200, { ok: true, staff: c.staff });
     }
     if (a === 'export') {
       const u = findUser(uidOf()); if (!u) return send(res, 404, { error: 'Customer not found.' });
@@ -215,6 +263,7 @@ module.exports = async function admin(req, res, user, host) {
       const L = rj('loyalty.json', { users: {} }); if (L.users) { delete L.users[id]; wj('loyalty.json', L); }
       const P = rj('prefs.json', { users: {} }); if (P.users) { delete P.users[id]; wj('prefs.json', P); }
       const B = rj('badges.json', { users: {} }); if (B.users) { delete B.users[id]; wj('badges.json', B); }
+      const F = rj('refer.json', { users: {} }); if (F.users) { delete F.users[id]; Object.values(F.users).forEach(x => { x.joins = (x.joins || []).filter(j => j !== id); }); wj('refer.json', F); }
       const Bu = rj('buddy.json', { users: {}, codes: {} });
       if (Bu.users) {
         delete Bu.users[id];
@@ -228,6 +277,7 @@ module.exports = async function admin(req, res, user, host) {
       const O = rj('orders.json', null); if (O && O.orders) { O.orders.forEach(o => { if (o.userId === id) o.userId = ''; }); wj('orders.json', O); }
       const c = roles.read(); c.blocked = c.blocked.filter(x => x !== id); c.hidden = c.hidden.filter(x => x !== id); roles.write(c);
       host.dropUser(id);
+      control.log(user.email, 'Deleted a customer account');
       return send(res, 200, { ok: true });
     }
     return send(res, 400, { error: 'Unknown action.' });

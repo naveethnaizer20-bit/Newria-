@@ -516,7 +516,7 @@ module.exports = async function newriaAi(req, res) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return sendJson(res, 501, { error: 'Newria AI is not set up on this server yet.' });
 
-  const ip = String((req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || 'x');
+  const ip = require('./ip')(req);
   if (!allowed(ip)) return sendJson(res, 429, { error: 'Too many messages. Please wait a minute.' });
 
   let body;

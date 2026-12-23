@@ -133,7 +133,6 @@ module.exports = async (req, res, user, accounts) => {
       if (action === 'likers') { const d = read(); return send(res, 200, { names: (d.likes['u:' + id] || []).map(u => d.names[u] || 'Customer') }); }
       const text = String(body.text || '').trim();
       const sticker = STICKERS.includes(String(body.sticker || '')) ? String(body.sticker) : '';
-      let editOk = null;
       if (action === 'comment') {
         if (s.off) return send(res, 403, { error: 'Comments are turned off.' });
         if (body.sticker && !sticker) return send(res, 400, { error: 'Please choose one of the Newria stickers.' });
@@ -151,16 +150,16 @@ module.exports = async (req, res, user, accounts) => {
         if (BAD.test(review)) return send(res, 422, { error: 'Please remove harsh or offensive words.' });
         const v = await check('review', { text: review.trim(), product: s.product || 'the product in this story' });
         if (v.ok === false) return send(res, 422, { error: v.reason });
-        editOk = v.ok;   // true: stays live; null (AI unavailable): waits for the Newria team
+        if (v.ok !== true) return send(res, 503, { error: 'We could not check your story just now, so it was not changed. Please try again in a minute.' });
       }
       const d = read(), comment = { id: require('crypto').randomUUID(), uid, name: user.name || user.firstName || 'Customer', photo: user.photo || '', text, sticker, at: Date.now(), likes: [] };
       s = d.stories.find(y => y.id === id);
       if (!s) return send(res, 404, { error: 'Story not found.' });
       if (action === 'comment') s.comments = [...(s.comments || []), comment].slice(-200);
       if (action === 'toggle') s.off = !!body.off;
-      if (action === 'edit') Object.assign(s, { rating, review: review.trim(), approved: editOk === true });
+      if (action === 'edit') Object.assign(s, { rating, review: review.trim(), approved: true });
       write(d);
-      return send(res, 200, { ok: true, comment: showComment(comment, uid), pending: action === 'edit' && editOk !== true });
+      return send(res, 200, { ok: true, comment: showComment(comment, uid), pending: false });
     }
     if (action === 'delete') {
       const d = read();
@@ -175,10 +174,12 @@ module.exports = async (req, res, user, accounts) => {
     const name = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Customer';
     const v = await check('story', { text: review.trim(), image });
     if (v.ok === false) return send(res, 422, { error: v.reason });
+    // stories are approved on the spot: one that could not be checked is not saved, the customer just tries again
+    if (v.ok !== true) return send(res, 503, { error: 'We could not check your story just now, so it was not posted. Please try again in a minute.' });
     const d = read();
-    d.stories = [{ id: require('crypto').randomUUID(), uid, at: Date.now(), name, photo: user.photo || '', image, rating, review: review.trim(), product: '', approved: v.ok === true }, ...live(d.stories)].slice(0, 100);
+    d.stories = [{ id: require('crypto').randomUUID(), uid, at: Date.now(), name, photo: user.photo || '', image, rating, review: review.trim(), product: '', approved: true }, ...live(d.stories)].slice(0, 100);
     write(d);
-    send(res, 200, { ok: true, pending: v.ok !== true });   // AI unavailable: waits for the Newria team to approve
+    send(res, 200, { ok: true, pending: false });
   } catch (e) {
     console.error(e);
     send(res, 503, { error: 'Something went wrong, so nothing was saved. Please try again.' });
