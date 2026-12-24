@@ -43,7 +43,7 @@ th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule);vert
 th{background:var(--tint);font-weight:600}
 tr:last-child td{border-bottom:none}
 .foot{max-width:760px;margin:28px auto 0;text-align:center;font-size:13px;color:#000;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 0;max-width:460px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";flex:0 0 100%;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:4px}.foot nav a{flex:0 0 50%;box-sizing:border-box;padding:0 8px;text-align:center;line-height:1.4}@media(min-width:900px){.foot nav{max-width:760px}.foot nav a{flex-basis:33.333%}}
+.foot nav{display:grid;grid-template-columns:auto auto;grid-auto-flow:row dense;justify-content:center;align-items:start;column-gap:44px;row-gap:12px;margin:0 auto 32px}.foot nav::before{content:"Help & policies";grid-column:1/-1;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;margin-bottom:6px}.foot nav a{grid-column:2;text-align:left;line-height:1.4;white-space:nowrap}.foot nav a[href="faq.html"],.foot nav a[href="authenticity.html"]{grid-column:1}@media(max-width:360px){.foot nav{column-gap:24px}}@media(min-width:900px){.foot nav{column-gap:72px}}
 .foot a{color:#000;text-decoration:none;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;font-weight:400;letter-spacing:normal}
 .foot a:hover{opacity:.6}
 .foot a[aria-current]{text-decoration:underline;text-underline-offset:4px}
@@ -77,7 +77,7 @@ tr:last-child td{border-bottom:none}
 </header>
 <main class="doc">
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated 21 December 2026 &middot; Last reviewed 23 December 2026</p>
+<p class="updated">Last updated 21 December 2026</p>
 <div class="divider"></div>
 <p class="lede">We only collect the information we need to deliver your orders, run your account and look after you. This page explains what that is, who sees it and how you can control it.</p>
 
@@ -115,7 +115,7 @@ tr:last-child td{border-bottom:none}
 <h3>Other things you send us</h3>
 <ul>
 <li>Your phone number or email address if you ask us to tell you when an out of stock product is back. We do not send these messages automatically.</li>
-<li>Questions and photos you send to Newria AI (our chat assistant) and photos or text you use with our scanners: the ingredient scanner, the packaging check, Shelf scan (a photo of your products), Check the expiry date (a photo of a batch code or date), Shade matcher (a photo of your skin, such as your jawline) and Find a similar product (a product name).</li>
+<li>Questions and photos you send to Newria AI (our chat assistant) and photos or text you use with our scanners: the ingredient scanner, the packaging check, Shelf scan (a photo of your products), Check the expiry date (a photo of a batch code or date), Shade matcher (a photo of your face with bare lips) and Find a similar product (a product name).</li>
 </ul>
 <h3>Payment details</h3>
 <p>If you pay by card, your card details are handled by the payment provider that processes the payment. We do not store full card numbers and the Site never saves your card details on your device.</p>
@@ -136,7 +136,7 @@ tr:last-child td{border-bottom:none}
 <li>To keep accounting and tax records and to meet our legal obligations.</li>
 <li>To send you news or offers, only if you have agreed to receive them.</li>
 </ul></section><section><h2 id="ai">4. Newria AI and automatic checks</h2>
-<p>Newria AI uses Google&rsquo;s Gemini service to answer your chat questions and to run our scanners: reading product photos, checking ingredients and packaging, checking your routine from a photo of your products, reading batch codes and dates, matching your shade from a photo of your skin and finding similar products. What you send is passed to Google to produce the answer. We do not keep your chat conversations or these photos on our server.</p>
+<p>Newria AI uses Google&rsquo;s Gemini service to answer your chat questions and to run our scanners: reading product photos, checking ingredients and packaging, checking your routine from a photo of your products, reading batch codes and dates, matching your lip shade from a photo and finding similar products. What you send is passed to Google to produce the answer. We do not keep your chat conversations or these photos on our server.</p>
 <p>Before a review, story, comment or Community message appears, it is checked automatically by Gemini to make sure it follows our rules (for example no offensive language, no links or phone numbers and no unrelated content). If a post does not pass, it is not published and you are shown the reason so you can change it. If you think a post was blocked by mistake, contact us and a person on our team will look at it.</p>
 <p>Please do not include personal details such as your address or phone number in chat messages, photos or posts.</p></section><section><h2 id="basis">5. Why we are allowed to use it</h2>
 <p>We use your personal information where it is needed to run your account and carry out your order (performance of a contract), where you have given your consent, where the law requires it and where it is in our legitimate interests to run, secure and improve our business and these interests are not overridden by your rights.</p></section><section><h2 id="sharing">6. Who we share it with</h2>
@@ -189,5 +189,5 @@ tr:last-child td{border-bottom:none}
 <nav aria-label="Help and policies"><a href="faq.html">FAQ</a><a href="shipping.html">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html" aria-current="page">Privacy Policy</a><a href="authenticity.html">Authenticity</a></nav>
 <p>&copy; Newria. All rights reserved.</p>
 </footer>
-</body>
+<script src="/api/shop.js"></script><script src="/js/nw-contact.js"></script></body>
 </html>
