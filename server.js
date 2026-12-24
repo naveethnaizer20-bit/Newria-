@@ -136,6 +136,7 @@ function dropUser(id) {
   db.sessions = db.sessions.filter(s => s.userId !== id);
   db.resets = db.resets.filter(r => r.userId !== id);
   save();
+  require('./notify').forget(String(id));
 }
 // the games were removed: delete their old data file
 try { fs.unlinkSync(path.join(DATA_DIR, 'game.json')); } catch (e) { /* already gone */ }
@@ -201,7 +202,25 @@ function currentUser(req) {
   const h = sha256(sid), now = Date.now();
   const s = db.sessions.find(x => x.hash === h && x.expires > now);
   const u = s ? db.users.find(u => u.id === s.userId) : null;
+  if (u && !u.suspended && roles.isAdmin(u)) {   /* remember the devices that have admin access (shown in the owner safe) */
+    const ua = String(req.headers['user-agent'] || '').slice(0, 200), ip = clientIp(req);
+    if (s.ua !== ua || s.ip !== ip || now - (s.seen || 0) > 600e3) { s.ua = ua; s.ip = ip; s.seen = now; save(); }
+  }
   return u && !u.suspended ? u : null;
+}
+function adminSessions(req) {
+  const mine = sha256(parseCookies(req).sid || ''), now = Date.now();
+  return db.sessions.filter(x => x.expires > now).map(x => [x, db.users.find(u => u.id === x.userId)]).filter(p => p[1] && roles.isAdmin(p[1]))
+    .map(([x, u]) => ({ id: x.hash.slice(0, 16), email: u.email, role: roles.role(u), device: x.ua || '', ip: x.ip || '', seen: x.seen || 0, current: x.hash === mine }))
+    .sort((a, b) => b.seen - a.seen);
+}
+function revokeSession(id, req) {
+  const mine = sha256(parseCookies(req).sid || '');
+  const s = id.length === 16 && db.sessions.find(x => x.hash.startsWith(id) && x.hash !== mine);
+  const u = s && db.users.find(u => u.id === s.userId);
+  if (!u || !roles.isAdmin(u)) return '';
+  db.sessions = db.sessions.filter(x => x !== s); save();
+  return u.email;
 }
 function startSession(user, remember) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -228,6 +247,7 @@ async function api(req, res, route) {
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req), () => db.users);   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req), () => db.users);   // Newria Community channel
   if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
+  if (route === 'notify') return require('./notify')(req, res, currentUser(req));      // the customer's notification box (see notify.js)
   if (route === 'orders') return require('./orders')(req, res, currentUser(req));      // order saving + tracking (see orders.js)
   if (route === 'slips') return require('./slips')(req, res, currentUser(req));        // payment slips read and checked by Newria AI (see slips.js)
   if (route === 'reviews') return require('./reviews')(req, res, currentUser(req));    // product ratings and reviews (see reviews.js)
@@ -240,6 +260,7 @@ async function api(req, res, route) {
   if (route === 'buddy') return require('./buddy')(req, res, currentUser(req), () => db.users);          // routine buddy: streaks and nudges between two friends (see buddy.js)
   if (route === 'prefs') return require('./prefs')(req, res, currentUser(req));          // cat name, allergy list, opened products (see prefs.js)
   if (route === 'admin') return require('./admin')(req, res, currentUser(req), { users: () => db.users, dropUser, save, sendReset, signOut: id => { db.sessions = db.sessions.filter(s => s.userId !== id); db.resets = db.resets.filter(r => r.userId !== id); save(); }, devices: id => db.sessions.filter(s => s.userId === id && s.expires > Date.now()).length });   // admin dashboard: insights, points, moderation, stickers, staff, customer data (see admin.js)
+  if (route === 'secure') return require('./secure').handle(req, res, currentUser(req), { sendMail, adminSessions, revoke: revokeSession });   // emailed security codes and the owner safe (see secure.js)
   if (route === 'weather') return require('./weather')(req, res);                      // Colombo weather for the cat's daily tip (see weather.js)
   if (route === 'backup' && req.method === 'GET') {
     // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup

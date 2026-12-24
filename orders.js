@@ -53,9 +53,13 @@ function awardChallenge(uid, key, points, name) {
   u.challenges[key] = { p: points, at: Date.now() };
   u.log = u.log.concat({ d: points, why: 'challenge', no: '', note: name, at: Date.now() }).slice(-200);
   writePts(d);
+  notify.push(uid, { kind: 'challenge', title: 'Challenge completed', text: name + ': +' + points + ' points', go: 'account-profile' });
   return points;
 }
 const mail = require('./mail');
+const notify = require('./notify');
+const NOTE = { confirmed: 'Your order is confirmed', packed: 'Your order is packed', shipped: 'Your order is on the way', delivered: 'Your order was delivered', cancelled: 'Your order was cancelled' };
+function tellCustomer(o, st) { if (o.userId && NOTE[st]) notify.push(o.userId, { kind: 'order', title: NOTE[st], text: 'Order ' + o.no + (st === 'shipped' && o.tracking ? '. ' + (o.courier ? o.courier + ' ' : '') + 'tracking number ' + o.tracking : '') + (st === 'cancelled' && o.note ? '. Reason: ' + o.note : ''), no: o.no, go: 'orders' }); }
 const control = require('./control');
 function stock() { try { return require('./stock'); } catch (e) { return null; } }
 
@@ -167,15 +171,16 @@ function unitPrice(c, id) {
   if ((p.sk || c.skin[pid]) && vol && p.vol && vol !== p.vol) {   /* same sum as js/nw-sk-after.js */
     const opt = c.sizes[p.key], listed = p.price;
     if (!p.sizes.includes(vol) && !(opt && opt.sizes.includes(vol))) return 0;
-    if (listed === 1190 || !parseFloat(vol) || !parseFloat(p.vol)) return listed;
-    const supplier = listed / 1.7 * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.25);
-    return Math.round(Math.max(3000, Math.min(3800, Math.round(supplier / 100) * 100)) * 1.7);
+    const unit = v => String(v).replace(/[\d. ]/g, '').toLowerCase();
+    if (!parseFloat(vol) || !parseFloat(p.vol) || unit(vol) !== unit(p.vol)) return listed;
+    const supplier = listed / 1.7 * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.7);   /* same sum as js/nw-sk-after.js */
+    return Math.round(Math.max(700, Math.round(supplier / 50) * 50) * 1.7);
   }
   if (!p.vol || !vol || vol === p.vol) return p.price;
   const opt = c.sizes[p.key];
   if (!opt || !opt.sizes.includes(vol)) return 0;
   if (opt.prices[vol]) return opt.prices[vol];
-  return Math.round(p.price * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.85) / 50) * 50;   /* same sum as the shop page */
+  return Math.round(p.price * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.7) / 50) * 50;   /* same sum as the shop page */
 }
 
 function view(o, full) {
@@ -186,7 +191,7 @@ function view(o, full) {
     pointsNote: full ? (o.pointsNote || '') : '',
     checkNote: full ? (o.checkNote || '') : '',
     courier: o.courier || '', tracking: o.tracking || '',
-    request: o.request ? { type: o.request.type, state: o.request.state, at: o.request.at, reason: full ? o.request.reason : '' } : null,
+    request: o.request ? { type: o.request.type, state: o.request.state, at: o.request.at, reason: full ? o.request.reason : '', answer: o.request.answer || '' } : null,
     shipping: full ? o.shipping : { name: String((o.shipping || {}).name || '').split(' ')[0], city: (o.shipping || {}).city || '', district: (o.shipping || {}).district || '' },
     slip: o.slips && o.slips.length ? slips().slipSummary(o) : null      /* the customer's view of their latest payment slip */
   };
@@ -313,6 +318,7 @@ module.exports = async function handleOrders(req, res, user) {
       write(d);
       const placed = d.orders.find(x => x.no === no);
       mail.order(placed, 'placed');
+      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Your e-receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
       mail.ownerOrder(placed);
       return send(res, 200, { ok: true, no, reorder });
     }
@@ -364,9 +370,11 @@ module.exports = async function handleOrders(req, res, user) {
       const d = read(), o = d.orders.find(x => x.no === str(body.no, 20));
       if (!o || !o.request || o.request.state !== 'open') return send(res, 404, { error: 'There is no open request for this order.' });
       o.request.state = body.ok === true ? 'approved' : 'declined';
+      o.request.answer = o.request.state === 'declined' ? mail.clean(body.reason, 200) || 'The order could not be changed at this stage. Please contact us for details.' : '';
       write(d);
       control.log(user.email, o.no + ': ' + o.request.type + ' request ' + o.request.state);
       mail.order(o, o.request.state);
+      if (o.userId) notify.push(o.userId, { kind: o.request.state === 'declined' ? 'rejected' : 'order', title: 'Your ' + o.request.type + ' request was ' + o.request.state, text: 'Order ' + o.no + (o.request.answer ? '. Reason: ' + o.request.answer : ''), no: o.no, go: 'orders' });
       return send(res, 200, { ok: true, order: adminView(o) });
     }
 
@@ -401,7 +409,7 @@ module.exports = async function handleOrders(req, res, user) {
       const tell = o.tell; delete o.tell;
       write(d);
       control.log(user.email, o.no + ': payment ' + (o.paid ? 'marked received' : 'mark removed'));
-      if (tell) mail.order(o, 'confirmed');
+      if (tell) { mail.order(o, 'confirmed'); tellCustomer(o, 'confirmed'); }
       return send(res, 200, { ok: true, order: adminView(o) });
     }
 
@@ -431,7 +439,7 @@ module.exports = async function handleOrders(req, res, user) {
       if (st === 'cancelled' && o.request && o.request.type === 'cancel' && o.request.state === 'open') o.request.state = 'approved';
       write(d);
       if (st !== wasStatus) control.log(user.email, o.no + ': status changed to ' + st);
-      if (st !== wasStatus) mail.order(o, st);
+      if (st !== wasStatus) { mail.order(o, st); tellCustomer(o, st); }
       else if (st === 'shipped' && o.tracking && o.tracking !== wasTracking) mail.order(o, 'shipped');
       return send(res, 200, { ok: true, order: adminView(o) });
     }

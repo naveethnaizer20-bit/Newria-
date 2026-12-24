@@ -38,7 +38,9 @@ function order(o, kind) {
   const first = clean(String((o.shipping || {}).name || '').split(' ')[0], 30);
   const lines = ['Hi ' + (first || 'there') + ',', SUBJECT[kind] + '. Order number: ' + o.no];
   if (kind === 'placed') {
-    (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160)));
+    lines.push('E-RECEIPT', 'Date: ' + new Date(o.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Colombo' }), 'Payment: ' + ({ cod: 'Cash on delivery', bank: 'Bank transfer', card: 'Card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method] || clean(o.method, 20)));
+    (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160) + ' = ' + money(i.price * i.qty)));
+    if (o.subtotal) lines.push('Subtotal: ' + money(o.subtotal));
     if (o.discount) lines.push('Discount: ' + money(o.discount));
     if (o.points) lines.push('Points used: ' + o.points);
     lines.push('Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'), 'Total: ' + money(o.total));
@@ -47,11 +49,12 @@ function order(o, kind) {
   if (kind === 'shipped' && o.tracking) lines.push((o.courier ? 'Courier: ' + o.courier + '. ' : '') + 'Tracking number: ' + o.tracking);
   if ((kind === 'approved' || kind === 'declined') && o.request) lines.push('Your request to ' + o.request.type + ' this order was ' + kind + '.' + (kind === 'approved' && o.request.type === 'return' ? ' We will contact you to arrange it.' : ''));
   if (o.note && kind !== 'placed') lines.push('Note from Newria: ' + o.note);
+  if (kind === 'declined' && o.request && o.request.answer) lines.push('Reason: ' + clean(o.request.answer, 200));
   lines.push('You can follow your order with "Track my order" on our website.');
   const to = o.email || (o.shipping || {}).email;
   /* order confirmations can be asked for by anyone who places an order, so they are capped per address and for the whole shop */
   if (kind === 'placed' && !(isEmail(to) && underDaily('to:' + String(to).toLowerCase(), 5) && underDaily('confirmations', 150))) return;
-  send(to, SUBJECT[kind] + ' ' + o.no, lines);
+  send(to, (kind === 'placed' ? 'Your Newria e-receipt' : SUBJECT[kind]) + ' ' + o.no, lines);
 }
 
 /* the new order email to the shop */

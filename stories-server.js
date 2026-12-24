@@ -18,7 +18,8 @@ const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'appli
 
 const roles = require('./roles');
 const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
-const BAD = /\b(fuck|shit|bitch|asshole|bastard|slut|whore|dick|cunt|nigg|rape|kill yourself|hate you|scam|fraud|fake|useless|garbage|trash|rubbish)\w*/i;
+const BAD = /\b(?:fuck|shit|bitch|asshole|bastard|slut|whore|dick(?!inson)|cunt|nigg|rape(?!seed)|kill yourself|hate you|scam|fraud|fake|useless|garbage|trash|rubbish)\w*/i;
+const badWord = t => 'Please remove the word "' + BAD.exec(t)[0] + '".';
 
 const catalogue = () => [...new Set([...fs.readFileSync(fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public', 'index.html') : path.join(__dirname, 'index.html'), 'utf8')
   .matchAll(/data-name="([^"]+)" data-brand="([^"]+)"/g)].map(m => m[2] + ': ' + m[1]))].join('\n');
@@ -79,6 +80,7 @@ function sendPhoto(res, data) {
   res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': body.length, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }
+const str = v => String(v == null ? '' : v).trim().slice(0, 200);
 const wanted = req => new URL(req.url, 'http://x').searchParams.get('img');
 
 module.exports = async (req, res, user, accounts) => {
@@ -106,8 +108,9 @@ module.exports = async (req, res, user, accounts) => {
       const s = d.stories.find(y => y.id === id);
       if (!s) return send(res, 404, { error: 'Story not found.' });
       if (action === 'approve') { s.approved = true; s.at = Date.now(); }
-      else { d.stories = d.stories.filter(y => y.id !== id); delete d.likes['u:' + id]; }
+      else { d.stories = d.stories.filter(y => y.id !== id); delete d.likes['u:' + id]; require('./notify').rejected(s.uid, 'Your story', str(JSON.parse(raw).reason) || 'The Newria team removed it because it does not follow our community rules.'); }
       write(d);
+      require('./control').log(user.email, (action === 'approve' ? 'Approved' : 'Rejected') + ' a story');
       return send(res, 200, { ok: true });
     }
     if (action === 'like') {
@@ -159,7 +162,7 @@ module.exports = async (req, res, user, accounts) => {
       if (action === 'edit') {
         if (!Number.isInteger(rating) || rating < 1 || rating > 5 || typeof review !== 'string' || review.trim().length < 3 || review.length > 300)
           return send(res, 400, { error: 'Add a star rating and a short review.' });
-        if (BAD.test(review)) return send(res, 422, { error: 'Please remove harsh or offensive words.' });
+        if (BAD.test(review)) return send(res, 422, { error: badWord(review) });
         const v = await check('review', { text: review.trim(), product: s.product || 'the product in this story' });
         if (v.ok === false) return send(res, 422, { error: v.reason });
         if (v.ok !== true) return send(res, 503, { error: 'We could not check your story just now, so it was not changed. Please try again in a minute.' });
@@ -182,10 +185,11 @@ module.exports = async (req, res, user, accounts) => {
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(image || '');
     if (!m || !Number.isInteger(rating) || rating < 1 || rating > 5 || typeof review !== 'string' || review.trim().length < 3 || review.length > 300)
       return send(res, 400, { error: 'Add a photo, a star rating and a short review.' });
-    if (BAD.test(review)) return send(res, 422, { error: 'Please remove harsh or offensive words.' });
+    const no = why => { require('./notify').rejected(uid, 'Your story', why); return send(res, 422, { error: 'Your story was not posted. ' + why }); };
+    if (BAD.test(review)) return no(badWord(review));
     const name = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Customer';
     const v = await check('story', { text: review.trim(), image });
-    if (v.ok === false) return send(res, 422, { error: v.reason });
+    if (v.ok === false) return no(v.reason);
     // stories are approved on the spot: one that could not be checked is not saved, the customer just tries again
     if (v.ok !== true) return send(res, 503, { error: 'We could not check your story just now, so it was not posted. Please try again in a minute.' });
     const d = read();

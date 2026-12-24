@@ -23,6 +23,10 @@ function publicSettings() {
   if (s.delivery) out.delivery = s.delivery;
   if (s.codes) out.codes = s.codes;
   if (s.cod === false) out.cod = false;
+  const on = ['card', 'koko', 'mintpay', 'payzy'].filter(m => s[m] === true);
+  if (on.length) out.pay = on;
+  if (s.email) out.email = s.email;
+  if (s.instagram) out.instagram = s.instagram;
   if (s.bank === false) out.bank = false;
   if (s.bankInfo && Object.values(s.bankInfo).some(Boolean)) out.bankInfo = s.bankInfo;
   if (s.whatsapp) out.whatsapp = s.whatsapp;
@@ -36,6 +40,8 @@ function canOrder({ email, phone, method, user, test }) {
   if (s.pause && s.pause.on) return publicSettings().pause;
   if (method === 'cod' && s.cod === false) return 'Cash on delivery is not available right now. Please choose another payment method.';
   if (method === 'bank' && s.bank === false) return 'Bank transfer is not available right now. Please choose another payment method.';
+  if (['card', 'koko', 'mintpay', 'payzy'].includes(method) && s[method] !== true) return 'That payment method is not available right now. Please choose another one.';
+  if (!['cod', 'bank', 'card', 'koko', 'mintpay', 'payzy'].includes(method)) return 'Please choose a payment method.';
   const em = String(email || '').trim().toLowerCase(), ph = digits(phone).slice(-9);
   const stopped = users().some(u => u.suspended && ((user && String(u.id) === String(user.id)) || (em && u.email === em) || (ph.length === 9 && digits(u.phone).slice(-9) === ph)));
   return stopped ? 'We cannot take this order. Please contact Newria.' : '';
@@ -54,14 +60,17 @@ function saveSettings(b) {
     if (!(pct >= 1 && pct <= 90)) return { error: 'The percentage for ' + code + ' must be between 1 and 90.' };
     codes[code] = pct;
   }
-  if (b.cod === false && b.bank === false) return { error: 'Keep at least one payment method on.' };
+  if (['cod', 'bank', 'card', 'koko', 'mintpay', 'payzy'].every(m => m === 'cod' || m === 'bank' ? b[m] === false : b[m] !== true)) return { error: 'Keep at least one payment method on.' };
   let whatsapp = digits(b.whatsapp).replace(/^0/, '94');
   if (whatsapp && !/^\d{9,15}$/.test(whatsapp)) return { error: 'Please check the WhatsApp number.' };
   const bi = b.bankInfo || {};
+  const email = text(b.email, 120).toLowerCase(), instagram = text(b.instagram, 60).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Please check the email address.' };
+  if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) return { error: 'Please check the Instagram name.' };
   const s = {
     pause: { on: b.pauseOn === true, message: text(b.pauseMessage, 200) },
     banner: { on: b.bannerOn === true, text: text(b.bannerText, 160) },
-    delivery: { colombo, other, freeOver }, codes, cod: b.cod !== false, bank: b.bank !== false, whatsapp,
+    delivery: { colombo, other, freeOver }, codes, cod: b.cod !== false, bank: b.bank !== false, card: b.card === true, koko: b.koko === true, mintpay: b.mintpay === true, payzy: b.payzy === true, whatsapp, email, instagram,
     bankInfo: { bank: text(bi.bank, 60), accountName: text(bi.accountName, 80), accountNumber: text(bi.accountNumber, 40), branch: text(bi.branch, 60) }
   };
   wj('settings.json', s);
@@ -73,11 +82,15 @@ function log(by, what) {
     const d = rj('activity.json', { list: [] });
     d.list = (d.list || []).concat({ at: Date.now(), by: String(by || ''), what: text(what, 200) }).slice(-500);
     wj('activity.json', d);
+    const a = rj('audit.json', { list: [] });
+    a.list = (a.list || []).concat({ at: Date.now(), by: String(by || ''), what: text(what, 200) }).slice(-5000);
+    wj('audit.json', a);
   } catch (e) { console.error('activity log:', e.message); }
 }
+const audit = () => (rj('audit.json', { list: [] }).list || []).slice(-800).reverse();
 const activity = () => (rj('activity.json', { list: [] }).list || []).slice(-100).reverse();
 
 /* a spreadsheet file; a value starting with = + - @ is kept as text so it cannot run as a formula */
 const csv = rows => '\ufeff' + rows.map(r => r.map(v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
 
-module.exports = { setup(getUsers) { users = getUsers; }, settings, publicSettings, saveSettings, canOrder, log, activity, csv, text };
+module.exports = { setup(getUsers) { users = getUsers; }, settings, publicSettings, saveSettings, canOrder, log, activity, audit, csv, text };

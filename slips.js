@@ -274,9 +274,10 @@ function check(order, slip, all) {
 /* what the customer sees (never the details of the check) */
 function customerState(slip) {
   const c = slip.check || {}, r = slip.read || {}, bad = (c.reasons || []).filter(x => x.lvl === 'bad').map(x => x.t).join(' ');
-  if (!r.is_payment_slip || r.readable === 'poor') return { state: 'retry', message: 'We could not read this slip. Please upload a clear photo or screenshot of the whole slip.' };
-  if (/less than the order total/.test(bad)) return { state: 'retry', message: 'The amount on this slip (' + money(r.amount) + ') is less than your order total. If you sent the rest separately, please upload that slip too.' };
-  if (/transfer failed/.test(bad)) return { state: 'retry', message: 'This slip says the transfer failed. Please check with your bank and upload the slip of a successful transfer.' };
+  if (!r.is_payment_slip) return { state: 'retry', message: 'This is not a payment slip. Please upload your bank transfer slip.' };
+  if (r.readable === 'poor') return { state: 'retry', message: 'The slip is not clear enough to read. Please upload a clearer photo.' };
+  if (/less than the order total/.test(bad)) return { state: 'retry', message: 'The amount on this slip (' + money(r.amount) + ') is less than your order total.' };
+  if (/transfer failed/.test(bad)) return { state: 'retry', message: 'This slip says the transfer failed. Please upload a successful one.' };
   return { state: 'checking', message: 'Thank you, your payment slip has been received. Your order will be confirmed once the Newria team has verified your transfer.' };
 }
 
@@ -344,7 +345,9 @@ module.exports = async function handleSlips(req, res, user) {
       slip.check = check(o2, slip, d.orders);
       o2.slips = (o2.slips || []).concat(slip);
       sweep(d); writeOrders(d);
-      return send(res, 200, Object.assign({ ok: true }, customerState(slip)));
+      const state = customerState(slip);
+      if (o2.userId && state.state === 'retry') require('./notify').rejected(o2.userId, 'Your payment slip for order ' + o2.no, state.message);
+      return send(res, 200, Object.assign({ ok: true }, state));
     }
 
     if (!staff) return send(res, 403, { error: 'Admins only.' });

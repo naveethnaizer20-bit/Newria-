@@ -24,27 +24,22 @@ const CATS = [
   ['products-skincare-dry', 'skincare-for-dry-skin', 'Skincare for Dry Skin', 'Creamy cleansers, hydrating layers and barrier creams picked for skin that feels tight, flaky or dehydrated.'],
   ['products-skincare-oily', 'skincare-for-oily-skin', 'Skincare for Oily and Acne Prone Skin', 'Lightweight textures and pore care picks for skin that gets shiny quickly in our heat and humidity.'],
   ['products-skincare-sensitive', 'skincare-for-sensitive-skin', 'Skincare for Sensitive Skin', 'Gentle, calming products for skin that turns red or stings easily. Patch test anything new before using it on your whole face.'],
-  ['products-type-foundation', 'foundation', 'Foundation and Cushions', 'Liquid foundations and cushions for light to full coverage. Check the shade in natural light if you can.'],
-  ['products-type-lipgloss', 'lip-gloss-and-tint', 'Lip Gloss and Lip Tint', 'Glossy, glowy and juicy lip colours for every day.'],
-  ['products-type-lipstick', 'lipstick', 'Lipstick', 'Matte, velvet and satin lipsticks, from soft everyday shades to bold reds.'],
-  ['products-type-eyeliner', 'eyeliner', 'Eyeliner', 'Pen, liquid and pencil liners for a soft line or a sharp wing.'],
-  ['products-type-mascara', 'mascara', 'Mascara', 'Mascaras for length, curl and volume.'],
-  ['products-type-eyebrow', 'eyebrow-pencils', 'Eyebrow Pencils', 'Fine and slanted brow pencils for natural looking brows.'],
-  ['products-type-palette', 'eyeshadow-palettes', 'Eyeshadow Palettes', 'Neutral and colourful palettes for quick day looks and full evening eyes.'],
-  ['products-type-blush', 'blush', 'Blush', 'Powder, cream and liquid blush for a fresh flush of colour.'],
   ['products-type-eye', 'eye-care', 'Eye and Neck Care', 'Creams, serums and patches made for the delicate skin of the eyes and neck.'],
   ['products-type-mist', 'face-mists', 'Face Mists', 'Fine mists to refresh and hydrate skin during the day or between routine steps.'],
   ['products-type-oil', 'face-oils', 'Face Oils', 'Oils to seal in moisture. Use a few drops as one of the last steps at night.'],
   ['products-type-treatment', 'treatments', 'Spot Treatments and Patches', 'Targeted care for blemishes and marks, used only where you need it.'],
   ['products-type-exfoliator', 'exfoliators', 'Face Exfoliators', 'Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.'],
-  ['products-type-cleansing-oil', 'cleansing-oils-and-balms', 'Cleansing Oils and Balms', 'The first cleanse at night, to loosen sunscreen and makeup before your face wash.'],
-  ['products-type-lip', 'lip-care', 'Lip Care', 'Balms, masks and scrubs for soft, comfortable lips.'],
-  ['products-type-lipbalm', 'lip-balm', 'Lip Balm', 'Everyday balms that keep lips from drying out.'],
-  ['products-type-concealer', 'concealer', 'Concealer', 'Concealers to cover spots, marks and dark circles.'],
-  ['products-type-powder', 'face-powder', 'Face Powder', 'Powders to set makeup and reduce shine.'],
-  ['products-type-highlighter', 'highlighter', 'Highlighter', 'Highlighters for a soft glow on the high points of your face.'],
-  ['products-type-bronzer', 'bronzer', 'Bronzer', 'Bronzers for warmth and gentle definition.'],
-  ['products-type-other', 'more-makeup', 'More Makeup', 'Primers and other makeup extras.'],
+  ['products-type-cleansing-oil', 'cleansing-oils-and-balms', 'Cleansing Oils and Balms', 'The first cleanse at night, to loosen sunscreen before your face wash.'],
+  ['products-lip-balm', 'lip-balm', 'Lip Balm', 'Everyday balms that keep lips from drying out.'],
+  ['products-lip-tinted', 'tinted-lip-balm', 'Tinted Lip Balm', 'Balms with a sheer wash of colour that still care for your lips.'],
+  ['products-lip-mask', 'lip-masks', 'Lip Masks', 'Richer overnight care for dry, flaky lips.'],
+  ['products-lip-oil', 'lip-oils', 'Lip Oils', 'Glossy oils that soften lips.'],
+  ['products-lip-serum', 'lip-serums', 'Lip Serums', 'Light serums for hydration and smoother looking lips.'],
+  ['products-lip-treatment', 'lip-treatments', 'Lip Treatments', 'Targeted care for very dry or uncomfortable lips.'],
+  ['products-lip-scrub', 'lip-scrubs', 'Lip Scrubs', 'Gentle scrubs to lift flakes before your balm.'],
+  ['products-supp-gluta', 'glutathione-supplements', 'Glutathione Supplements', 'Glutathione supplements. Supplements are not medicine, so check the label and ask a doctor if you are unsure.'],
+  ['products-supp-collagen', 'collagen-supplements', 'Collagen Supplements', 'Collagen drinks, powders and tablets.'],
+  ['products-supp-vitamins', 'vitamin-supplements', 'Vitamin Supplements', 'Everyday vitamins and minerals.'],
   ['products-hair-shampoo', 'shampoo', 'Shampoo', 'Shampoos for dry, oily, flaky and coloured hair.'],
   ['products-hair-treatment', 'conditioners-and-hair-treatments', 'Conditioners and Hair Treatments', 'Conditioners, masks, oils and serums to soften and care for hair and scalp.'],
   ['products-hair-styling', 'hair-styling', 'Hair Styling and Straightening', 'Gels, sprays, powders and creams to shape and hold your style.'],
@@ -65,7 +60,7 @@ const CATS = [
 /* How to use, by brand|product. A new product without an entry simply has no How to use section. */
 const HOW = {
   "beautyofjoseon|glowserumpropolisniacinamide": ["After cleansing and toner, put 2 to 3 drops into your palm. Keep the dropper off your skin so it stays clean.", "Pat gently over your face and neck until it sinks in.", "Follow with moisturizer. Use morning and night and always wear sunscreen in the daytime."],
-  "beautyofjoseon|reliefsunriceprobioticsspf50": ["Use as the last step of your morning skincare, before makeup.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
+  "beautyofjoseon|reliefsunriceprobioticsspf50": ["Use as the last step of your morning skincare.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
   "cosrx|advancedsnail96mucinpoweressence": ["After cleansing and toner, smooth a small amount over your face.", "Pat gently until it sinks in. It feels a little stretchy at first, which is normal.", "Follow with moisturizer. Use morning and night. In the morning, finish with sunscreen."],
   "skin1004|madagascarcentellaampoule": ["After cleansing and toner, smooth a few drops over your face.", "Pat gently until it sinks in.", "Follow with moisturizer. Use morning and night. In the morning, finish with sunscreen."],
   "anua|niacinamide10txa4serum": ["After cleansing and toner, start with 1 to 2 drops and pat them in, focusing on dark spots.", "Use once a day at first. Move up to morning and night once your skin is comfortable.", "Follow with moisturizer and use SPF 30 or higher every morning."],
@@ -78,11 +73,11 @@ const HOW = {
   "roundlab|soybeannourishingcream": ["Use after your toner and serum.", "Smooth a small amount over your face and neck, then pat it in.", "Use morning and night. In the morning, finish with sunscreen."],
   "beautyofjoseon|reviveeyeserumginsengretinal": ["After toner, pump 1 to 2 times onto your ring finger.", "Pat gently under and around your eyes, without getting it in your eyes.", "New to retinal? Start with a few nights a week and build up slowly.", "Always wear sunscreen in the daytime.", "Do not use if you are pregnant or breastfeeding. It contains retinal and Beauty of Joseon advises avoiding it."],
   "beautyofjoseon|dynastycream": ["Use after your toner and serum, morning or night.", "Pat a small amount over your face and neck.", "Use less if your skin is oily or acne prone. In the morning, finish with sunscreen."],
-  "beautyofjoseon|reliefsunaquafreshriceb5spf50": ["Use as the last step of your morning skincare, before makeup.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
-  "cosrx|lowphgoodmorninggelcleanser": ["Take off any makeup first, then wet your hands and face.", "Lather a small amount and massage over your face, avoiding your eyes and mouth.", "Rinse with warm water. Use morning and night."],
+  "beautyofjoseon|reliefsunaquafreshriceb5spf50": ["Use as the last step of your morning skincare.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
+  "cosrx|lowphgoodmorninggelcleanser": ["Wet your hands and face.", "Lather a small amount and massage over your face, avoiding your eyes and mouth.", "Rinse with warm water. Use morning and night."],
   "cosrx|fullfitpropolislightampoule": ["After cleansing and toner, smooth a few drops over your face.", "Pat gently until it sinks in.", "Follow with moisturizer. Use morning and night. In the morning, finish with sunscreen."],
   "cosrx|advancedsnail92allinonecream": ["After cleansing, toner and essence, smooth a small amount over your face, avoiding your eyes and mouth.", "Pat gently until it sinks in.", "Use morning and night. In the morning, finish with sunscreen."],
-  "dralthea|345reliefcreammist": ["Close your eyes and mouth and hold the bottle at arm’s length.", "Mist lightly over your face.", "Pat it in. Use after cleansing or over makeup when your skin feels dry."],
+  "dralthea|345reliefcreammist": ["Close your eyes and mouth and hold the bottle at arm’s length.", "Mist lightly over your face.", "Pat it in. Use after cleansing or during the day when your skin feels dry."],
   "dralthea|vitamincboostingserum": ["After cleansing and toner, put 2 to 3 drops on your face.", "Smooth from the centre outwards and pat until it sinks in.", "Follow with moisturizer. Use morning or night and always wear sunscreen in the daytime."],
   "laneige|bouncyfirmsleepingmask": ["Use at night, as the last step after your cream.", "Smooth an even layer over your face and let it sink in.", "Leave on overnight and rinse off in the morning.", "Start with 2 or 3 nights a week. Laneige says it can be used every night."],
   "laneige|watersleepingmask": ["Use at night, as the last step after your cream.", "Smooth an even layer over your face and let it sink in.", "Leave on overnight and rinse off in the morning.", "Laneige suggests using it once or twice a week."],
@@ -90,7 +85,7 @@ const HOW = {
   "medicube|pdrnpinkpeptideserum": ["After cleansing and toner, smooth a few drops over your face.", "Pat gently until it sinks in.", "Follow with moisturizer. Use morning and night. In the morning, finish with sunscreen."],
   "medicube|collagenjellycream": ["Use as the last step of your skincare, morning and night.", "Smooth a small scoop over your face and neck.", "Massage in gentle circles, then pat until it sinks in. In the morning, finish with sunscreen."],
   "medicube|pdrnpinkcollagenvolumemultibalm": ["Use after your skincare or whenever an area feels dry.", "Glide the stick lightly over dry areas.", "Tap with your fingertips to help it melt in.", "If you are pregnant or breastfeeding, check the ingredients on the pack with your doctor or pharmacist first."],
-  "haruharuwonder|blackricemoistureairyfitdailysunscreen": ["Use as the last step of your morning skincare, before makeup.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
+  "haruharuwonder|blackricemoistureairyfitdailysunscreen": ["Use as the last step of your morning skincare.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
   "laneige|vitamincboostingserum": ["After cleansing and toner, smooth a few drops over your face.", "Pat gently until it sinks in.", "Follow with moisturizer. If you use it in the morning, finish with sunscreen."],
   "manyo|puresoybeancleansingmilk": ["Start with dry hands and a dry face.", "Massage 3 to 4 pumps over your face in gentle circles for about a minute, avoiding contact with your eyes.", "Add a little water, then rinse well with lukewarm water.", "For an extra fresh feel, follow with a foam cleanser."],
   "laneige|creamskincerapeptidetonermoisturizer": ["After cleansing, pour a little into your palms or onto a cotton pad.", "Pat or sweep it gently over your face until it sinks in.", "Dry skin can add a second layer. Follow with cream if you need more moisture."],
@@ -105,15 +100,15 @@ const HOW = {
   "aestura|atobarrier365cream": ["Use morning and night, after your toner and serum.", "Smooth a small amount over your face. The little ceramide capsules melt as you spread it.", "Press gently into your skin. In the morning, finish with sunscreen."],
   "aestura|atobarrier365lotion": ["Use after your toner and serum.", "Smooth a small amount over your face and neck, then pat it in.", "Use morning and night. In the morning, finish with sunscreen."],
   "rhode|glazingmilkceramidefacialessence": ["Shake the bottle first.", "After cleansing, pour a generous amount into your hands.", "Press it gently over your face and neck.", "Follow with serum and moisturizer."],
-  "rhode|glazingmisthydratingfacespray": ["Shake before use and close your eyes and mouth.", "Mist over your face as the first step after cleansing or as the last step after moisturizer.", "You can also use it under makeup, over makeup or whenever your skin needs a refresh."],
+  "rhode|glazingmisthydratingfacespray": ["Shake before use and close your eyes and mouth.", "Mist over your face as the first step after cleansing or as the last step after moisturizer.", "You can also use it whenever your skin needs a refresh."],
   "rhode|barrierrestorecreamcomfortingdailymoisturizer": ["Use after your essence and serum.", "Smooth about half a finger length over your face and neck.", "Use morning and night. In the morning, finish with sunscreen."],
   "rhode|barrierbutterintensivemoisturebalm": ["Use as the last step of your night routine.", "Warm a small amount between your fingers and press it over your face.", "You can also use it on dry spots like your hands, elbows and knees."],
   "anua|heartleafquercetinolporedeepcleansingfoam": ["Wet your face, then lather a small amount in your hands.", "Massage gently over your face, avoiding your eyes.", "Rinse well with lukewarm water and pat dry. Use morning and night."],
   "cosrx|ahabhaclarifyingtreatmenttoner": ["After cleansing, put some onto a cotton pad.", "Wipe gently over your face, avoiding your eyes and mouth. Do not rinse.", "Start with 2 or 3 nights a week, then use once a day if your skin is comfortable.", "It contains exfoliating acids, so wear SPF 30 or higher in the daytime. Skip it on broken or irritated skin."],
   "belif|thetruecreamaquabomb": ["Use after your toner and serum.", "Smooth a small amount over your face and neck, then pat it in.", "Use morning and night. In the morning, finish with sunscreen."],
-  "roundlab|birchjuicemoisturizingsunscreen": ["Use as the last step of your morning skincare, before makeup.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
+  "roundlab|birchjuicemoisturizingsunscreen": ["Use as the last step of your morning skincare.", "Apply plenty to your face, neck and ears. About two finger lengths is a good guide for the face.", "Put it on 15 minutes before you go out, even on cloudy days.", "Top up every 2 hours when you are outdoors and after swimming or sweating."],
   "mediheal|teatreeessentialmask": ["Cleanse and apply toner first.", "Smooth the sheet over your face so it sits flat.", "Leave on for 10 to 20 minutes. Take it off before it dries out.", "Pat in what is left and follow with moisturizer. No need to rinse."],
-  "anua|heartleafporecontrolcleansingoil": ["Start with dry hands and a dry face.", "Massage 2 to 3 pumps over your face in gentle circles to loosen makeup and sunscreen.", "Add a little water and keep massaging until it turns milky, then rinse with warm water.", "Follow with a water based foam or gel cleanser."],
+  "anua|heartleafporecontrolcleansingoil": ["Start with dry hands and a dry face.", "Massage 2 to 3 pumps over your face in gentle circles to loosen sunscreen.", "Add a little water and keep massaging until it turns milky, then rinse with warm water.", "Follow with a water based foam or gel cleanser."],
   "medicube|zeroporepad20": ["After cleansing, wipe the textured side gently over your face from the centre outwards, avoiding your eyes.", "Flip to the smooth side, wipe once more and pat in what is left.", "Start with 2 or 3 times a week, then build up if your skin is comfortable.", "The pads contain AHA and BHA, so avoid using other strong acids at the same time and wear sunscreen in the daytime."],
   "rhode|pineapplerefreshpgadailycleanser": ["Wet your face and hands.", "Rub a small amount between your hands until it lathers, then massage over your face.", "Rinse with warm water. Use morning and night.", "If you wear waterproof makeup, use a cleansing oil first.", "Do not use if you are allergic to pineapple, because it contains real pineapple extract."],
   "rhode|peptideglazingfluiddewygelserum": ["After cleansing and essence, press 2 to 3 pumps over your face and neck.", "Let it sink in.", "Follow with moisturizer. In the morning, finish with sunscreen."],
@@ -122,7 +117,7 @@ const HOW = {
   "drjart|cicapairintensivesoothingrepairgelcream": ["Use after your toner and serum.", "Smooth a small amount over your face and neck, then pat it in.", "Use morning and night. In the morning, finish with sunscreen."],
   "roundlab|birchjuicemoisturizingcream": ["Use after your toner and serum.", "Smooth a small amount over your face and neck, then pat it in.", "Use morning and night. In the morning, finish with sunscreen."],
   "mediheal|madecassosideessentialmask": ["Cleanse and apply toner first.", "Smooth the sheet over your face so it sits flat.", "Leave on for 10 to 20 minutes. Take it off before it dries out.", "Pat in what is left and follow with moisturizer. No need to rinse."],
-  "skin1004|madagascarcentellalightcleansingoil": ["Start with dry hands and a dry face.", "Massage a few pumps over your face in gentle circles to loosen makeup and sunscreen.", "Add a little water and keep massaging until it turns milky, then rinse.", "Follow with a gentle foam or gel cleanser."],
+  "skin1004|madagascarcentellalightcleansingoil": ["Start with dry hands and a dry face.", "Massage a few pumps over your face in gentle circles to loosen sunscreen.", "Add a little water and keep massaging until it turns milky, then rinse.", "Follow with a gentle foam or gel cleanser."],
   "skin1004|madagascarcentellaampoulefoam": ["Wet your face, then lather a small amount in your hands.", "Massage gently over your face, avoiding your eyes.", "Rinse well with lukewarm water and pat dry. Use morning and night."],
   "skin1004|madagascarcentellasoothingcream": ["Use as the last step of your skincare.", "Smooth a small amount over your face.", "Press gently with both palms until it sinks in. In the morning, finish with sunscreen."],
   "anua|heartleaf77soothingtoner": ["After cleansing, pour a little into your palms or onto a cotton pad.", "Pat or sweep it gently over your face until it sinks in.", "Use morning and night, then follow with serum and moisturizer."],
@@ -203,7 +198,7 @@ const HOW = {
 /* How to use by kind of product, for every product without its own entry above. */
 const KIND = {
   cleanser: ['Wet your face and hands.', 'Massage a small amount gently over your face, avoiding your eyes.', 'Rinse well with lukewarm water and pat dry.'],
-  oil: ['Start with dry hands and a dry face.', 'Massage over your face to loosen makeup and sunscreen.', 'Add a little water, massage again, then rinse.', 'Follow with a water based face wash.'],
+  oil: ['Start with dry hands and a dry face.', 'Massage over your face to loosen sunscreen.', 'Add a little water, massage again, then rinse.', 'Follow with a water based face wash.'],
   micellar: ['Soak a cotton pad.', 'Wipe gently over your face until the pad comes away clean.', 'Wash your face afterwards.'],
   toner: ['After cleansing, pour a little into your palms or onto a cotton pad.', 'Pat or sweep it gently over your face.', 'Follow with serum and moisturizer.'],
   pads: ['After cleansing, wipe one pad gently over your face, avoiding your eyes.', 'Pat in what is left.', 'Start a few times a week and use more often only if your skin is comfortable.'],
@@ -212,7 +207,7 @@ const KIND = {
   cream: ['Use after your toner and serum.', 'Smooth a small amount over your face and neck, then pat it in.', 'In the morning, finish with sunscreen.'],
   eye: ['Take a tiny amount on your ring finger.', 'Tap gently around the eye area, without getting it in your eyes.', 'Follow with moisturizer.'],
   eyepatch: ['Place the patches under your eyes on clean skin.', 'Leave on for the time shown on the pack.', 'Remove and pat in what is left.'],
-  sun: ['Use as the last step of your morning skincare, before makeup.', 'Apply plenty to your face, neck and ears.', 'Put it on 15 minutes before you go out.', 'Top up every 2 hours when you are outdoors and after swimming or sweating.'],
+  sun: ['Use as the last step of your morning skincare.', 'Apply plenty to your face, neck and ears.', 'Put it on 15 minutes before you go out.', 'Top up every 2 hours when you are outdoors and after swimming or sweating.'],
   sheet: ['Cleanse and apply toner first.', 'Smooth the mask over your face.', 'Leave on for 10 to 20 minutes, then remove it.', 'Pat in what is left. No need to rinse.'],
   wash: ['Cleanse and dry your face.', 'Spread an even layer, avoiding your eyes and mouth.', 'Leave on for the time shown on the pack, then rinse well.', 'Use once or twice a week.'],
   modeling: ['Cleanse your face first.', 'Mix the powder as the pack directs and spread it quickly, avoiding your eyes and mouth.', 'Let it set, then peel it off and rinse away any bits.'],
@@ -371,7 +366,7 @@ function addLists(pub, products, pages) {
   const byKey = new Map(products.map(p => [key(p.brand) + '|' + key(p.name), p])), byId = new Map(products.map(p => [p.id, p]));
   const put = (p, id) => {
     p.on.add(id);
-    if (/makeup|^products-brand-/.test(id)) p.makeup = true;
+    if (/^products-lip/.test(id)) p.lip = true;
     if (!pages.has(id)) pages.set(id, []);
     if (!pages.get(id).includes(p)) pages.get(id).push(p);
   };
@@ -380,7 +375,7 @@ function addLists(pub, products, pages) {
     const k = key(brand) + '|' + key(name);
     let p = byKey.get(k);
     if (!p) {
-      p = { id, name, brand, price, meta: size ? [...meta, ['Volume', text(size)]] : meta, size, desc: text(desc), ing: text(ing), common: text(common || ''), texture: text(texture), imgs: [], makeup: false, on: new Set() };
+      p = { id, name, brand, price, meta: size ? [...meta, ['Volume', text(size)]] : meta, size, desc: text(desc), ing: text(ing), common: text(common || ''), texture: text(texture), imgs: [], lip: false, on: new Set() };
       byKey.set(k, p); products.push(p);
     }
     byId.set(id, p);
@@ -399,7 +394,7 @@ function addLists(pub, products, pages) {
     let s = slug(p.brand + ' ' + p.name), base = s, i = 2;
     while (used.has(s)) s = base + '-' + i++;
     used.add(s); p.url = '/products/' + s + '.html';
-    p.section = p.makeup ? 'make' : [...p.on].some(x => /haircare|products-hair-/.test(x)) ? 'hair' : [...p.on].some(x => /bodycare|products-body-/.test(x)) ? 'body' : 'skin';
+    p.section = p.lip ? 'lip' : [...p.on].some(x => /products-supp-/.test(x)) ? 'supp' : [...p.on].some(x => /haircare|products-hair-/.test(x)) ? 'hair' : [...p.on].some(x => /bodycare|products-body-/.test(x)) ? 'body' : 'skin';
   }
 }
 
@@ -435,11 +430,11 @@ function readShop(html) {
         common: text(pick(line, /<p class="common">(.*?)<\/p>/)).replace(/^Typical base ingredients:\s*/i, ''),
         texture: text(pick(line, /<div class="texture-text"><h4>Texture<\/h4><p>(.*?)<\/p>/)),
         imgs: [...line.matchAll(/<img class="product-photo"[^>]*?src="([^"]+)"/g)].map(x => '/' + x[1].replace(/^\//, '')),
-        makeup: false, on: new Set()
+        lip: false, on: new Set()
       });
     }
     const p = products.get(k);
-    if (cur && /makeup|^products-brand-/.test(cur)) p.makeup = true;
+    if (cur && /^products-lip/.test(cur)) p.lip = true;
     if (cur && !pages.get(cur).includes(p)) pages.get(cur).push(p);
   }
   return { products: [...products.values()], pages };
@@ -497,8 +492,8 @@ ${data.map(ld).join('\n')}
 <body><div class="w">
 <header><a class="logo" href="/" aria-label="Newria home">Newr<i>\u0131</i>a</a><a class="back" href="/">&larr; Back to shop</a></header>
 ${body}
-<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/makeup.html">Makeup</a> <a href="/shop/haircare.html">Haircare</a> <a href="/shop/body-care.html">Body care</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">&copy; Newria</p></footer>
-</div></body>
+<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/lipcare.html">Lipcare</a> <a href="/shop/haircare.html">Haircare</a> <a href="/shop/body-care.html">Body care</a> <a href="/shop/supplements.html">Supplements</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">&copy; Newria</p></footer>
+</div><script src="/api/shop.js"></script><script src="/js/nw-contact.js"></script></body>
 </html>
 `;
 }
@@ -545,7 +540,7 @@ export function build(pub = PUB) {
   }
   pages.set('products-type-toner', [...new Set([...(pages.get('products-type-toner') || []), ...(pages.get('products-type-pads') || [])])]);
   const cats = CATS.map(([id, s, name, intro]) => ({ id, name, intro, url: '/shop/' + s + '.html', items: pages.get(id) || [] })).filter(c => c.items.length > 1);
-  const hub = { skin: ['Korean Skincare', '/shop/korean-skincare.html'], make: ['Makeup', '/shop/makeup.html'], hair: ['Haircare', '/shop/haircare.html'], body: ['Body Care', '/shop/body-care.html'] };
+  const hub = { skin: ['Korean Skincare', '/shop/korean-skincare.html'], lip: ['Lipcare', '/shop/lipcare.html'], supp: ['Supplements', '/shop/supplements.html'], hair: ['Haircare', '/shop/haircare.html'], body: ['Body Care', '/shop/body-care.html'] };
 
   for (const p of products) {
     const full = p.brand + ' ' + p.name, up = p.section !== 'skin' ? hub[p.section] : (p.b.korean ? hub.skin : ['Brands', '/shop/brands.html']);
@@ -579,8 +574,7 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
   };
   const chips = (h, list) => `<h2>${h}</h2><ul class="links">${list.map(x => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}</ul>`;
   const all = [...brands.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const sectionOf = c => ['make', 'hair', 'body', 'skin'].map(s => [s, c.items.filter(p => p.section === s).length]).sort((a, b) => b[1] - a[1])[0][0];
-  const isMake = c => sectionOf(c) === 'make';
+  const sectionOf = c => ['lip', 'supp', 'hair', 'body', 'skin'].map(s => [s, c.items.filter(p => p.section === s).length]).sort((a, b) => b[1] - a[1])[0][0];
 
   for (const b of all) {
     const names = b.items.slice(0, 3).map(p => p.name).join(', ');
@@ -591,8 +585,8 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
     const sec = sectionOf(c), lo = Math.min(...c.items.map(p => p.price));
     listPage(c.url, `${c.name} in Sri Lanka`, `${c.name} in Sri Lanka | Newria`, `Shop ${c.name.toLowerCase()} in Sri Lanka from ${lkr(lo)}. ${c.intro}`, c.intro, c.items, [sec === 'skin' ? ['Skincare', hub.skin[1]] : hub[sec]]);
   }
-  const ks = products.filter(p => p.section === 'skin' && p.b.korean), mk = products.filter(p => p.makeup);
-  for (const [s, title, intro] of [['hair', 'Haircare', 'Shampoos, conditioners, styling, colour and hair removal, delivered across Sri Lanka.'], ['body', 'Body Care', 'Body washes, lotions, soaps, baby care and more, delivered across Sri Lanka.']]) {
+  const ks = products.filter(p => p.section === 'skin' && p.b.korean);
+  for (const [s, title, intro] of [['lip', 'Lipcare', 'Lip balms, masks, oils, serums and treatments, delivered across Sri Lanka.'], ['supp', 'Supplements', 'Glutathione, collagen and vitamin supplements, delivered across Sri Lanka. Supplements are not medicine.'], ['hair', 'Haircare', 'Shampoos, conditioners, styling, colour and hair removal, delivered across Sri Lanka.'], ['body', 'Body Care', 'Body washes, lotions, soaps, baby care and more, delivered across Sri Lanka.']]) {
     const items = products.filter(p => p.section === s);
     if (items.length) listPage(hub[s][1], title + ' in Sri Lanka', title + ' in Sri Lanka: Shop Online | Newria', 'Shop ' + title.toLowerCase() + ' online in Sri Lanka at Newria, with prices in LKR.',
       intro, items, [], chips('Shop by type', cats.filter(c => sectionOf(c) === s)) + '<h2>All ' + title.toLowerCase() + '</h2>');
@@ -601,14 +595,10 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
     'Shop Korean skincare online in Sri Lanka. COSRX, Beauty of Joseon, Anua, SKIN1004, Laneige, Medicube and more, with prices in LKR and delivery across the island.',
     'Cleansers, toners, serums, creams and sunscreens from popular Korean brands, delivered across Sri Lanka. New to K beauty? Start simple: a gentle cleanser, a moisturizer and a sunscreen, then add a toner or serum once your skin is used to them.',
     ks, [], chips('Shop by type', cats.filter(c => sectionOf(c) === 'skin')) + chips('Shop by brand', all.filter(b => b.korean && b.items.some(p => p.section === 'skin'))) + '<h2>All Korean skincare</h2>');
-  listPage(hub.make[1], 'Makeup in Sri Lanka', 'Makeup in Sri Lanka: Shop Online | Newria',
-    'Shop makeup online in Sri Lanka. MAC, Huda Beauty, Rare Beauty, e.l.f., Rom&nd, Peripera and more, with prices in LKR and delivery across the island.',
-    'Lip tints, foundation, blush, mascara and palettes from Korean and international brands, delivered across Sri Lanka.',
-    mk, [], chips('Shop by type', cats.filter(isMake)) + chips('Shop by brand', all.filter(b => b.items.some(p => p.makeup))) + '<h2>All makeup</h2>');
   {
     const c = crumbs([['Newria', '/'], ['Brands', '/shop/brands.html']]);
-    out.set('/shop/brands.html', shell({ title: 'Skincare and Makeup Brands in Sri Lanka | Newria', url: '/shop/brands.html', data: [c.data],
-      desc: 'All the Korean skincare and makeup brands at Newria, with prices in LKR and delivery across Sri Lanka.',
+    out.set('/shop/brands.html', shell({ title: 'Skincare, Lipcare and Haircare Brands in Sri Lanka | Newria', url: '/shop/brands.html', data: [c.data],
+      desc: 'All the skincare, lipcare, haircare, body care and supplement brands at Newria, with prices in LKR and delivery across Sri Lanka.',
       body: c.html + `<main class="doc"><h1>Our brands</h1>${chips('Korean brands', all.filter(b => b.korean))}${chips('More brands', all.filter(b => !b.korean))}</main>` }));
   }
 

@@ -75,7 +75,7 @@ module.exports = async function handleCommunity(req, res, user, accounts) {
       const d0 = read(), last = d0.messages.filter(x => x.uid === uid).pop();
       if (last && last.text.toLowerCase() === text.toLowerCase()) return send(res, 400, { error: 'You already sent this message.' });
       const v = await check('community', { text });
-      if (v.ok === false) return send(res, 422, { error: v.reason });
+      if (v.ok === false) { require('./notify').rejected(uid, 'Your community message', v.reason); return send(res, 422, { error: v.reason }); }
       if (v.ok === null) return send(res, 503, { error: 'We could not check your message right now. Please try again in a minute.' });
       times.push(now); recent.set(uid, times);
       const parts = String(user.name || user.firstName || 'Customer').trim().split(/\s+/);
@@ -92,6 +92,7 @@ module.exports = async function handleCommunity(req, res, user, accounts) {
       if (m.uid !== uid && !roles.isOwner(user)) return send(res, 403, { error: 'You can only delete your own messages.' });
       d.messages = d.messages.filter(x => x !== m);
       write(d);
+      if (isAdmin(user)) require('./control').log(user.email, 'Removed a community message by ' + m.name);
       return send(res, 200, { ok: true });
     }
 
@@ -103,6 +104,7 @@ module.exports = async function handleCommunity(req, res, user, accounts) {
       const m = { id: crypto.randomUUID(), name: 'Newria Team', text, image, at: Date.now(), reacts: {} };
       d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
       write(d);
+      require('./notify').broadcast({ kind: 'update', title: 'New update from Newria', text: text || 'A new photo was posted in the Newria Community.', go: 'community' });
       return send(res, 200, { ok: true, message: view(m, uid, users()) });
     }
 

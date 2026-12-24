@@ -99,6 +99,7 @@ module.exports = async function buddy(req, res, user, accounts) {
     if (u.buddy && u.buddy !== o) return send(res, 409, { error: 'You already have a routine buddy. Remove them first to pair with someone new.' });
     if (other.buddy && other.buddy !== id) return send(res, 409, { error: other.name + ' already has a routine buddy.' });
     u.buddy = o; other.buddy = id;
+    require('./notify').push(o, { kind: 'friend', title: 'You have a routine buddy', text: (u.name || 'Your friend') + ' joined with your invite link.', go: 'account-profile' });
     if (!save()) return; return send(res, 200, status(d, id));
   }
   if (a === 'tick') {
@@ -112,6 +113,7 @@ module.exports = async function buddy(req, res, user, accounts) {
     const today = dayKey(Date.now());
     if (u.nudgeDay === today) return send(res, 429, { error: 'You already nudged your buddy today.' });
     u.nudgeDay = today; d.users[u.buddy].nudge = { from: u.name, at: Date.now() };
+    require('./notify').push(u.buddy, { kind: 'friend', title: 'A nudge from your buddy', text: (u.name || 'Your buddy') + ' is reminding you to do your routine.', go: 'account-profile' });
     if (!save()) return; return send(res, 200, status(d, id));
   }
   if (a === 'find') {
@@ -142,7 +144,7 @@ module.exports = async function buddy(req, res, user, accounts) {
     if (t && !blocked) {
       const o = rec(d, String(t.id)); if (!o.name) o.name = first(t.name);
       o.requests = (o.requests || []).filter(r => r.from !== id && now0 - r.at < REQ_TTL);
-      if (!o.buddy) o.requests.push({ rid: crypto.randomBytes(6).toString('hex'), from: id, at: now0 });
+      if (!o.buddy) { o.requests.push({ rid: crypto.randomBytes(6).toString('hex'), from: id, at: now0 }); require('./notify').push(String(t.id), { kind: 'friend', title: 'New friend request', text: (u.name || 'Someone') + ' wants to be your routine buddy.', go: 'account-profile' }); }
       o.requests = o.requests.slice(-10);
     }
     if (!save()) return;
@@ -158,6 +160,7 @@ module.exports = async function buddy(req, res, user, accounts) {
       if (u.buddy) { save(); return send(res, 409, { error: 'You already have a routine buddy. Remove them first.' }); }
       if (o.buddy) { save(); return send(res, 409, { error: (o.name || 'Your friend') + ' already has a routine buddy.' }); }
       u.buddy = r.from; o.buddy = id; u.requests = []; o.requests = (o.requests || []).filter(x => x.from !== id);
+      require('./notify').push(r.from, { kind: 'friend', title: 'Friend request accepted', text: (u.name || 'Your friend') + ' is now your routine buddy.', go: 'account-profile' });
     }
     if (!save()) return; return send(res, 200, status(d, id));
   }
