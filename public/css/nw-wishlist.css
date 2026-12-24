@@ -1,0 +1,29 @@
+.nw-cdrow{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;width:100%}
+.nw-cdrow .cd-toggle{align-self:center}
+.cd-open .nw-cdrow{margin-top:12px}
+.cd-open .nw-cdrow .cd-toggle{margin-top:0}
+.nw-wish.on-card{flex:none;margin-left:auto;align-self:flex-end;width:34px;height:34px;border-radius:50%;border:0;background:#f4f2f5;color:#1d1d1f;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.nw-cdrow .nw-wish.on-card{align-self:center}
+.nw-wish.on svg{fill:#1d1d1f;stroke:#1d1d1f}
+.pf-ico.pf-wish{left:60px}
+.pf-wish svg{width:20px;height:20px}
+.nw-wish-n{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#1d1d1f;color:#fff;font:700 10px/17px var(--font-sans)}
+#nwView .nw-acts .nw-ic,#nwView .nw-acts .nw-wish.on-story{border:0;background:none;box-shadow:none;color:#1d1d1f;display:flex;align-items:center;justify-content:center;gap:4px;padding:10px 8px;cursor:pointer}
+#nwView .nw-acts .nw-wish.on-story svg{width:28px;height:28px}
+#nwWishBox{position:fixed;inset:0;z-index:100005;background:rgba(20,16,22,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#nwWishBox[hidden]{display:none}
+.nw-wl{width:100%;max-width:440px;max-height:80vh;display:flex;flex-direction:column;background:#fff;color:#1a1a1a;border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:16px;box-sizing:border-box;font:400 13px/1.45 var(--font-sans);text-align:left}
+.nw-wl-head{display:flex;align-items:center;justify-content:space-between}
+.nw-wl-head h3{margin:0;font-size:17px}
+.nw-wl-x{border:0;background:#f0edf2;color:#111;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.nw-wl-list{min-height:0;overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.nw-wl-item{display:flex;gap:12px;background:#f6f4f7;border-radius:16px;padding:10px;flex:none}
+.nw-wl-item img{width:68px;height:90px;object-fit:contain;background:#fff;border-radius:12px;flex:none}
+.nw-wl-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nw-wl-text small{color:#777}
+.nw-wl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nw-wl-acts button{border:0;border-radius:999px;padding:7px 12px;font:600 12px var(--font-sans);cursor:pointer;background:#fff;color:#111}
+.nw-wl-acts .nw-wl-add{background:#111;color:#fff}
+.nw-wl-empty{color:#666;margin:6px 0}
+/* only on the closed card, beside "View details" */
+.product-display-card.cd-open .nw-wish.on-card{display:none}

@@ -1213,12 +1213,12 @@
         body:is(.on-checkout-payment,#nwz.on-checkout-payment) .desk-search-slot,
         body:is(.on-order-confirmation,#nwz.on-order-confirmation) .desk-search-slot,
         body:is(.on-skincare-category,#nwz.on-skincare-category) .desk-search-slot,
-        body:is(.on-makeup-category,#nwz.on-makeup-category) .desk-search-slot,
+        body:is(.on-lipcare-category,#nwz.on-lipcare-category) .desk-search-slot, body:is(.on-supplements-category,#nwz.on-supplements-category) .desk-search-slot,
         body:is(.on-skincare-skin-type,#nwz.on-skincare-skin-type) .desk-search-slot,
         body:is(.on-skincare-product-type,#nwz.on-skincare-product-type) .desk-search-slot,
         body:is(.on-skincare-brand,#nwz.on-skincare-brand) .desk-search-slot,
-        body:is(.on-makeup-product-type,#nwz.on-makeup-product-type) .desk-search-slot,
-        body:is(.on-makeup-brand,#nwz.on-makeup-brand) .desk-search-slot,
+        body:is(.on-lipcare-product-type,#nwz.on-lipcare-product-type) .desk-search-slot, body:is(.on-lipcare-lip-type,#nwz.on-lipcare-lip-type) .desk-search-slot, body:is(.on-supp-product-type,#nwz.on-supp-product-type) .desk-search-slot,
+        body:is(.on-lipcare-brand,#nwz.on-lipcare-brand) .desk-search-slot, body:is(.on-supp-brand,#nwz.on-supp-brand) .desk-search-slot,
         body:is(.on-learn-page,#nwz.on-learn-page) .desk-search-slot { display: none !important; }
         body:is(.on-account-login,#nwz.on-account-login) header,
         body:is(.on-account-register,#nwz.on-account-register) header,
@@ -1229,12 +1229,12 @@
         body:is(.on-checkout-payment,#nwz.on-checkout-payment) header,
         body:is(.on-order-confirmation,#nwz.on-order-confirmation) header,
         body:is(.on-skincare-category,#nwz.on-skincare-category) header,
-        body:is(.on-makeup-category,#nwz.on-makeup-category) header,
+        body:is(.on-lipcare-category,#nwz.on-lipcare-category) header, body:is(.on-supplements-category,#nwz.on-supplements-category) header,
         body:is(.on-skincare-skin-type,#nwz.on-skincare-skin-type) header,
         body:is(.on-skincare-product-type,#nwz.on-skincare-product-type) header,
         body:is(.on-skincare-brand,#nwz.on-skincare-brand) header,
-        body:is(.on-makeup-product-type,#nwz.on-makeup-product-type) header,
-        body:is(.on-makeup-brand,#nwz.on-makeup-brand) header,
+        body:is(.on-lipcare-product-type,#nwz.on-lipcare-product-type) header, body:is(.on-lipcare-lip-type,#nwz.on-lipcare-lip-type) header, body:is(.on-supp-product-type,#nwz.on-supp-product-type) header,
+        body:is(.on-lipcare-brand,#nwz.on-lipcare-brand) header, body:is(.on-supp-brand,#nwz.on-supp-brand) header,
         body:is(.on-learn-page,#nwz.on-learn-page) header { padding-bottom: 14px; }
         /* Pages that keep the search bar: even spacing above and below it */
         @media (max-width: 899px) { .desk-search-slot { margin-top: 6px; margin-bottom: 6px; } }

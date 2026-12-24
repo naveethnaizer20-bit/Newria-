@@ -70,3 +70,5 @@ html:not([data-zoomed]) header,html:not([data-zoomed]) main.page,html:not([data-
  main.page>#deskSearchSlot .search-container{margin:0}
 }
 
+
+.search-suggest-title{padding:10px 16px 4px;font:700 11px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:#888;text-align:left}

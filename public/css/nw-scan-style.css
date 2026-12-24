@@ -164,3 +164,6 @@ body.on-home #searchInput{padding-right:52px}
 .nw-cin input::placeholder{color:#8e939a}
 .nw-cin .nw-send{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;cursor:pointer}
 .nw-cin .nw-send[hidden]{display:none}
+
+#nwAdd p.nw-no{background:#fdecea;color:#a1241b;border-radius:14px;padding:12px 14px;margin:10px 0;text-align:left;overflow-wrap:anywhere}
+#nwAdd p.nw-no b,#nwAdd p.nw-no span{display:block}
