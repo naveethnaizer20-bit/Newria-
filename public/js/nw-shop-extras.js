@@ -229,10 +229,39 @@
         return SKINS.map(function (s) { return s[0]; }).filter(function (s) { return t.indexOf(s) > -1 || (s === 'oily' && /acne/.test(t)); });
     }
     var bars = [];
+    /* Keep long lists steady while scrolling. Off-screen cards are skipped by the browser to save work, so each one must
+       reserve its real height, or the page grows as you scroll. Short lists are simply drawn in full. */
+    var cvCss = document.createElement('style');
+    cvCss.textContent = 'main.page.nw-full > .product-display-card{content-visibility:visible!important}' +
+        'main.page > .product-display-card:not(.cd-open){contain-intrinsic-size:auto var(--cvh,420px)!important}';
+    document.head.appendChild(cvCss);
+    function steady(c) {
+        if (c.tagName !== 'MAIN' || !c.classList.contains('active')) return;
+        var cards = cardsIn(c);
+        c.classList.toggle('nw-full', cards.length <= 200);
+        if (cards.length <= 200) return;
+        var one = cards.find(function (x) { return !x.classList.contains('cd-open') && !x.classList.contains('pf-hide'); });
+        if (!one) return;
+        one.style.contentVisibility = 'visible';
+        var want = one.getBoundingClientRect().height;
+        one.style.contentVisibility = '';
+        if (!(want > 100)) return;
+        /* reserve that height, then check a card far down the list that is not drawn yet and correct any difference */
+        var far = cards[cards.length - 1], guess = Math.round(want);
+        c.style.setProperty('--cvh', guess + 'px');
+        var off = want - far.getBoundingClientRect().height;
+        if (Math.abs(off) > 1) c.style.setProperty('--cvh', Math.round(guess + off) + 'px');
+    }
+    var cvTimer = 0, cvWidth = innerWidth;
+    addEventListener('resize', function () {
+        if (innerWidth === cvWidth) return;
+        cvWidth = innerWidth; clearTimeout(cvTimer);
+        cvTimer = setTimeout(function () { var a = document.querySelector('main.page.active'); if (a && a.querySelector(':scope > .pf-bar')) steady(a); }, 200);
+    });
     function cardsIn(c) { return [].slice.call(c.querySelectorAll(':scope > .product-display-card')); }
     function setup(container) {
         var cards = cardsIn(container);
-        if (cards.length < 4 || container.querySelector(':scope > .pf-bar')) return;
+        if (!cards.length || container.querySelector(':scope > .pf-bar')) return;
         cards.forEach(function (c, i) { c.__ix = i; });
         var st = { sort: 'rec', brand: {}, skin: {}, price: {}, instock: false, open: false };
         var bar = el('div', 'pf-bar'), sel = el('select'), fb = btn('Filter', function () { st.open = !st.open; panel.hidden = !st.open; fb.classList.toggle('on', st.open || active()); }, 'pf-fbtn'), count = el('span', 'pf-count'), panel = el('div', 'pf-panel'), none = el('p', 'pf-none pf-hide', 'No products match these filters.');
@@ -286,11 +315,11 @@
             });
             var ref = bar; sorted.forEach(function (c) { if (ref.nextSibling !== c) ref.after(c); ref = c; }); ref.after(none);
             none.classList.toggle('pf-hide', shown > 0);
-            count.textContent = shown === all.length ? all.length + ' products' : 'Showing ' + shown + ' of ' + all.length;
+            count.textContent = shown === all.length ? all.length + (all.length === 1 ? ' product' : ' products') : 'Showing ' + shown + ' of ' + all.length;
             fb.textContent = active() ? 'Filter (' + (B.length + S.length + P.length + (st.instock ? 1 : 0)) + ')' : 'Filter';
             fb.classList.toggle('on', st.open || active()); fb.setAttribute('aria-expanded', String(st.open));
         }
-        build(); apply();
+        build(); apply(); steady(container);
         bars.push({ container: container, build: build, apply: apply });
     }
     function refreshBars() { bars = bars.filter(function (b) { return b.container.isConnected && b.container.querySelector(':scope > .pf-bar'); }); bars.forEach(function (b) { b.build(); b.apply(); }); }
@@ -298,9 +327,11 @@
         var a = document.querySelector('main.page.active');
         if (a && a.querySelector(':scope > .product-display-card')) setup(a);
     }
+    /* every listing page gets the sort / filter / count bar, including the ones whose cards are added only when first opened */
     document.querySelectorAll('main.page').forEach(function (p) {
-        if (!p.querySelector(':scope > .product-display-card') || !window.MutationObserver) return;
-        new MutationObserver(function () { if (p.classList.contains('active')) setup(p); }).observe(p, { attributes: true, attributeFilter: ['class'] });
+        if (!window.MutationObserver || p.id === 'search-results-page') return;
+        if (!/^products-|^brand-/.test(p.id) && !p.querySelector(':scope > .product-display-card')) return;
+        new MutationObserver(function () { if (p.classList.contains('active')) { setup(p); if (p.querySelector(':scope > .pf-bar')) steady(p); } }).observe(p, { attributes: true, attributeFilter: ['class'] });
     });
     pageCheck();
     if (rl && window.MutationObserver) new MutationObserver(function () {

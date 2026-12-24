@@ -2300,18 +2300,21 @@
         // ========== SNOWFALL ==========
         // Light version: each flake is a small pre-drawn picture (no path drawing every frame), speed is time based,
         // it sleeps while the tab is hidden or on checkout and it never re-creates the canvas while the phone's address bar slides.
-        (function snowfall() {
+        /* Snow. The drawing runs in a background worker, away from the page's own work, so the flakes keep falling
+           smoothly while the page is being scrolled. Older browsers draw it on the page itself. */
+        (function () {
             const SNOW_ENABLED = true;   // set to false to turn the snow off
             const canvas = document.getElementById('snowCanvas');
             if (!SNOW_ENABLED || !canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (canvas) canvas.remove(); return; }
+
+            function snowfall(canvas, dpr, makeCanvas, paused) {
             const ctx = canvas.getContext('2d');
             let W = 0, H = 0, flakes = [], last = 0;
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
             // pre-drawn sprites: 5 sizes of dot, 5 sizes of star
             const dots = [], stars = [];
             function sprite(size, draw) {
-                const c = document.createElement('canvas'); c.width = c.height = Math.ceil(size * 2 * dpr);
+                const c = makeCanvas(Math.ceil(size * 2 * dpr));
                 const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, c.width / 2, c.height / 2);
                 draw(g); return { c: c, half: c.width / 2 / dpr };
             }
@@ -2342,21 +2345,16 @@
                 const r = star ? 3.2 + k * 0.8 : 1.4 + k * 0.6;
                 return { star: star, spr: star ? stars[k] : dots[k], x: Math.random() * W, y: randomY ? Math.random() * H : -12, r: r, vy: 0.3 + r * 0.16, sway: Math.random() * Math.PI * 2, swaySpeed: 0.004 + Math.random() * 0.01, amp: 0.25 + Math.random() * 0.6, o: 0.7 + Math.random() * 0.3, rot: Math.random() * Math.PI, rotSpeed: (Math.random() - 0.5) * 0.012 };
             }
-            function resize() {
-                const w = window.innerWidth, h = window.innerHeight;
-                // The phone's address bar slides in / out while scrolling and changes the height a little. Only a new width
-                // (turning the phone) or a taller screen rebuilds the canvas; smaller height changes are ignored.
-                if (W && w === W && h <= H) return;
+            function resize(w, h) {
                 W = w; H = h;
                 canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-                canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
                 const count = Math.round(Math.min(60, Math.max(28, W / 9)));
                 while (flakes.length < count) flakes.push(makeFlake(true));
                 flakes.length = count;
             }
             function tick(now) {
                 requestAnimationFrame(tick);
-                if (window._snowPause || document.hidden || document.body.classList.contains('checkout-mode')) { last = 0; return; }
+                if (paused()) { last = 0; return; }
                 if (last && now - last < 28) return;   // 30 frames a second is plenty for snow and halves the work
                 const dt = last ? Math.min((now - last) / 16.667, 3) : 1; last = now;
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2379,9 +2377,40 @@
                 }
                 ctx.globalAlpha = 1;
             }
+            requestAnimationFrame(tick);
+            return resize;
+            }
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            let W = 0, H = 0, send = null;
+            function fit() {
+                const w = window.innerWidth, h = window.innerHeight;
+                // The phone's address bar slides in / out while scrolling and changes the height a little. Only a new width
+                // (turning the phone) or a taller screen rebuilds the canvas; smaller height changes are ignored.
+                if (W && w === W && h <= H) return;
+                W = w; H = h;
+                canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+                send(W, H);
+            }
+            const checkout = () => document.body.classList.contains('checkout-mode');
+            try {
+                if (!canvas.transferControlToOffscreen || !window.Worker) throw 0;
+                const code = 'var resize, off = false;\n' + snowfall.toString() + '\nonmessage = function (e) { var d = e.data;' +
+                    ' if (d.canvas) resize = snowfall(d.canvas, d.dpr, function (s) { return new OffscreenCanvas(s, s); }, function () { return off; });' +
+                    ' if (d.w) resize(d.w, d.h); if (d.off !== undefined) off = d.off; };';
+                const probe = new OffscreenCanvas(1, 1).getContext('2d');
+                if (!probe) throw 0;
+                const worker = new Worker(URL.createObjectURL(new Blob(['if (!self.requestAnimationFrame) self.requestAnimationFrame = function (f) { return setTimeout(function () { f(performance.now()); }, 33); };\n' + code], { type: 'text/javascript' })));
+                const off = canvas.transferControlToOffscreen();
+                worker.postMessage({ canvas: off, dpr: dpr }, [off]);
+                send = (w, h) => worker.postMessage({ w: w, h: h });
+                new MutationObserver(() => worker.postMessage({ off: checkout() })).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            } catch (e) {
+                send = snowfall(canvas, dpr, s => { const c = document.createElement('canvas'); c.width = c.height = s; return c; }, () => document.hidden || checkout());
+            }
             let rz = 0;
-            window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 250); });
-            resize(); requestAnimationFrame(tick);
+            window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(fit, 250); });
+            fit();
         })();
 
         // Initialize cart badge and cart page

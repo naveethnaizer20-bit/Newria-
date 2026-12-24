@@ -166,7 +166,7 @@ function catalog(){
   searchProducts.forEach((e,i)=>{
     const c=e.card,t=q=>(c.querySelector(q)||{}).textContent||'',k=sq(e.brand+e.name);if(seen.has(k))return;seen.add(k);
     const skin=[...c.querySelectorAll('.meta-item')].filter(m=>/skin type/i.test(m.textContent)).map(m=>(m.querySelector('strong')||{}).textContent||'').join();
-    items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+t('.description')+' '+t('.ingredients')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
+    items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+((t('.description').match(/^[^.!?]+[.!?]/)||[t('.description')])[0])+' '+t('.ingredients').replace(/ \([a-z][^()]*\)| – [^,]*/g,'')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
   });return items;
 }
 const pitch=p=>{const w=((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim();return (w?w+' ':'')+(p.skin?'It’s listed for '+p.skin+(/skin/.test(p.skin)?'':' skin')+', ':'It’s ')+'Rs '+p.price.toLocaleString()+'.'+(pro()?'':' I’d buy it myself if I had thumbs. 😼')};
