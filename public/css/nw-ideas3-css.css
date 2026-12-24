@@ -369,7 +369,7 @@ body.nw-admin #nwPoints,body.nw-admin #nwFirstWeek,body.nw-admin #nwFinish,body.
 .nwx-btn.ad-danger{background:#c0392b;color:#fff}
 /* small night reminder: sits in the bottom left corner and opens only when tapped */
 #nwNightCard{left:10px;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(250px,calc(100vw - 130px));padding:10px;border-radius:18px;margin:0}
-body:has(#nwStkOffer) #nwNightCard{display:none}
+body:is(.on-nwStkOffer,#nwz) #nwNightCard{display:none}
 #nwNightCard .nt-top{gap:7px;padding-right:22px}#nwNightCard .nt-top b{font-size:12.5px}#nwNightCard .nt-top small{display:none}
 #nwNightCard .nt-more{display:block;border:0;background:none;color:#bdb2ff;font:600 12px var(--font-sans);padding:6px 0 0;cursor:pointer}
 #nwNightCard:not(.open) ol,#nwNightCard:not(.open) .nt-pick{display:none}

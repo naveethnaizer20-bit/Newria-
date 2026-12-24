@@ -1189,7 +1189,7 @@
         .brand-marquee { margin: 0 0 14px; background: #fff; border-radius: 20px; box-shadow: var(--shadow-card); -webkit-mask-image: none; mask-image: none; }
         .b-mediheal { font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 15px; }
         /* Learn & Layer page: green background */
-        body:has(#learn-page.active) { --bg-color: #e1ebe2; }
+        body:is(.on-learn-page,#nwz.on-learn-page) { --bg-color: #e1ebe2; }
         /* No divider lines above About Us or under Help & policies */
         .about-section { border-top: none !important; }
         .about-section .policy-copy { border-top: none !important; }
@@ -1204,38 +1204,38 @@
         .db-tile .db-imgs img.c-maclip { height: calc(116 * var(--u)); }
 
         /* ===== No search bar on login / account / cart / checkout / category / learn pages ===== */
-        body:has(#account-login.active) .desk-search-slot,
-        body:has(#account-register.active) .desk-search-slot,
-        body:has(#account-forgot.active) .desk-search-slot,
-        body:has(#account-profile.active) .desk-search-slot,
-        body:has(#cart-page.active) .desk-search-slot,
-        body:has(#checkout-details.active) .desk-search-slot,
-        body:has(#checkout-payment.active) .desk-search-slot,
-        body:has(#order-confirmation.active) .desk-search-slot,
-        body:has(#skincare-category.active) .desk-search-slot,
-        body:has(#makeup-category.active) .desk-search-slot,
-        body:has(#skincare-skin-type.active) .desk-search-slot,
-        body:has(#skincare-product-type.active) .desk-search-slot,
-        body:has(#skincare-brand.active) .desk-search-slot,
-        body:has(#makeup-product-type.active) .desk-search-slot,
-        body:has(#makeup-brand.active) .desk-search-slot,
-        body:has(#learn-page.active) .desk-search-slot { display: none !important; }
-        body:has(#account-login.active) header,
-        body:has(#account-register.active) header,
-        body:has(#account-forgot.active) header,
-        body:has(#account-profile.active) header,
-        body:has(#cart-page.active) header,
-        body:has(#checkout-details.active) header,
-        body:has(#checkout-payment.active) header,
-        body:has(#order-confirmation.active) header,
-        body:has(#skincare-category.active) header,
-        body:has(#makeup-category.active) header,
-        body:has(#skincare-skin-type.active) header,
-        body:has(#skincare-product-type.active) header,
-        body:has(#skincare-brand.active) header,
-        body:has(#makeup-product-type.active) header,
-        body:has(#makeup-brand.active) header,
-        body:has(#learn-page.active) header { padding-bottom: 14px; }
+        body:is(.on-account-login,#nwz.on-account-login) .desk-search-slot,
+        body:is(.on-account-register,#nwz.on-account-register) .desk-search-slot,
+        body:is(.on-account-forgot,#nwz.on-account-forgot) .desk-search-slot,
+        body:is(.on-account-profile,#nwz.on-account-profile) .desk-search-slot,
+        body:is(.on-cart-page,#nwz.on-cart-page) .desk-search-slot,
+        body:is(.on-checkout-details,#nwz.on-checkout-details) .desk-search-slot,
+        body:is(.on-checkout-payment,#nwz.on-checkout-payment) .desk-search-slot,
+        body:is(.on-order-confirmation,#nwz.on-order-confirmation) .desk-search-slot,
+        body:is(.on-skincare-category,#nwz.on-skincare-category) .desk-search-slot,
+        body:is(.on-makeup-category,#nwz.on-makeup-category) .desk-search-slot,
+        body:is(.on-skincare-skin-type,#nwz.on-skincare-skin-type) .desk-search-slot,
+        body:is(.on-skincare-product-type,#nwz.on-skincare-product-type) .desk-search-slot,
+        body:is(.on-skincare-brand,#nwz.on-skincare-brand) .desk-search-slot,
+        body:is(.on-makeup-product-type,#nwz.on-makeup-product-type) .desk-search-slot,
+        body:is(.on-makeup-brand,#nwz.on-makeup-brand) .desk-search-slot,
+        body:is(.on-learn-page,#nwz.on-learn-page) .desk-search-slot { display: none !important; }
+        body:is(.on-account-login,#nwz.on-account-login) header,
+        body:is(.on-account-register,#nwz.on-account-register) header,
+        body:is(.on-account-forgot,#nwz.on-account-forgot) header,
+        body:is(.on-account-profile,#nwz.on-account-profile) header,
+        body:is(.on-cart-page,#nwz.on-cart-page) header,
+        body:is(.on-checkout-details,#nwz.on-checkout-details) header,
+        body:is(.on-checkout-payment,#nwz.on-checkout-payment) header,
+        body:is(.on-order-confirmation,#nwz.on-order-confirmation) header,
+        body:is(.on-skincare-category,#nwz.on-skincare-category) header,
+        body:is(.on-makeup-category,#nwz.on-makeup-category) header,
+        body:is(.on-skincare-skin-type,#nwz.on-skincare-skin-type) header,
+        body:is(.on-skincare-product-type,#nwz.on-skincare-product-type) header,
+        body:is(.on-skincare-brand,#nwz.on-skincare-brand) header,
+        body:is(.on-makeup-product-type,#nwz.on-makeup-product-type) header,
+        body:is(.on-makeup-brand,#nwz.on-makeup-brand) header,
+        body:is(.on-learn-page,#nwz.on-learn-page) header { padding-bottom: 14px; }
         /* Pages that keep the search bar: even spacing above and below it */
         @media (max-width: 899px) { .desk-search-slot { margin-top: 6px; margin-bottom: 6px; } }
         @media (min-width: 900px) { .desk-search-slot { margin: 0; } }
