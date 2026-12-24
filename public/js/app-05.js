@@ -1,7 +1,7 @@
 
 (function(){
 const BLUE='#2f80ed',PINK='#ec4f8b';
-const BRANDS=[['COSRX','cosrx'],['SKIN1004','skin'],['Beauty of Joseon','boj'],['Anua','anua'],['Dr. Althea','alth'],['Laneige','lan'],['Medicube','medi'],['Aestura','aes'],['Torriden','torr'],['Round Lab','rlab'],['mixsoon','mix'],['Mediheal','mheal'],['Dr.Jart+','jart'],['belif','belif'],['Haruharu Wonder','haru'],['ma:nyo','manyo'],['Rhode','rhode'],['rom&nd','rom'],['Peripera','peri'],['Huda Beauty','huda'],['MAC','mac'],['e.l.f.','elf']];
+const BRANDS=[['COSRX','cosrx'],['SKIN1004','skin'],['Beauty of Joseon','boj'],['Anua','anua'],['Dr. Althea','alth'],['Laneige','lan'],['Medicube','medi'],['Aestura','aes'],['Torriden','torr'],['Round Lab','rlab'],['mixsoon','mix'],['Mediheal','mheal'],['jart'],['belif','belif'],['Haruharu Wonder','haru'],['ma:nyo','manyo'],['Rhode','rhode'],['rom&nd','rom'],['Peripera','peri'],['Huda Beauty','huda'],['MAC','mac'],['e.l.f.','elf']];
 const key=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -10,7 +10,7 @@ const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=nu
 const all={};
 document.querySelectorAll('.page .product-display-card[data-id]').forEach(c=>{
   const id=c.dataset.id,img=$('img.product-photo',c),page=c.closest('.page').id;if(!img)return;
-  const makeup=/makeup|foundation|lip|eye|mascara|palette|blush|powder|brand-(romand|peripera|huda|mac|elf)$|^products-brand/.test(page);
+  const makeup=/(^|-)lip/.test(page);
   if(!all[id])all[id]={id,card:c,page,makeup,brand:c.dataset.brand,name:c.dataset.name,img:img.getAttribute('src'),price:c.dataset.price,desc:($('.description',c)||{}).textContent||''};
   if(/brand/.test(page)){all[id].card=c;all[id].page=page}
 });
@@ -107,12 +107,12 @@ async function loadStories(){
   const q=new URLSearchParams(location.search).get('story'),n=list.findIndex(x=>x.key===q);
   if(n>-1&&!linked){linked=true;open(n)}
 }
-const OTHER=/\b(cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l'?oreal|maybelline|innisfree|etude|some by mi|klairs|isntree|pyunkang|dior|chanel|fenty|nyx|revlon|olay|ponds|vaseline|simple|la roche|bioderma|clinique|sephora|tirtir|numbuzin|missha|tonymoly|sulwhasoo)\b/i;
+const OTHER=/\b(neutrogena|maybelline|etude|some by mi|klairs|isntree|pyunkang|dior|chanel|fenty|nyx|revlon|ponds|bioderma|clinique|sephora|tirtir|missha|tonymoly|sulwhasoo)\b/i;
 const BAD=/\b(fuck\w*|shit\w*|bitch\w*|bastard|ass(hole)?|damn|crap|idiot|stupid|ugly|hate\w*|kill\w*|die|worst|terrible|awful|horrible|useless|garbage|trash|scam|fake|bad|sucks?|disgusting|pathetic)\b/i;
 function problem(t){
   if(/[^\x20-\x7E\n‘’“”\u2013\u2014\p{Extended_Pictographic}\uFE0F]/u.test(t))return 'Please write your review in English only.';
-  if(OTHER.test(t))return 'Only Newria and the brands we stock can be mentioned.';
-  if(BAD.test(t))return 'Please remove harsh, negative or offensive words.';
+  const o=OTHER.exec(t);if(o)return 'We don\u2019t stock "'+o[0]+'", so please remove it.';
+  const w=BAD.exec(t);if(w)return 'Please remove the word "'+w[0]+'".';
   return '';
 }
 function openAdd(tryIt){
@@ -139,9 +139,13 @@ function openAdd(tryIt){
       if(preview){err.textContent='Preview only: there is no server here to check the photo, so nothing is posted.';return}
       post.disabled=true;err.textContent='Checking your photo and review…';
       const r=await acctApi('stories',{image:img,rating:stars,review:ta.value.trim(),photoRule:'product-and-hands-only'});
-      if(r.ok&&r._json){shut();loadStories()}else{err.textContent=r.error||'Could not post. Please try again.';post.disabled=false}
+      if(r.ok&&r._json){shut();loadStories();return}
+      post.disabled=false;const t=r.error||'Could not post. Please try again.';
+      if(r.status!==422){err.textContent=t;return}
+      /* rejected: say so clearly, with the short reason, right here on the screen */
+      err.className='err nw-no';err.setAttribute('role','alert');err.replaceChildren(el('b','','Your story was not posted'),el('span','','Reason: '+t.replace(/^Your story was not posted\.\s*/,'')));err.scrollIntoView({block:'nearest'})
     });
-    const check=()=>{const p=problem(ta.value);err.textContent=p;post.disabled=!!p||!stars||ta.value.trim().length<3};
+    const check=()=>{const p=problem(ta.value);err.className='err';err.removeAttribute('role');err.textContent=p;post.disabled=!!p||!stars||ta.value.trim().length<3};
     for(let n=1;n<=5;n++){const b=btn('★',()=>{stars=n;[...row.children].forEach((x,i)=>x.classList.toggle('on',i<n));check()});b.setAttribute('aria-label',n+' stars');row.append(b)}
     ta.oninput=check;
     box.replaceChildren(pic,row,ta,err,el('small','','Everyone visiting Newria will see your name, profile picture, photo and review.'),post,btn('Cancel',shut,'alt'));check();
@@ -188,6 +192,8 @@ function deco(s){
     try{if(navigator.share)await navigator.share({title:s.name+' on Newria',url});else{await navigator.clipboard.writeText(url);say('Link copied.')}}catch(e){if(e.name!=='AbortError')say(url)}});
   acts.replaceChildren(like,share);
   if(s.user)return custom(s,like,share);
+  like.classList.add('nw-ic');like.innerHTML=ICON(STORY_HEART);if(s.mine&&counts[s.key])like.append(' '+counts[s.key]);
+  if(window.nwWishStory)window.nwWishStory(s.items[si].id,acts,like);
   if(s.mine){const del=b('Delete story',async()=>{
     pause();if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete';return}
     const r=await acctApi('stories',{action:'delete',id:s.id});
@@ -197,6 +203,8 @@ function deco(s){
 /* customer story layout */
 const ABUSE=/\b(fuck\w*|shit\w*|bitch\w*|bastard|asshole|idiot|stupid|moron|slut|whore|kill (you|yourself)|kys|die)\b/i;
 const mk=(t,c,f,label)=>{const x=el('button',c,t);x.type='button';x.onclick=f;if(label)x.setAttribute('aria-label',label);return x};
+const STORY_HEART='M12 21S2 14.8 2 8.8C2 5.6 4.4 3.5 7.2 3.5c2 0 3.8 1.1 4.8 2.9 1-1.8 2.8-2.9 4.8-2.9 2.8 0 5.2 2.1 5.2 5.3C22 14.8 12 21 12 21z';
+window.nwOpenProduct=id=>{if(all[id])goExact(all[id])};
 const ICON=p=>'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
 async function call(s,body){
   if(window.NEWRIA_DEMO&&s.demo)return{ok:true,_json:true,names:['Sample friend'],comment:{id:'d'+Date.now(),mine:true,name:'You',text:body.text}};
@@ -359,7 +367,7 @@ if('IntersectionObserver' in window){
 const news=$('#nwNews');let loaded=0;
 const NEWS_MOODS=[[/sunscreen|spf|sun\b/i,'☀️','Sun smart alert'],[/toner|essence|ampoule/i,'💧','Hydration news'],[/serum|niacin|vitamin|retinol/i,'✨','Glow alert'],[/lip|tint|gloss|lipstick|blush|makeup|foundation/i,'💄','Makeup moment'],[/mask|pad|cleans|foam/i,'🫧','Skin care scoop'],[/cream|moistur|barrier|ceramide/i,'🧴','Barrier boost'],[/gift|holiday|sale|deal|\$\d|christmas/i,'🎁','Gift worthy'],[/derm|doctor|expert|science|study/i,'🔬','Expert says'],[/olive young|k-beauty|korean|korea/i,'🇰🇷','K beauty buzz']];
 const NEWS_TINTS=[['#ffe9f1','#ffc6dc'],['#e8f0ff','#c4d8ff'],['#fff2dc','#ffd9a0'],['#e6f7ea','#bfe8c8'],['#f1e9ff','#d8c6ff'],['#e3f6f8','#b8e6ec']];
-const NEWS_BRANDS=['COSRX','SKIN1004','Beauty of Joseon','Anua','Dr. Althea','Laneige','Medicube','Aestura','Torriden','Round Lab','mixsoon','Mediheal','Dr.Jart+','belif','Haruharu Wonder','ma:nyo','rom&nd','Peripera','Huda Beauty','MAC','e.l.f.','Rhode'];
+const NEWS_BRANDS=['COSRX','SKIN1004','Beauty of Joseon','Anua','Dr. Althea','Laneige','Medicube','Aestura','Torriden','Round Lab','mixsoon','Mediheal','belif','Haruharu Wonder','ma:nyo','rom&nd','Peripera','Huda Beauty','MAC','e.l.f.','Rhode'];
 function newsCard(n,i){
   const mood=NEWS_MOODS.find(m=>m[0].test(n.title))||[0,'📰','Fresh off the press'],tint=NEWS_TINTS[i%NEWS_TINTS.length];
   const brand=n.brand||NEWS_BRANDS.find(b=>n.title.toLowerCase().includes(b.toLowerCase()))||'';
@@ -377,10 +385,11 @@ async function loadNews(){
   const r1=await acctApi('news');
   if(r1.ok)items=Object.keys(r1).filter(k=>r1[k]&&typeof r1[k]==='object'&&r1[k].title&&r1[k].link).map(k=>{const x=r1[k],t=x.title,i=t.lastIndexOf(' - ');return{brand:k,title:i>0?t.slice(0,i):t,source:i>0?t.slice(i+3):k,date:x.date,link:x.link}});
   if(!items.length){const r2=await acctApi('stories',{action:'news'});items=r2.ok&&r2.news||[]}
-  const MK=/rom&nd|peripera|huda|^mac$|e\.l\.f|lip|makeup|tint|foundation|blush|mascara|eyeshadow|palette/i,isMk=n=>MK.test(n.brand||'')||MK.test(n.title);
+  const MK=/\blip|hair|body|supplement|collagen|vitamin/i,isMk=n=>MK.test(n.title);
+  items=items.filter(n=>!/make ?up|mascara|foundation|eyeshadow|lipstick|rom&nd|peripera|dr\.? ?jart/i.test(n.title+' '+(n.brand||'')));
   items.sort((a,b)=>new Date(b.date)-new Date(a.date));
   {const mk=items.filter(isMk),sk=items.filter(n=>!isMk(n)),mix=[];while((mk.length||sk.length)&&mix.length<12){if(sk.length)mix.push(sk.shift());if(mk.length&&mix.length<12)mix.push(mk.shift())}items=mix}
-  if(!items.length){loaded=0;news.replaceChildren(el('p','nw-empty','Skincare and makeup news will appear here shortly.'));return}
+  if(!items.length){loaded=0;news.replaceChildren(el('p','nw-empty','Beauty and self care news will appear here shortly.'));return}
   news.replaceChildren(...items.map(newsCard));
 }
 loadNews();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadNews()});

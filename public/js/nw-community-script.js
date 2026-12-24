@@ -70,7 +70,7 @@
     function makeWelcome() {
         var m = {
             id: 'welcome', pinned: true, name: 'Newria Team',
-            text: 'Welcome to the Newria Community.\n\nHere our team shares new arrivals, restocks and skincare and makeup updates, so you are always the first to know.\n\nReact to any message with an emoji to tell us what you love. Thank you for being part of Newria.',
+            text: 'Welcome to the Newria Community.\n\nHere our team shares new arrivals, restocks and skincare, lipcare, haircare, body care and supplement updates, so you are always the first to know.\n\nReact to any message with an emoji to tell us what you love. Thank you for being part of Newria.',
             at: new Date(2026, 11, 18, 9, 0).getTime(), reactions: {}
         };
         (myReacts.welcome || []).forEach(function (e) { m.reactions[e] = 1; });
@@ -300,6 +300,7 @@
         }, 20000);
     }
     function close() { stopPoll(); if (root) root.classList.remove('open'); }
+    window.NewriaCommunity = { open: open };
     function logoClick() { if (document.body.classList.contains('on-home')) open(); else resetToHome(); }
     logo.removeAttribute('onclick');
     logo.setAttribute('role', 'button'); logo.tabIndex = 0;

@@ -404,7 +404,7 @@
         var sec = profileCard('nwCal', ['nwShare', 'nwStickers', 'nwPoints']); if (!sec) return;
         calList = list = list || calList || [];
         var p = plan(), R = routines(list, p), now = new Date(), today = wd(now), mon = new Date(now); mon.setDate(now.getDate() - today);
-        head(sec, 'Skincare calendar', 'Your morning, night and makeup routines, plus your mask and exfoliation days. Newria AI reminds you on the day.');
+        head(sec, 'Skincare calendar', 'Your morning and night routines, plus your mask and exfoliation days. Newria AI reminds you on the day.');
         var top = el('div', 'nwx-row'); top.style.justifyContent = 'space-between'; top.style.marginTop = '12px';
         top.append(el('b', '', 'This week'), el('small', '', now.toLocaleDateString('en-GB', { month: 'long' }))); top.lastChild.style.color = '#6e6e73'; sec.append(top);
         var wk = el('div', 'cal-week');
@@ -428,7 +428,7 @@
         tt.append(stepList(night, 'Cleanse · Toner · Serum · Cream')); tn.append(tt); sec.append(tn);
         /* my routines */
         sec.append(el('div', 'nwx-lbl', 'My routines'));
-        [['am', '☀️ Morning', 'Add the products you use in the morning.'], ['pm', '🌙 Night', 'Add the products you use at night.'], ['mu', '💄 Makeup', 'Add the makeup you wear.']].forEach(function (g) {
+        [['am', '☀️ Morning', 'Add the products you use in the morning.'], ['pm', '🌙 Night', 'Add the products you use at night.'], ['mu', '💋 Lips & more', 'Add the makeup you wear.']].forEach(function (g) {
             var box = el('div', 'cal-rt'), hd = el('div', 'cal-rth'); hd.append(el('b', '', g[1]), el('small', '', R[g[0]].length + ' product' + (R[g[0]].length === 1 ? '' : 's')));
             box.append(hd);
             if (R[g[0]].length) box.append(thumbs(R[g[0]]), stepList(R[g[0]], '')); else box.append(el('p', 'cal-note', g[2]));
@@ -497,7 +497,7 @@
             var ch = el('div', 'cal-ech'), k = pkey(x);
             (x.mk ? [['mu', '💄']] : [['am', '☀️'], ['pm', '🌙']]).forEach(function (g) {
                 var on = rtEdit[g[0]].indexOf(k) >= 0, b = el('button', 'nwx-chipbtn' + (on ? ' on' : ''), g[1]); b.type = 'button';
-                b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', { am: 'Morning', pm: 'Night', mu: 'Makeup' }[g[0]] + ': ' + x.n);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', { am: 'Morning', pm: 'Night', mu: 'Lips and more' }[g[0]] + ': ' + x.n);
                 b.onclick = function () { var l = rtEdit[g[0]], j = l.indexOf(k); if (j >= 0) l.splice(j, 1); else l.push(k); renderCal(); };
                 ch.append(b);
             });
@@ -775,7 +775,7 @@
         if (id === 'account-profile') return 'profile';
         if (/^learn-page$|^routine-page$/.test(id)) return 'learn';
         if (/^brand-|^products-brand-/.test(id)) return 'brand';
-        if (/makeup/.test(id)) return 'makeup';
+        if (/lipcare|products-lip|brand-lip/.test(id)) return 'makeup';
         if (/skincare|^products-type-/.test(id)) return 'skincare';
         return '';
     }
@@ -1153,9 +1153,9 @@
         var x = el('button', 'nt-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = function () { store('nw_night_card', { k: k }); c.remove(); };
         var topR = el('div', 'nt-top'), t = el('div'), hh = h % 12 || 12;
         t.append(el('b', '', 'It’s ' + hh + ':' + mm + (h >= 12 ? ' pm' : ' am') + '… sleepy time 🌙'),
-            el('small', '', maskNight ? 'Your night routine is ready. Tonight is a mask night in your calendar.' : (q && q.pm && q.pm.length ? 'Your night routine is ready.' : 'Don’t go to bed with your makeup on! A quick night routine:')));
+            el('small', '', maskNight ? 'Your night routine is ready. Tonight is a mask night in your calendar.' : (q && q.pm && q.pm.length ? 'Your night routine is ready.' : 'Don’t skip your night routine! A quick one:')));
         topR.append(catPic('yawn', 40), t); c.append(x, topR, more);
-        var ol = el('ol'), steps = q && q.pm && q.pm.length ? q.pm.slice(0, 5).map(function (s) { return [s.n.split(' · ')[0], s.b]; }) : [['Cleanse', 'Oil first if you wore sunscreen or makeup'], ['Tone', 'A gentle, hydrating toner'], ['Moisturise', 'A cream to lock it all in']];
+        var ol = el('ol'), steps = q && q.pm && q.pm.length ? q.pm.slice(0, 5).map(function (s) { return [s.n.split(' · ')[0], s.b]; }) : [['Cleanse', 'Oil first if you wore sunscreen'], ['Tone', 'A gentle, hydrating toner'], ['Moisturise', 'A cream to lock it all in']];
         steps.forEach(function (s, i) { var li = el('li'), n = el('span', 'n', String(i + 1)), d = el('div'); d.append(document.createTextNode(s[0])); if (s[1]) d.append(el('em', '', s[1])); li.append(n, d); ol.append(li); });
         c.append(ol);
         var mp = maskNight ? maskPick() : null;
@@ -1298,7 +1298,7 @@
     function recapImg(p, cls) { if (p && p.img) { var im = el('img', cls || ''); im.src = p.img; im.alt = ''; im.onerror = function () { im.replaceWith(el('span', 'sh-emo', '🧴')); }; return im; } return el('span', 'sh-emo', '🧴'); }
     async function openRecap(slide) {
         var d = await recapData(); slide = slide || 0;
-        var b = open('Your Newria recap ' + d.year + ' ✨', 'Newria AI looked back on your year in skincare and makeup.');
+        var b = open('Your Newria recap ' + d.year + ' ✨', 'Newria AI looked back on your year of self care.');
         var c = el('div', 'mj');
         var dots = el('div', 'mj-dots'); for (var k = 0; k < 4; k++) dots.append(el('i', k === slide ? 'on' : ''));
         if (slide === 0) {
@@ -1339,7 +1339,7 @@
         var o = document.getElementById('nwYear');
         if (!me() || !recapOpen()) { if (o) o.remove(); return; }
         var sec = profileCard('nwYear', ['nwBadges', 'nwMyOrders', 'nwPoints']); if (!sec) return;
-        head(sec, 'Your Newria recap ' + recapYear() + ' ✨', 'Newria AI looked back on your year in skincare and makeup. Open it before 15 January.');
+        head(sec, 'Your Newria recap ' + recapYear() + ' ✨', 'Newria AI looked back on your year of self care. Open it before 15 January.');
         var r = el('div', 'nwx-btns'); r.append(btn('Open my recap', function () { openRecap(0); })); sec.append(r);
         var g = document.getElementById('nwGuard'); if (g) g.after(sec);
     }
@@ -1557,7 +1557,7 @@
        20. Admin dashboard (owner and staff accounts, server: admin.js, roles.js)
        ========================================================= */
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    var PAGES = [['home', 'Home'], ['skincare', 'Skincare'], ['makeup', 'Makeup'], ['brand', 'Brand pages'], ['learn', 'Learn'], ['profile', 'Profile']];
+    var PAGES = [['home', 'Home'], ['skincare', 'Skincare'], ['makeup', 'Lipcare'], ['brand', 'Brand pages'], ['learn', 'Learn'], ['profile', 'Profile']];
     var BADGE_NAMES = { first_order: 'First order', reviewer: 'Reviewer', routine_pro: 'Routine pro', storyteller: 'Storyteller', glow_streak: 'Glow streak', community_pal: 'Community pal', sun_smart: 'Sun smart', glow_tracker: 'Glow tracker', never_run_out: 'Never run out', glow_queen: 'Glow queen', buddy_up: 'Buddy up', week_glow: '7 day glow', shelf_star: 'Shelfie', safety_first: 'Safety first', sticker_hunter: 'Sticker hunter', link_visit: 'Spread the word', link_visit3: 'Buzz maker', friend_join: 'Friend finder', friend_join3: 'Glow squad', friend_order: 'Brand ambassador', share_wa: 'WhatsApp shout-out', share_ig: 'Insta shout-out', share_tt: 'TikTok shout-out', share_fb: 'Facebook shout-out', share_story: 'Story sharer', big_basket: 'Big basket', brand_explorer: 'Brand explorer', loyal_glow: 'Loyal glow', fortnight_glow: '14 day glow', cat_parent: 'Cat parent', sun_catcher: 'Sun catcher (old)' };
     var PT_NAMES = { challenge: 'Challenge points', earned: 'Earned on orders', reorder: 'Reorder points', adjust_add: 'Added by Newria', adjust_remove: 'Removed by Newria', used: 'Used at checkout', returned: 'Given back (cancelled orders)', reversed: 'Taken back (cancelled orders)', game: 'Game rewards' };
     function owner() { var u = me(); return !!(u && u.role === 'owner'); }
@@ -1707,7 +1707,7 @@
         function field(label, value, max) { var i = el('input', 'bd-find'); i.type = 'text'; i.value = value || ''; i.placeholder = label; i.maxLength = max; i.setAttribute('aria-label', label); return i; }
         async function act(body, done) {
             msg.textContent = 'Saving…';
-            var x = await api('admin', Object.assign({ id: u.id }, body));
+            var full = Object.assign({ id: u.id }, body), x = body.action === 'edit' ? await NewriaCode.send('customer', 'admin', full, true) : await api('admin', full);
             msg.textContent = x && x.ok ? done : (x && x.error) || 'Could not save.';
             return x && x.ok;
         }
@@ -1746,11 +1746,16 @@
         Object.keys(s.codes).forEach(function (k) { addCode(k, s.codes[k]); });
         dc.append(btn('Add a code', function () { addCode(); }, 'alt'));
         var p = card('Payment'), cod = toggle(p, 'Cash on delivery', s.cod !== false), bank = toggle(p, 'Bank transfer', s.bank !== false);
+        var cd = toggle(p, 'Card payments', s.card === true), kk = toggle(p, 'Koko', s.koko === true), mp = toggle(p, 'Mintpay', s.mintpay === true), pz = toggle(p, 'Payzy', s.payzy === true);
+        p.append(el('small', '', 'Card, Koko, Mintpay and Payzy orders are reserved and you send the customer the payment link.'));
         var bi = s.bankInfo || {}, bk = input(p, 'Bank', bi.bank), an = input(p, 'Account name', bi.accountName), no = input(p, 'Account number', bi.accountNumber), br = input(p, 'Branch', bi.branch);
-        var wa = input(card('Contact'), 'Shop WhatsApp number', s.whatsapp, 'tel');
+        var ct = card('Contact'), wa = input(ct, 'Shop WhatsApp number', s.whatsapp, 'tel'), em = input(ct, 'Shop email address', s.email || 'newria.lk@gmail.com', 'email'), ig = input(ct, 'Instagram name', s.instagram || 'newria.lk');
+        ct.append(el('small', '', '🔒 Changing contact or bank details needs a security code sent to your email.'));
+        var emailWas = s.email || '', igWas = s.instagram || '';
         var msg = el('p', 'ad-sub'), sv = btn('Save settings', async function () {
             sv.disabled = true; msg.textContent = 'Saving…';
-            var x = await api('admin', { action: 'saveShop', settings: { pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
+            var x = await NewriaCode.send('shop', 'admin', { action: 'saveShop', settings: { card: cd.checked, koko: kk.checked, mintpay: mp.checked, payzy: pz.checked,
+                email: !emailWas && em.value.trim() === 'newria.lk@gmail.com' ? '' : em.value, instagram: !igWas && ig.value.trim() === 'newria.lk' ? '' : ig.value, pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
                 codes: [].map.call(rows.children, function (w) { var i = w.querySelectorAll('input'); return [i[0].value, i[1].value]; }),
                 cod: cod.checked, bank: bank.checked, bankInfo: { bank: bk.value, accountName: an.value, accountNumber: no.value, branch: br.value }, whatsapp: wa.value } });
             sv.disabled = false; msg.textContent = x && x.ok ? 'Saved ✓' : (x && x.error) || 'Could not save.';
@@ -1835,7 +1840,7 @@
             var del = btn('Delete this customer', async function () {
                 if (!conf.value) { conf.hidden = false; conf.focus(); m2.textContent = 'Type DELETE in the box and tap again. This cannot be undone. Their orders stay for your records.'; return; }
                 if (conf.value !== 'DELETE') { m2.textContent = 'Please type DELETE in capital letters.'; return; }
-                del.disabled = true; var x = await api('admin', { action: 'delete', id: u.id, confirm: 'DELETE' }); del.disabled = false;
+                del.disabled = true; var x = await NewriaCode.send('customer', 'admin', { action: 'delete', id: u.id, confirm: 'DELETE' }, true); del.disabled = false;
                 if (x && x.ok) { m2.textContent = 'Deleted ✓'; dc.querySelectorAll('button').forEach(function (z) { z.disabled = true; }); } else m2.textContent = (x && x.error) || 'Could not delete.';
             });
             del.classList.add('ad-danger');

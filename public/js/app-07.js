@@ -1,8 +1,13 @@
 
-/* Create your own routine: build skincare AM, skincare PM and makeup routines and save as many as you like on this device */
+/* Create your own routine: build AM and PM routines for skincare, lipcare, haircare and body care, plus supplements, and save as many as you like on this device */
 (function () {
     var page = document.getElementById('routine-page'); if (!page || typeof searchProducts === 'undefined') return;
-    var KEY = 'newria_routines', SEC = { am: 'Skincare AM', pm: 'Skincare PM', mk: 'Makeup' }, mem = null;
+    var KEY = 'newria_routines', SEC = { am: 'Skincare AM', pm: 'Skincare PM', lam: 'Lipcare AM', lpm: 'Lipcare PM', ham: 'Haircare AM', hpm: 'Haircare PM', bam: 'Body care AM', bpm: 'Body care PM', sup: 'Supplements' }, mem = null;
+    var KEYS = Object.keys(SEC), CAT = { am: 'skin', pm: 'skin', lam: 'lip', lpm: 'lip', ham: 'hair', hpm: 'hair', bam: 'body', bpm: 'body', sup: 'supp' };
+    var PARTS = { skin: ['am', 'pm'], lip: ['lam', 'lpm'], hair: ['ham', 'hpm'], body: ['bam', 'bpm'], supp: ['sup'] };
+    function catOf(pg) { return /(^|-)lip/.test(pg) ? 'lip' : /(^|-)hair/.test(pg) ? 'hair' : /(^|-)body/.test(pg) ? 'body' : /(^|-)supp/.test(pg) ? 'supp' : ''; }
+    function total(r) { return KEYS.reduce(function (n, k) { return n + (r[k] || []).length; }, 0); }
+    function blank(r) { KEYS.forEach(function (k) { if (!r[k]) r[k] = []; }); return r; }
     var $ = function (id) { return document.getElementById(id); };
     function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     var cat = null;
@@ -10,15 +15,15 @@
         if (cat) return cat; cat = new Map();
         document.querySelectorAll('.product-display-card[data-id]').forEach(function (c) {
             var id = c.dataset.id, pg = c.closest('.page'), p = cat.get(id);
-            if (!p) { var ph = c.querySelector('.product-photo'); p = { id: id, name: c.dataset.name, brand: c.dataset.brand, price: Number(c.dataset.price) || 0, img: ph ? ph.getAttribute('src') : '', mk: false }; cat.set(id, p); }
-            if (pg && /makeup/.test(pg.id)) p.mk = true;
+            if (!p) { var ph = c.querySelector('.product-photo'); p = { id: id, name: c.dataset.name, brand: c.dataset.brand, price: Number(c.dataset.price) || 0, img: ph ? ph.getAttribute('src') : '', cat: 'skin' }; cat.set(id, p); }
+            if (pg && catOf(pg.id)) p.cat = catOf(pg.id);
         });
         return cat;
     }
-    function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return mem || []; } }
+    function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.map(blank) : []; } catch (e) { return mem || []; } }
     function store(list) { mem = list; try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
     var draft, sec = 'am';
-    function fresh() { draft = { id: null, name: '', am: [], pm: [], mk: [] }; }
+    function fresh() { draft = blank({ id: null, name: '' }); }
     fresh();
     function msg(t, err) { var m = $('myrMsg'); m.textContent = t || ''; m.className = 'myr-msg' + (err ? ' err' : ''); }
     function thumb(p) { var im = h('img'); im.alt = ''; im.loading = 'lazy'; im.src = p.img; im.onerror = function () { im.style.visibility = 'hidden'; }; return im; }
@@ -36,7 +41,7 @@
     }
     function renderSteps() {
         var box = $('myrSteps'); box.textContent = ''; var list = draft[sec], c = catalog();
-        if (!list.length) box.append(h('div', 'myr-empty', sec === 'mk' ? 'No makeup yet. Add your first product below.' : 'Nothing in ' + SEC[sec] + ' yet. Add your first step below.'));
+        if (!list.length) box.append(h('div', 'myr-empty', 'Nothing in ' + SEC[sec] + ' yet. Add your first step below.'));
         list.forEach(function (id, i) {
             var p = c.get(id); if (!p) return;
             var row = h('div', 'myr-row'), tx = h('div', 'myr-tx'), ctl = h('div', 'myr-ctl');
@@ -54,7 +59,7 @@
     function renderPicker() {
         var box = $('myrList'); box.textContent = ''; var q = ($('myrSearch').value || '').toLowerCase().trim().split(/\s+/).filter(Boolean), n = 0;
         catalog().forEach(function (p) {
-            if (sec === 'mk' ? !p.mk : p.mk) return; if (draft[sec].indexOf(p.id) > -1) return;
+            if (p.cat !== CAT[sec]) return; if (draft[sec].indexOf(p.id) > -1) return;
             var hay = (p.brand + ' ' + p.name).toLowerCase(); if (q.some(function (w) { return hay.indexOf(w) < 0; })) return;
             if (++n > 80) return;
             var b = h('button', 'myr-pick'), tx = h('div', 'myr-tx'); b.type = 'button';
@@ -71,10 +76,10 @@
     $('myrSearch').oninput = renderPicker;
     $('myrReset').onclick = function () { fresh(); $('myrName').value = ''; $('myrPicker').hidden = true; msg(''); sec = 'am'; refresh(); };
     $('myrSave').onclick = function () {
-        var total = draft.am.length + draft.pm.length + draft.mk.length;
-        if (!total) return msg('Add at least one product before saving.', true);
+        if (!total(draft)) return msg('Add at least one product before saving.', true);
         var list = load(), name = ($('myrName').value || '').trim() || ('My routine ' + (list.length + 1));
-        var r = { id: draft.id || Date.now().toString(36), name: name, am: inOrder(draft.am), pm: inOrder(draft.pm), mk: inOrder(draft.mk), ts: Date.now() };
+        var r = { id: draft.id || Date.now().toString(36), name: name, ts: Date.now() };
+        KEYS.forEach(function (k) { r[k] = inOrder(draft[k]); });
         var at = list.findIndex(function (x) { return x.id === r.id; });
         if (at > -1) list[at] = r; else list.unshift(r);
         var ok = store(list); fresh(); $('myrName').value = ''; $('myrPicker').hidden = true; sec = 'am'; refresh(); renderSaved();
@@ -88,10 +93,11 @@
         if (!window.NewriaCalendar) return;
         var c = catalog(), pick = function (ids) { return ids.map(function (id) { var p = c.get(id); return p ? { b: p.brand, n: p.name } : null; }).filter(Boolean); };
         var box = h('div', 'myr-cal'); box.id = 'myrCal';
-        box.append(h('p', '', 'Add “' + r.name + '” to your skincare calendar? Newria AI will remind you of your morning, night and makeup steps when you visit.'));
+        box.append(h('p', '', 'Add “' + r.name + '” to your skincare calendar? Newria AI will remind you of your morning and night steps when you visit.'));
         var row = h('div', 'myr-calbtns'), yes = h('button', 'myr-save', 'Yes, add and remind me'), no = h('button', 'myr-ghost', 'No thanks'); yes.type = no.type = 'button';
         yes.onclick = function () {
-            NewriaCalendar.addRoutine(pick(r.am), pick(r.pm), pick(r.mk), true);
+            var join = function (ks) { return ks.reduce(function (a, k) { return a.concat(r[k] || []); }, []); };
+            NewriaCalendar.addRoutine(pick(join(['am', 'lam', 'ham', 'bam', 'sup'])), pick(join(['pm', 'lpm', 'hpm', 'bpm'])), [], true);
             box.textContent = ''; box.append(h('p', '', typeof currentUser !== 'undefined' && currentUser ? 'Added to your skincare calendar with reminders 📅 You can see it on your profile.' : 'Added 📅 Log in to see it in your skincare calendar on your profile.'));
         };
         no.onclick = function () { box.remove(); };
@@ -102,11 +108,11 @@
         if (!list.length) return box.append(h('div', 'myr-nosaved', 'Routines you save will appear here.'));
         list.forEach(function (r) {
             var card = h('article', 'myr-saved'), head = h('header'), t = h('div'), btns = h('div', 'btns');
-            var n = r.am.length + r.pm.length + r.mk.length;
+            var n = total(r);
             t.append(h('h4', '', r.name), h('small', '', n + (n === 1 ? ' product' : ' products') + ' \u00b7 ' + new Date(r.ts).toLocaleDateString()));
             var ed = h('button', '', 'Edit'), del = h('button', 'del', 'Delete'); ed.type = del.type = 'button';
             ed.onclick = function () {
-                draft = { id: r.id, name: r.name, am: r.am.slice(), pm: r.pm.slice(), mk: r.mk.slice() }; $('myrName').value = r.name; sec = r.am.length ? 'am' : r.pm.length ? 'pm' : 'mk';
+                draft = { id: r.id, name: r.name }; KEYS.forEach(function (k) { draft[k] = (r[k] || []).slice(); }); $('myrName').value = r.name; sec = KEYS.find(function (k) { return draft[k].length; }) || 'am';
                 refresh(); msg('Editing "' + r.name + '". Press Save routine to keep your changes.'); window.scrollTo({ top: 0, behavior: 'smooth' });
             };
             del.onclick = function () {
@@ -114,7 +120,7 @@
                 store(load().filter(function (x) { return x.id !== r.id; })); if (draft.id === r.id) { fresh(); $('myrName').value = ''; refresh(); } renderSaved();
             };
             btns.append(ed, del); head.append(t, btns); card.append(head);
-            ['am', 'pm', 'mk'].forEach(function (k) {
+            KEYS.forEach(function (k) {
                 if (!r[k].length) return; var g = h('div', 'myr-group ' + k); g.append(h('h5', '', SEC[k]));
                 inOrder(r[k]).forEach(function (id, i) {
                     var p = c.get(id); if (!p) return; var b = h('button', 'myr-item'), tx = h('div', 'myr-tx'); b.type = 'button';
@@ -126,17 +132,20 @@
             box.append(card);
         });
     }
-    /* step order + category label: skincare cleanser > sunscreen, makeup prep > lips */
-    var SKIN = [[/spf|sunscreen|\bsun\b/i, 'Sunscreen', 13], [/\blip\b/i, 'Lip care', 11], [/sleeping/i, 'Sleeping mask', 12], [/\beye\b.*serum/i, 'Eye serum', 9], [/\beye\b/i, 'Eye cream', 9],
-        [/cleansing (oil|balm)/i, 'Cleansing oil', 1], [/cleans|foam/i, 'Cleanser', 2], [/\bpad\b/i, 'Toner pad', 3], [/toner/i, 'Toner', 4], [/\bmist\b/i, 'Face mist', 5], [/essence/i, 'Essence', 6],
-        [/serum/i, 'Serum', 7], [/ampoule/i, 'Ampoule', 7], [/mask/i, 'Mask', 8], [/cream|lotion|moistur|balm/i, 'Moisturizer', 10]];
-    var MAKE = [[/primer|liquid filter/i, 'Prep / primer', 1], [/foundation|fix fluid|skin tint/i, 'Foundation', 2], [/cushion|\bbb\b/i, 'Cushion', 2], [/concealer/i, 'Concealer', 3],
-        [/powder(?!.*brow)/i, 'Powder', 4], [/contour|bronz/i, 'Contour', 5], [/blush|cheek/i, 'Blush', 6], [/highlight/i, 'Highlighter', 7], [/brow/i, 'Brow', 8],
-        [/shadow|palette/i, 'Eyeshadow', 9], [/liner(?!.*lip)/i, 'Eyeliner', 10], [/mascara|lash|\bcara\b/i, 'Mascara', 11], [/setting (spray|mist)/i, 'Setting spray', 12],
-        [/lip|tint|gloss|velvet|balm/i, 'Lips', 13]];
+    /* step order + category label */
+    var ORDER = {
+        skin: [[/spf|sunscreen|\bsun\b/i, 'Sunscreen', 13], [/sleeping/i, 'Sleeping mask', 12], [/\beye\b.*serum/i, 'Eye serum', 9], [/\beye\b/i, 'Eye cream', 9],
+            [/cleansing (oil|balm)/i, 'Cleansing oil', 1], [/cleans|foam/i, 'Cleanser', 2], [/\bpad\b/i, 'Toner pad', 3], [/toner/i, 'Toner', 4], [/\bmist\b/i, 'Face mist', 5], [/essence/i, 'Essence', 6],
+            [/serum/i, 'Serum', 7], [/ampoule/i, 'Ampoule', 7], [/mask/i, 'Mask', 8], [/cream|lotion|moistur|balm/i, 'Moisturizer', 10]],
+        lip: [[/scrub/i, 'Lip scrub', 1], [/serum|treatment/i, 'Lip treatment', 2], [/\boil\b/i, 'Lip oil', 3], [/mask/i, 'Lip mask', 6], [/tint/i, 'Tinted balm', 5], [/./, 'Lip balm', 4]],
+        hair: [[/shampoo/i, 'Shampoo', 1], [/conditioner/i, 'Conditioner', 2], [/mask/i, 'Hair mask', 3], [/oil|serum|treatment/i, 'Hair treatment', 4], [/./, 'Styling', 5]],
+        body: [[/wash|soap|shower/i, 'Wash', 1], [/scrub/i, 'Scrub', 2], [/lotion|cream|milk|butter|oil/i, 'Moisturizer', 3], [/mouth|tooth|oral/i, 'Oral care', 4]],
+        supp: [[/collagen/i, 'Collagen', 2], [/glutathione|gluta/i, 'Glutathione', 3], [/./, 'Vitamins', 1]]
+    };
+    var NAME = { skin: 'Skincare', lip: 'Lipcare', hair: 'Haircare', body: 'Body care', supp: 'Supplement' };
     function kind(p) {
-        var hit = (p.mk ? MAKE : SKIN).find(function (x) { return x[0].test(p.name); });
-        return hit ? { label: hit[1], rank: hit[2] } : { label: p.mk ? 'Makeup' : 'Skincare', rank: p.mk ? 12 : 10 };
+        var hit = ORDER[p.cat].find(function (x) { return x[0].test(p.name); });
+        return hit ? { label: hit[1], rank: hit[2] } : { label: NAME[p.cat], rank: 10 };
     }
     function step(id) { var p = catalog().get(id); return p ? kind(p).rank : 99; }
     function inOrder(ids) { return ids.slice().sort(function (a, b) { return step(a) - step(b); }); }
@@ -153,23 +162,23 @@
     }, true);
     function choose(id) {
         var p = catalog().get(id); if (!p) return;
-        var part = p.mk ? 'mk' : 'am', o = h('div'), box = h('div'); o.id = 'nwAdd'; o.append(box);
+        var parts = PARTS[p.cat], part = parts[0], o = h('div'), box = h('div'); o.id = 'nwAdd'; o.append(box);
         function btn(t, f, c) { var x = h('button', c || '', t); x.type = 'button'; x.onclick = f; return x; }
         function done(text) { box.replaceChildren(h('h3', '', text), btn('Done', function () { o.remove(); })); }
         function add(target) {
             var list = load(), r = list.find(function (x) { return x.id === target.id; });
             if (!r) { r = target; list.unshift(r); }
-            if (r[part].indexOf(id) < 0) r[part] = inOrder(r[part].concat(id));
+            if ((r[part] || (r[part] = [])).indexOf(id) < 0) r[part] = inOrder(r[part].concat(id));
             r.ts = Date.now();
             var ok = store(list);
             if (draft.id === r.id && draft[part].indexOf(id) < 0) { draft[part].push(id); refresh(); }
             renderSaved(); done(ok ? 'Added to ' + r.name : 'Added for this visit only');
         }
         box.append(h('h3', '', 'Add to routine'), h('p', '', p.brand + ': ' + p.name));
-        if (!p.mk) {
+        if (parts.length > 1) {
             var tabs = h('div', 'atr-parts');
-            ['am', 'pm'].forEach(function (k) {
-                tabs.append(btn(SEC[k], function () { part = k; tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('alt', x.textContent !== SEC[k]); }); }, k === 'am' ? '' : 'alt'));
+            parts.forEach(function (k, i) {
+                tabs.append(btn(SEC[k], function () { part = k; tabs.querySelectorAll('button').forEach(function (x) { x.classList.toggle('alt', x.textContent !== SEC[k]); }); }, i ? 'alt' : ''));
             });
             box.append(tabs);
         }
@@ -180,7 +189,7 @@
         load().forEach(function (r) { box.append(btn(r.name, function () { add(r); }, 'alt')); });
         var name = h('input', 'myr-name'); name.maxLength = 40; name.placeholder = 'New routine name'; name.setAttribute('aria-label', 'New routine name');
         box.append(name, btn('Create routine and add', function () {
-            add({ id: Date.now().toString(36), name: name.value.trim() || 'My routine ' + (load().length + 1), am: [], pm: [], mk: [] });
+            add(blank({ id: Date.now().toString(36), name: name.value.trim() || 'My routine ' + (load().length + 1) }));
         }), btn('Cancel', function () { o.remove(); }, 'alt'));
         o.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
         document.body.append(o);

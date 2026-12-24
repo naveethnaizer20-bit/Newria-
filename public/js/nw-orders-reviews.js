@@ -143,12 +143,14 @@
             cust.querySelector('b').textContent = s.name || '';
             var a = cust.querySelectorAll('a'); a[0].textContent = s.phone || ''; a[0].href = 'tel:' + ph; a[1].href = 'https://wa.me/' + wa;
             cust.querySelector('span').textContent = [s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).join(', ');
-            cust.querySelector('small').textContent = 'Payment: ' + ({ card: 'Card', bank: 'Bank transfer', cod: 'Cash on delivery', koko: 'Koko', mintpay: 'Mintpay' }[o.method] || o.method) + (s.notes ? ' · Note: ' + s.notes : '');
+            cust.querySelector('small').textContent = 'Payment: ' + ({ card: 'Card', bank: 'Bank transfer', cod: 'Cash on delivery', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method] || o.method) + (s.notes ? ' · Note: ' + s.notes : '');
             items.append(cust);
         }
         c.append(items);
         var more = btn(opt.open ? 'Hide items' : 'Show items (' + (o.items || []).length + ')', function () { items.hidden = !items.hidden; more.textContent = items.hidden ? 'Show items (' + (o.items || []).length + ')' : 'Hide items'; }, 'ord-more');
         var foot = el('div', 'ord-foot'); foot.append(more);
+        if (opt.mine && window.NewriaInbox) foot.append(btn('🧾 E-receipt', function () { NewriaInbox.receipt(o.no, o); }, 'ord-btn small alt'));
+        if (!opt.admin && o.request && o.request.state === 'declined' && o.request.answer) c.append(el('p', 'ord-note', 'Reason: ' + o.request.answer));
         if (opt.mine && o.status !== 'cancelled') foot.append(btn('Buy again', function () { buyAgain(o); }, 'ord-btn small'));
         c.append(foot);
         if (opt.admin) {
@@ -185,7 +187,8 @@
             if (o.request && o.request.state === 'open') {
                 var ans = el('div', 'ord-req-btns');
                 var answer = async function (ok) {
-                    var r = ok && o.request.type === 'cancel' ? await api('orders', { action: 'status', no: o.no, status: 'cancelled' }) : await api('orders', { action: 'resolve', no: o.no, ok: ok });
+                    var why = ok ? '' : (prompt('Tell the customer the reason in a few words') || '');
+                    var r = ok && o.request.type === 'cancel' ? await api('orders', { action: 'status', no: o.no, status: 'cancelled' }) : await api('orders', { action: 'resolve', no: o.no, ok: ok, reason: why });
                     if (r.ok && r.order) c.replaceWith(orderCard(r.order, opt)); else msg.textContent = r.error || 'Could not save.';
                 };
                 ans.append(btn(o.request.type === 'cancel' ? 'Approve and cancel order' : 'Approve return', function () { answer(true); }, 'ord-btn small'), btn('Decline', function () { answer(false); }, 'ord-btn small alt'));

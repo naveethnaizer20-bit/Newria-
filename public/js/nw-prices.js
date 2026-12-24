@@ -86,8 +86,10 @@
         document.body.append(ov); document.documentElement.style.overflow = 'hidden';
         var search = el('input'); search.type = 'search'; search.placeholder = 'Search by product or brand';
         var only = el('label'), chk = el('input'); chk.type = 'checkbox'; only.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;font-size:14px'; chk.style.cssText = 'width:18px;height:18px;flex:none;margin:0'; only.append(chk, el('span', '', 'Only show prices I changed'));
-        var note = el('p', 'ord-sub'), list = el('div');
-        box.append(search, only, note, list, btn('Close', shut, 'ord-btn alt'));
+        var note = el('p', 'ord-sub'), list = el('div'), shown = 20;
+        var cat = NewriaCats.select(function () { shown = 20; draw(); }), more = btn('Show more products', function () { shown += 30; draw(true); }, 'ord-btn alt');
+        more.style.display = 'none';
+        box.append(search, cat, only, note, list, more, btn('Close', shut, 'ord-btn alt'));
         list.textContent = 'Loading…';
         var r = await acctApi('stock');
         if (!r || !r.ok || !r.prices) { list.textContent = 'Could not load the prices. Please check that the new stock.js is on the server.'; return; }
@@ -148,12 +150,13 @@
             }
             return wrap;
         }
-        function draw() {
-            var q = sq(search.value), found = all.filter(function (g) { return (!q || g.t.indexOf(q) > -1) && (!chk.checked || Array.from(g.cards.values()).some(function (c) { return options(c).some(function (o) { return has(o.key); }); })); });
-            list.textContent = '';
-            found.slice(0, 20).forEach(function (g) { list.append(row(g)); });
-            note.textContent = found.length > 20 ? 'Showing 20 of ' + found.length + ' products. Type more of the name to narrow it down.' : found.length + (found.length === 1 ? ' product' : ' products');
+        function draw(append) {
+            var q = sq(search.value), found = all.filter(function (g) { return (!q || g.t.indexOf(q) > -1) && (!cat.value || NewriaCats.of(g.brand, g.name) === cat.value) && (!chk.checked || Array.from(g.cards.values()).some(function (c) { return options(c).some(function (o) { return has(o.key); }); })); });
+            var from = append === true ? list.children.length : 0; if (!from) list.textContent = '';
+            found.slice(from, shown).forEach(function (g) { list.append(row(g)); });
+            more.style.display = found.length > shown ? '' : 'none';
+            note.textContent = found.length > shown ? 'Showing ' + shown + ' of ' + found.length + ' products' : found.length + (found.length === 1 ? ' product' : ' products');
         }
-        search.oninput = draw; chk.onchange = draw; draw();
+        search.oninput = chk.onchange = function () { shown = 20; draw(); }; draw();
     };
 })();

@@ -6,23 +6,19 @@
     var DIR = 'images/logos/', EXT = ['png', 'webp', 'jpg', 'jpeg', 'svg'];
     /* Built-in copies of these two icons: used only when the file in images/logos/ cannot be loaded, so they always show */
     var FALLBACK = {
-        'products-makeup-all': 'media/280c6e7794.webp',
-        'products-type-lipgloss': 'media/eb990fc793.webp'
+        
     };
-    var PAGES = ['skincare-category', 'makeup-category', 'skincare-skin-type', 'skincare-product-type', 'makeup-product-type'];
+    var PAGES = ['skincare-category', 'lipcare-category', 'skincare-skin-type', 'skincare-product-type', 'lipcare-product-type'];
     /* Each tile looks for its own picture in images/logos/ (e.g. images/logos/skincare-skin-type.png).
        The answer is remembered on the phone: a found picture loads straight away next time and a tile with no picture
        is only checked again after 12 hours, so visitors do not wait on the same missing files on every visit. */
     /* Pictures that are in images/logos/ for sure: these load straight away, with no checking first */
-    var KNOWN = ['products-makeup-new', 'makeup-product-type', 'makeup-brand', 'products-makeup-all',
-                 'products-type-foundation', 'products-type-lipgloss', 'products-type-lipstick', 'products-type-eyeliner', 'products-type-mascara',
-                 'products-type-eyebrow', 'products-type-palette', 'products-type-blush', 'products-type-powder',
+    var KNOWN = [
                  'products-skincare-new', 'skincare-skin-type', 'skincare-product-type', 'skincare-brand', 'products-skincare-allproducts',
                  'products-skincare-all', 'products-skincare-dry', 'products-skincare-oily', 'products-skincare-sensitive',
                  'products-type-cleansing-oil', 'products-type-cleanser', 'products-type-toner', 'products-type-serum',
                  'products-type-moisturizer', 'products-type-sunscreen', 'products-type-mask',
-                 'products-type-concealer', 'products-type-contour', 'products-type-lipbalm', 'products-type-brushes', 'products-type-lipoil',
-                 'products-type-sets', 'products-type-bronzer', 'products-type-highlighter', 'products-type-other'];
+                 'products-type-sets',];
     var KNOWN_V = '?v=3';   /* change to ?v=2 after replacing these pictures, so phones fetch the new ones */
     var CK = 'nw_tile_logos_v1', cache = {}, HOLD = 12 * 3600e3;
     try { cache = JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { cache = {}; }

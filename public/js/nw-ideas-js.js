@@ -70,6 +70,13 @@
             img.src = url;
         });
     }
+    function photoTiles(cam, got) {
+        var box = el('div', 'nws-tiles');
+        [['📷', 'Camera', cam, 'cam'], ['🖼️', 'Upload from gallery', '', 'gal']].forEach(function (a) {
+            var t = el('button', 'nws-tile ' + a[3]); t.type = 'button'; t.append(el('span', 'nws-ti', a[0]), a[1]); t.onclick = function () { picker(a[2], got); }; box.append(t);
+        });
+        return box;
+    }
     function picker(capture, onFile) {
         var i = el('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', capture);
         i.style.display = 'none'; i.onchange = function () { if (i.files && i.files[0]) onFile(i.files[0]); i.remove(); };
@@ -154,7 +161,7 @@
         rain: [['Rainy day in Colombo.', 'Clouds still let UV through, so keep your sunscreen on. A light gel cream is enough for humid rain. 🌧️'],
                ['Monsoon skin tip.', 'Damp weather can clog pores. Cleanse gently tonight and skip heavy creams. 🌧️']],
         humid: [['Very humid today.', 'Layer light: a watery toner and a gel moisturizer feel fresh and won’t look oily. 💧'],
-                ['Sticky weather!', 'Blot instead of piling on powder and keep your serum layer thin. 💧']],
+                ['Sticky weather!', 'Blot with a clean tissue and keep your serum layer thin. 💧']],
         calm: [['A gentle day for your skin.', 'Double cleanse tonight to lift sunscreen and city dust, then moisturize. 🌙'],
                ['Hydration day.', 'Pat your toner in with your hands and follow with a serum while your skin is still damp. 💧']]
     };
@@ -213,7 +220,21 @@
         bub.append(go);
         talk.append(catPic('wink', 88), bub);
         var credit = el('small', 'tip-credit', 'Weather data: MET Norway');
-        box.append(wx, talk, credit); sec.append(box);
+        /* one pick for every other category, chosen from the same weather */
+        var wetDay = wet, hot = !night;
+        var MORE = [
+            ['💋', 'Lipcare', night ? 'Finish with a lip mask so lips stay soft overnight.' : uv >= 3 ? 'Use a lip balm with SPF and reapply after eating.' : 'Keep a lip balm handy and reapply through the day.', night ? 'products-lip-mask' : 'products-lip-balm', night ? 'Shop lip masks' : 'Shop lip balms'],
+            ['💇', 'Haircare', wetDay ? 'Wash rain off your scalp with a gentle shampoo and dry it well.' : night ? 'Smooth a little oil or serum on dry ends.' : 'Sweat and sun dry hair out. Condition after you shampoo.', wetDay ? 'products-hair-shampoo' : 'products-hair-treatment', wetDay ? 'Shop shampoos' : 'Shop conditioners'],
+            ['🛁', 'Body care', night ? 'Rinse off the day and moisturize before bed.' : 'Shower off sweat with a gentle wash and moisturize while damp.', 'products-body-care', 'Shop body care'],
+            ['💊', 'Supplements', 'Take them as the label says. Ask a pharmacist before starting a new one.', 'supplements-category', 'Shop supplements']
+        ];
+        var more = el('div', 'tip-more');
+        MORE.forEach(function (m) {
+            var row = el('div', 'tip-row'), tx = el('div');
+            tx.append(el('b', '', m[0] + ' ' + m[1]), document.createTextNode(m[2]));
+            row.append(tx, btn(m[4], function () { goPage(m[3]); })); more.append(row);
+        });
+        box.append(wx, talk, more, credit); sec.append(box);
     }
 
     /* =========================================================
@@ -312,7 +333,7 @@
     function shareChallenge(key) {
         if (key === 'share_story') { cuteToast('Open any story, tap Share and send it to a friend 🎬', 'excited'); return; }
         var code = window.NewriaRefCode; if (!code || !window.NewriaShare) { cuteToast('Please try again in a moment.'); return; }
-        window.NewriaShare({ title: 'Share Newria', text: 'Come shop Korean skincare and makeup with me at Newria', url: location.origin + location.pathname + '?ref=' + code });
+        window.NewriaShare({ title: 'Share Newria', text: 'Come shop skincare, lipcare, haircare, body care and supplements with me at Newria', url: location.origin + location.pathname + '?ref=' + code });
     }
     /* someone opened a friend's invite link */
     var refIn = /[?&]ref=([A-Za-z0-9]{8})/.exec(location.search);
@@ -532,7 +553,7 @@
         var c = el('div', 'x-card'), shot = el('img', 'x-shot'); shot.alt = 'Your products'; shot.hidden = true;
         var hint = el('div', 'nwx-row'); hint.append(catPic('curious', 56), el('div', 'nwx-bubble', 'Line your products up so I can read the labels. Up to 10 is perfect!'));
         c.append(hint, guide(['Line up the products you use (up to 10), labels facing the camera.', 'Take one clear photo in good light or choose one from your gallery.', 'Add anything I should know (optional), then tap “Check my shelf”.']), shot);
-        var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('environment', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
+        var pick = photoTiles('environment', got);
         var note = el('textarea'); note.rows = 2; note.maxLength = 300; note.placeholder = 'Anything I should know? (optional)'; note.style.marginTop = '12px';
         var err = el('p', 'x-err'), go = btn('Check my shelf', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
         c.append(pick, note, go, err); b.append(c);

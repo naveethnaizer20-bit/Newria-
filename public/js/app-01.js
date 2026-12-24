@@ -21,7 +21,7 @@
         }
         function themeOfElement(el) {
             const lp = el.closest && el.closest('#learn-page');
-            if (lp) return lp.dataset.tab === 'mk' ? 'makeup' : 'skincare';
+            if (lp) return { skin: 'skincare', lip: 'makeup', hair: 'haircare', body: 'bodycare', supp: 'supplements' }[lp.dataset.cat] || 'skincare';
             const card = el.closest && el.closest('.product-display-card');
             if (card) {
                 if (card.dataset.theme) return card.dataset.theme;
@@ -29,7 +29,7 @@
                 const t = pg ? themeForPage(pg.id) : null;
                 if (t) return t;
             }
-            return document.body.classList.contains('skincare-theme') ? 'skincare' : 'makeup';
+            return THEMES.find(t => document.body.classList.contains(t + '-theme')) || 'skincare';
         }
         function sparkFrom(el, kind) {
             if (!el || !el.getBoundingClientRect) return;
@@ -38,7 +38,10 @@
             // neutral blue for skincare, soft pink for makeup (remove = a lighter tone of the same hue)
             const palette = {
                 skincare: { add: '#6f9bc4', remove: '#a9c3da' },
-                makeup:   { add: '#ee7fa0', remove: '#f6b3c6' }
+                makeup:   { add: '#ee7fa0', remove: '#f6b3c6' },
+                haircare: { add: '#8f74bd', remove: '#c3b2de' },
+                bodycare: { add: '#d98c5f', remove: '#efc0a3' },
+                supplements: { add: '#c29a2b', remove: '#e3cd85' }
             };
             sparkBurst(x, y, palette[themeOfElement(el)][kind === 'add' ? 'add' : 'remove']);
         }
@@ -199,12 +202,15 @@
                 });
                 var text = s.pause || s.banner, home = document.getElementById('home');
                 if (text && home && !document.querySelector('.nw-banner')) { var b = document.createElement('p'); b.className = 'nw-banner'; b.textContent = text; home.insertBefore(b, home.firstChild); }
-                ['cod', 'bank'].forEach(function (m) {
-                    if (s[m] !== false) return;
+                /* each payment method is on or off as the owner set it in Shop settings */
+                var WHAT = { bank: 'Confirmed once your transfer is received', cod: 'Pay in cash when your order arrives', koko: 'Pay later, we send you a payment link', mintpay: 'Pay later, we send you a payment link', payzy: 'Pay later, we send you a payment link', card: 'We send you a secure card payment link' };
+                Object.keys(WHAT).forEach(function (m) {
                     var l = document.querySelector('.co-method[data-method="' + m + '"]'); if (!l) return;
-                    l.classList.add('co-off'); l.setAttribute('aria-disabled', 'true'); l.querySelector('input').disabled = true; l.querySelector('small').textContent = 'Currently unavailable';
+                    var on = payOn(m);
+                    l.classList.toggle('co-off', !on); l.classList.remove('disabled'); l.setAttribute('aria-disabled', on ? 'false' : 'true');
+                    var i = l.querySelector('input'); i.disabled = !on; i.tabIndex = 0; l.querySelector('small').textContent = on ? WHAT[m] : 'Currently unavailable';
                 });
-                if (s.bank === false) { var c = document.querySelector('input[name="paymethod"][value="cod"]'); if (c) { c.checked = true; setPayMethod('cod'); } }
+                setPayMethod(coState.method);
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
         })(window.NEWRIA_SHOP || {});
@@ -534,21 +540,21 @@
             // Cash on delivery: only for orders under LKR 20000; the full amount (with delivery) is paid in cash when the order arrives
             const codOk = t.total < COD_LIMIT, codEl = document.querySelector('.co-method[data-method="cod"]');
             if (codEl) {
-                codEl.classList.toggle('co-off', !codOk);
+                codEl.classList.toggle('co-off', !codOk || !payOn('cod'));
                 codEl.setAttribute('aria-disabled', codOk ? 'false' : 'true');
-                codEl.querySelector('input').disabled = !codOk;
-                codEl.querySelector('small').textContent = codOk ? 'Pay in cash when your order arrives' : 'Only for orders under LKR 20,000';
+                codEl.querySelector('input').disabled = !codOk || !payOn('cod');
+                codEl.querySelector('small').textContent = !payOn('cod') ? 'Currently unavailable' : codOk ? 'Pay in cash when your order arrives' : 'Only for orders under LKR 20,000';
             }
             const bankLines = b.accountNumber ? '<dl><dt>Bank</dt><dd>' + coEsc(b.bank) + '</dd><dt>Account name</dt><dd>' + coEsc(b.accountName) + '</dd><dt>Account no.</dt><dd>' + coEsc(b.accountNumber) + '</dd><dt>Branch</dt><dd>' + coEsc(b.branch) + '</dd></dl>' : '';
             coEl('codInfo').innerHTML = '<b>Pay when it arrives.</b><p>No payment is needed now. Please keep ' + coMoney(t.total) + ' (including delivery) ready for the delivery rider. We will confirm your order by phone.</p>';
             setPayMethod(coState.method);
         }
         (function () { const st = document.createElement('style'); st.textContent = '.co-slip{border:2px solid #25d366}.co-slip h4{margin-bottom:6px}.co-slip p{font-size:14px;line-height:1.5;margin:0 0 12px}.co-slip .co-btn{margin-top:8px;width:100%}.co-slip-no{display:inline-block;background:#f3f3f3;border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}.co-slip-note{font-size:12.5px!important;color:#6e6e73;margin:12px 0 0!important}'; document.head.append(st); })();
+        function payOn(m) { const s = window.NEWRIA_SHOP || {}; return m === 'bank' || m === 'cod' ? s[m] !== false : (s.pay || []).indexOf(m) > -1; }
         const COD_LIMIT = 20000;   // cash on delivery only for orders under this total (LKR)
         function setPayMethod(m) {
-            if (m === 'card') m = 'bank';   // card payments are currently unavailable
-            if (m === 'koko' || m === 'mintpay') m = 'bank';   // Koko and Mintpay are currently unavailable
-            if (m === 'cod' && coTotals().total >= COD_LIMIT) m = 'bank';   // cash on delivery only under LKR 20000
+            const usable = x => payOn(x) && !(x === 'cod' && coTotals().total >= COD_LIMIT);   // cash on delivery only under LKR 20000
+            if (!usable(m)) m = ['bank', 'cod', 'koko', 'mintpay', 'payzy', 'card'].find(usable) || '';
             coState.method = m;
             document.querySelectorAll('.co-method').forEach(el => {
                 const on = el.dataset.method === m;
@@ -726,12 +732,12 @@
             const o = coState.order;
             if (!o) { showPage('home', false); return; }
             const s = o.shipping, first = s.name.split(' ')[0];
-            const msg = o.method === 'card' ? 'Your payment was received. We are preparing your order and will message you once it ships.'
-                : o.method === 'cod' ? 'Your order is placed. No payment is needed now. Please keep ' + coMoney(o.total) + ' ready to pay in cash on delivery.'
-                : (o.method === 'koko' || o.method === 'mintpay') ? 'Your order is reserved. We will message you a ' + (o.method === 'koko' ? 'Koko' : 'Mintpay') + ' payment link to complete your purchase. We confirm your order once the payment is approved.'
+            const later = { card: 'card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method];
+            const msg = o.method === 'cod' ? 'Your order is placed. No payment is needed now. Please keep ' + coMoney(o.total) + ' ready to pay in cash on delivery.'
+                : later ? 'Your order is reserved. We will message you a ' + later + ' payment link to complete your purchase. We confirm your order once the payment is approved.'
                 : 'Thank you for your order. Please transfer ' + coMoney(o.total) + ' and upload your payment slip below. Your order will be confirmed once the Newria team has verified your transfer.';
-            const methodLabel = { card: 'Card Payment', bank: 'Bank Transfer', cod: 'Cash On Delivery', koko: 'Koko', mintpay: 'Mintpay' }[o.method];
-            const status = o.method === 'card' ? '<span class="co-status">Paid</span>' : o.method === 'cod' ? '<span class="co-status pending">Pay on delivery</span>' : (o.method === 'koko' || o.method === 'mintpay') ? '<span class="co-status pending">Awaiting payment</span>' : '<span class="co-status pending">Awaiting transfer</span>';
+            const methodLabel = { card: 'Card Payment', bank: 'Bank Transfer', cod: 'Cash On Delivery', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method];
+            const status = o.method === 'cod' ? '<span class="co-status pending">Pay on delivery</span>' : later ? '<span class="co-status pending">Awaiting payment</span>' : '<span class="co-status pending">Awaiting transfer</span>';
             const when = o.date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const addrLines = [s.address1, s.address2, s.city + ', ' + s.district + ' ' + s.postal].filter(Boolean).map(coEsc).join('<br>');
             let wa = '';
@@ -741,7 +747,7 @@
                 wa = '<a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + CHECKOUT_CONFIG.orderWhatsApp.replace(/\D/g, '') + '?text=' + encodeURIComponent(text) + '">Send this order on WhatsApp</a>';
             }
             const slip = window.NewriaSlipLink ? NewriaSlipLink(o) : null;
-            const slipCard = !slip || o.method === 'card' || o.method === 'koko' || o.method === 'mintpay' ? ''
+            const slipCard = !slip || later ? ''
                 : o.method === 'bank'
                     ? '<div class="co-card co-slip"><h4>Next step: upload your payment slip</h4><p>Please transfer <b>' + coMoney(o.total) + '</b> and add your order number <b class="co-slip-no">' + coEsc(o.no) + '</b> to the transfer remarks. Then upload a photo or screenshot of the slip here.</p><div id="coSlipUp"></div><p class="co-slip-or">or send it to us</p><a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + coEsc(slip.href) + '">' + coEsc(slip.label) + '</a>' + (slip.copy ? '<button type="button" class="co-btn secondary" onclick="NewriaSlipCopy(this)">Copy the message</button>' : '') + '<p class="co-slip-note">Your order will be confirmed once the Newria team has verified your transfer.</p></div>'
                     : '<div class="co-card co-slip"><h4>Nothing to pay now</h4><p>Pay ' + coMoney(o.total) + ' in cash when your order arrives. If you already paid by bank transfer, upload the slip for order <b class="co-slip-no">' + coEsc(o.no) + '</b> so the rider does not collect cash.</p><div id="coSlipUp"></div></div>';
@@ -909,24 +915,22 @@
         coEl('pcDistrict').addEventListener('change', renderPostalFinder);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closePostalFinder(); });
 
-        // ========== THEME (blue = skincare, pink = makeup) ==========
-        const SKINCARE_TYPES = ['cleansing-oil', 'cleanser','toner','serum','moisturizer','sunscreen','mask'];
-        const MAKEUP_TYPES = ['foundation','lipgloss','lipstick','eyeliner','mascara','eyebrow','palette','blush','powder','concealer','corrector','primer','spray','bronzer','contour','highlighter','lipbalm','lipoil','lipstain','lipliner','plumper','brushes','sets','other'];
+        // ========== THEME (blue = skincare, pink = lipcare, lavender = haircare, peach = body care, butter = supplements) ==========
+        const THEMES = ['skincare', 'makeup', 'haircare', 'bodycare', 'supplements'];   // "makeup" is the pink theme lip care uses
         function themeForPage(id) {
             if (id === 'home') return '';
             if (id === 'cart-page') return null; // keep current theme
-            if (id.includes('skincare')) return 'skincare';
-            if (id.includes('makeup')) return 'makeup';
-            if (id.startsWith('products-brand-')) return 'makeup';
-            if (id.startsWith('products-type-')) {
-                const t = id.replace('products-type-', '');
-                if (SKINCARE_TYPES.includes(t)) return 'skincare';
-                if (MAKEUP_TYPES.includes(t)) return 'makeup';
-            }
+            if (id === 'routine-page') return '';
+            if (id === 'learn-page') return themeOfElement(document.querySelector('#learnFlow'));
+            if (/(^|-)lip/.test(id)) return 'makeup';
+            if (/(^|-)hair/.test(id)) return 'haircare';
+            if (/(^|-)body/.test(id)) return 'bodycare';
+            if (/(^|-)supp/.test(id)) return 'supplements';
+            if (id.includes('skincare') || id.startsWith('products-type-')) return 'skincare';
             return null;
         }
         function setTheme(theme) {
-            document.body.classList.remove('skincare-theme', 'makeup-theme');
+            THEMES.forEach(t => document.body.classList.remove(t + '-theme'));
             if (theme) document.body.classList.add(theme + '-theme');
         }
         function applyTheme(id) {
@@ -1662,7 +1666,7 @@
             if (opt && opt.prices && opt.prices[vol]) return opt.prices[vol];
             const p0 = parseInt(card.dataset.basePrice, 10);
             if (vol === base) return p0;
-            return Math.round(p0 * Math.pow(volNum(vol) / volNum(base), 0.85) / 50) * 50;
+            return Math.round(p0 * Math.pow(volNum(vol) / volNum(base), 0.7) / 50) * 50;
         }
         function setCardSize(card, vol) {
             const opt = SIZE_OPTIONS[sizeKey(card)];
@@ -1865,49 +1869,137 @@
         })();
 
         // ========== LEARN & LAYER GUIDE ==========
+        // Five categories. Skincare, lipcare, haircare and body care each have a morning and a night routine.
         const SKIN_TYPES = [['any', 'All'], ['oily', 'Oily'], ['dry', 'Dry'], ['sensitive', 'Sensitive']];
+        // st(title, tag, how, look for, [[product kind, button text]], name must match)
+        const st = (t, tag, how, look, shops, need) => ({ t, tag, how, pick: typeof look === 'string' ? { any: look } : look, shops, need });
         const GUIDE = {
-            am: { label: 'Skincare AM', rule: 'Morning: keep it light and finish with sunscreen.', steps: [
-                { t: 'Cleanse', tag: 'Gentle cleanse', how: 'Massage a coin size amount on damp skin for 30 to 60 seconds, then rinse with lukewarm water. At night, use a cleansing oil first if you wore sunscreen or makeup.', pick: { any: 'A gentle low pH gel or foam.', oily: 'Gel or foam cleanser to remove excess oil.', dry: 'Creamy or milk cleanser that does not leave skin tight.', sensitive: 'Fragrance free, low pH, amino acid cleanser.' }, shop: 'products-type-cleanser', type: 'cleanser', shopL: 'Cleansers' },
-                { t: 'Tone', tag: 'Prep & hydrate', how: 'Pat 1 to 2 layers into damp skin with clean hands or a cotton pad. Exfoliating AHA/BHA toners are for night only, 2 to 3 times a week.', pick: { any: 'A hydrating, soothing toner.', oily: 'Light watery or BHA toner.', dry: 'Milky or hydrating toner, layer twice.', sensitive: 'Calming toner with centella or heartleaf. Skip acids.' }, shop: 'products-type-toner', type: 'toner', shopL: 'Toners' },
-                { t: 'Serum', tag: 'Brighten', how: 'Press 2 to 3 drops of serum into skin. Use vitamin C or niacinamide in the morning. Wait about a minute before the next step.', pick: { any: 'Niacinamide, propolis or hyaluronic acid.', oily: 'Niacinamide, centella or pore care serums.', dry: 'Hyaluronic acid, ceramide or propolis.', sensitive: 'Centella or panthenol. Patch test new actives.' }, shop: 'products-type-serum', type: 'serum', shopL: 'Serums' },
-                { t: 'Moisturize', tag: 'Lock in', how: 'Smooth a pea to almond size over face and neck to seal everything in. At night you can use a little more.', pick: { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides, no fragrance.' }, shop: 'products-type-moisturizer', type: 'moisturizer', shopL: 'Moisturizers' },
-                { t: 'Sunscreen', tag: 'Final step · SPF', how: 'Last step of the morning. Use about two finger lengths and reapply every 2 to 3 hours in the sun. Wait a minute before makeup.', pick: { any: 'SPF 50+ PA++++.', oily: 'Watery or fresh finish sunscreen.', dry: 'Hydrating, creamy sunscreen.', sensitive: 'Gentle formula with soothing ingredients.' }, shop: 'products-type-sunscreen', type: 'sunscreen', shopL: 'Sunscreens' }
+            am: { cat: 'skin', when: 'AM', label: 'Skincare AM', rule: 'Morning: keep it light and finish with sunscreen.', steps: [
+                st('Cleanse', 'Gentle cleanse', 'Massage a coin size amount on damp skin for 30 to 60 seconds, then rinse with lukewarm water.', { any: 'A gentle low pH gel or foam.', oily: 'Gel or foam cleanser to remove excess oil.', dry: 'Creamy or milky cleanser.', sensitive: 'Fragrance free gentle cleanser.' }, [['cleanser', 'cleansers']]),
+                st('Tone', 'Prep & hydrate', 'Pat 1 to 2 layers into damp skin with clean hands or a cotton pad.', { any: 'A hydrating, soothing toner.', oily: 'Light watery or BHA toner.', dry: 'Milky or hydrating toner, layer twice.', sensitive: 'Calming toner with no exfoliating acids.' }, [['toner', 'toners']]),
+                st('Serum', 'Brighten', 'Press 2 to 3 drops into skin. Vitamin C or niacinamide suit the morning. Wait about a minute.', { any: 'Niacinamide, propolis or hyaluronic acid.', oily: 'Niacinamide or centella.', dry: 'Hyaluronic acid or ceramide.', sensitive: 'Soothing centella.' }, [['serum', 'serums']]),
+                st('Moisturize', 'Lock in', 'Smooth a pea to almond size over face and neck to seal everything in.', { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides.' }, [['moisturizer', 'moisturizers']]),
+                st('Sunscreen', 'Final step · SPF', 'Last step of the morning. Use about two finger lengths and reapply every 2 to 3 hours in the sun.', { any: 'SPF 50+ PA++++.', oily: 'Watery or fresh finish sunscreen.', dry: 'Hydrating, creamy sunscreen.', sensitive: 'Gentle formula, patch test first.' }, [['sunscreen', 'sunscreens']])
             ] },
-            pm: { label: 'Skincare PM', rule: 'Night: cleanse well, apply your serum and lock in moisture. No sunscreen needed.', steps: [
-                { t: 'Cleanse', tag: 'Double cleanse', how: 'First cleansing oil or balm on dry skin to melt sunscreen and makeup, then your normal cleanser on wet skin.', pick: { any: 'Oil cleanser, then gentle gel or foam.', oily: 'Light oil, then foam cleanser.', dry: 'Oil or balm, then creamy cleanser.', sensitive: 'Fragrance free oil, then low pH cleanser.' }, shops: [['cat-cleansing-oil', 'Cleansing Oil'], ['cat-cleanser', 'Cleanser']] },
-                { t: 'Tone', tag: 'Exfoliate 2–3x/week', how: 'Hydrating toner on most nights. On exfoliating nights use an AHA/BHA toner instead and do not combine it with other strong actives.', pick: { any: 'Hydrating toner, exfoliating 2 to 3x a week.', oily: 'BHA toner 2 to 3 nights a week.', dry: 'Hydrating toner. Go easy on acids.', sensitive: 'Calming toner. Skip exfoliating toners.' }, shop: 'products-type-toner', type: 'toner', shopL: 'Toners' },
-                { t: 'Serum', tag: 'Treatment', how: 'Apply your treatment serum. If you use two, go thinnest to thickest and wait 30 to 60 seconds between.', pick: { any: 'A serum for your main concern.', oily: 'Pore or niacinamide serum.', dry: 'Hydrating or propolis serum.', sensitive: 'Soothing centella serum.' }, shop: 'products-type-serum', type: 'serum', shopL: 'Serums' },
-                { t: 'Mask', tag: '1–2x/week', how: 'After serum on mask nights. Sheet masks stay 10 to 15 minutes, then pat in the rest. Do not rinse a sheet mask.', pick: { any: 'Hydrating sheet mask.', oily: 'Tea tree or clarifying mask.', dry: 'Hydrating gel or collagen mask.', sensitive: 'Madecassoside or calming mask.' }, shop: 'products-type-mask', type: 'mask', shopL: 'Masks' },
-                { t: 'Moisturize', tag: 'Last step', how: 'Cream seals in all the layers. A sleeping mask can replace your cream on dry nights.', pick: { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream or sleeping mask.', sensitive: 'Barrier repair cream.' }, shop: 'products-type-moisturizer', type: 'moisturizer', shopL: 'Moisturizers' }
+            pm: { cat: 'skin', when: 'PM', label: 'Skincare PM', rule: 'Night: cleanse well, apply your serum and lock in moisture. No sunscreen needed.', steps: [
+                st('Oil cleanse', 'First cleanse', 'Massage a cleansing oil or balm on dry skin to melt sunscreen, add water, then rinse.', 'A light cleansing oil or balm.', [['cleansing-oil', 'cleansing oils']]),
+                st('Cleanse', 'Second cleanse', 'Follow with your gel or foam cleanser on wet skin.', { any: 'A gentle gel or foam.', oily: 'Foam cleanser.', dry: 'Creamy cleanser.', sensitive: 'Fragrance free cleanser.' }, [['cleanser', 'cleansers']]),
+                st('Tone', 'Exfoliate 2–3x/week', 'Hydrating toner on most nights. Use an AHA or BHA toner 2 to 3 nights a week and not with other strong actives.', { any: 'A hydrating toner.', oily: 'BHA toner.', dry: 'Hydrating toner.', sensitive: 'Calming toner.' }, [['toner', 'toners']]),
+                st('Serum', 'Treatment', 'Apply your treatment serum. If you use two, go thinnest to thickest.', { any: 'A serum for your main concern.', oily: 'Pore or niacinamide serum.', dry: 'Hydrating or propolis serum.', sensitive: 'Soothing centella serum.' }, [['serum', 'serums']]),
+                st('Mask', '1–2x/week', 'After serum on mask nights. Sheet masks stay 10 to 15 minutes, then pat in the rest.', { any: 'A hydrating mask.', oily: 'Clarifying mask.', dry: 'Collagen or gel mask.', sensitive: 'Calming mask.' }, [['mask', 'masks']]),
+                st('Moisturize', 'Last step', 'Cream seals in all the layers. A sleeping mask can replace it on dry nights.', { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream.', sensitive: 'Barrier repair cream.' }, [['moisturizer', 'moisturizers']])
             ] },
-            mk: { label: 'Makeup', rule: 'Work from base to details and set last.', steps: [
-                { t: 'Prep', tag: 'Skincare first', how: 'Finish your skincare with sunscreen, then wait a minute so the base does not pill.', pick: { any: 'Your morning routine plus SPF.', oily: 'Gel moisturizer and a watery sunscreen.', dry: 'Cream moisturizer and a hydrating sunscreen.', sensitive: 'Barrier cream and a gentle sunscreen.' }, shops: [['sunscreen', 'Sunscreens']] },
-                { t: 'Base', tag: 'Foundation / cushion', how: 'Dot on cheeks, forehead and chin and blend outward with a sponge or brush. Start thin and build only where needed.', pick: { any: 'Pick the closest shade to your jawline.', oily: 'Matte or soft matte finish.', dry: 'Luminous or dewy finish.', sensitive: 'Light coverage, patch test first.' }, shops: [['foundation', 'Foundation']] },
-                { t: 'Brows', tag: 'Define', how: 'Fill sparse spots with light hair like strokes and brush through.', pick: { any: 'Shade one tone lighter than your hair.' }, shops: [['brow', 'Eyebrow']] },
-                { t: 'Eyes', tag: 'Shadow, liner, mascara', how: 'Eyeshadow first, then eyeliner, then mascara last so nothing smudges on your lashes.', pick: { any: 'Palette, liner, mascara in that order.', oily: 'Waterproof liner and mascara so lids do not smudge.' }, shops: [['palette', 'Palettes'], ['eyeliner', 'Eyeliner'], ['mascara', 'Mascara']] },
-                { t: 'Lips', tag: 'Finish', how: 'Tint or lipstick first. Add gloss in the centre for a fuller look.', pick: { any: 'Matte for lasting wear, tint or gloss for a fresh look.', oily: 'Matte lipstick for lasting wear.', dry: 'Balm, gloss or tint so lips stay comfortable.', sensitive: 'Balm or gloss. Patch test new formulas.' }, shops: [['lipstick', 'Lipstick'], ['lipgloss', 'Gloss & balm'], ['tint', 'Tints']] }
+            lam: { cat: 'lip', when: 'AM', label: 'Lipcare AM', rule: 'Morning: soften, protect from the sun, then add tint if you like.', steps: [
+                st('Soften', 'Balm first', 'Apply a thin layer of balm while you do your skincare so it has time to soak in.', 'A comforting everyday balm.', [['lip-balm', 'lip balms']]),
+                st('Protect', 'SPF', 'Lips burn too. Finish with a lip balm that has SPF and reapply after eating or drinking.', 'A balm that says SPF on the label.', [['lip-balm', 'lip balms']], /spf/i),
+                st('Tint', 'Optional colour', 'Add a tinted balm for a soft wash of colour.', 'A tinted or glossy balm.', [['lip-tinted', 'tinted balms']])
+            ] },
+            lpm: { cat: 'lip', when: 'PM', label: 'Lipcare PM', rule: 'Night: smooth, treat and seal with a lip mask.', steps: [
+                st('Scrub', '1–2x/week', 'Massage gently for a few seconds and wipe off. Skip it if your lips are cracked.', 'A gentle sugar scrub.', [['lip-scrub', 'lip scrubs']]),
+                st('Treat', 'Serum or treatment', 'Apply a lip serum, oil or treatment on clean lips.', 'Peptides, ceramides or panthenol.', [['lip-treatment', 'treatments'], ['lip-serum', 'lip serums'], ['lip-oil', 'lip oils']]),
+                st('Mask', 'Overnight', 'Finish with a thick layer of lip mask and leave it on while you sleep.', 'An overnight lip mask.', [['lip-mask', 'lip masks']])
+            ] },
+            ham: { cat: 'hair', when: 'AM', label: 'Haircare AM', rule: 'Morning: protect and style on dry or damp hair.', steps: [
+                st('Protect', 'Serum or oil', 'Rub a few drops between your palms and smooth over the lengths and ends.', 'A light hair serum or oil.', [['hair-oil', 'hair serums and oils']]),
+                st('Style', 'Hold & shape', 'Start with a small amount and add more only if you need it.', 'A gel, cream, wax, mousse or spray.', [['styling', 'styling products']])
+            ] },
+            hpm: { cat: 'hair', when: 'PM', label: 'Haircare PM', rule: 'Night or wash day: shampoo, condition, then treat.', steps: [
+                st('Shampoo', 'Scalp first', 'Massage into the scalp, let the lather run through the lengths and rinse well.', 'A shampoo for your scalp type.', [['shampoo', 'shampoos']]),
+                st('Condition', 'Lengths & ends', 'Apply from the ears down, leave for a minute or two and rinse.', 'A conditioner for your hair type.', [['conditioner', 'conditioners']]),
+                st('Mask', '1x/week', 'On one wash a week use a hair mask in place of conditioner and leave it for the time on the pack.', 'A repair or moisture mask.', [['hair-mask', 'hair masks']]),
+                st('Oil', 'Overnight care', 'Smooth a little oil or serum on dry ends before bed.', 'A hair oil or serum.', [['hair-oil', 'hair serums and oils']])
+            ] },
+            bam: { cat: 'body', when: 'AM', label: 'Body care AM', rule: 'Morning: wash, moisturize and freshen up.', steps: [
+                st('Wash', 'Shower', 'Lather over wet skin and rinse well.', 'A gentle body wash or soap.', [['bodywash', 'body washes'], ['soap', 'soaps']]),
+                st('Moisturize', 'Damp skin', 'Massage lotion in while skin is still slightly damp. Use sunscreen on skin that sees the sun.', 'A body lotion or cream.', [['lotion', 'body lotions']]),
+                st('Mouth care', 'Fresh breath', 'Use as the label directs and do not swallow.', 'A mouthwash or oral care product.', [['oral', 'oral care']])
+            ] },
+            bpm: { cat: 'body', when: 'PM', label: 'Body care PM', rule: 'Night: wash off the day, scrub now and then, and moisturize.', steps: [
+                st('Wash', 'Shower', 'Wash away sweat and dust with a gentle cleanser.', 'A body wash or soap.', [['bodywash', 'body washes'], ['soap', 'soaps']]),
+                st('Scrub', '1–2x/week', 'Massage gently on damp skin and rinse. Avoid broken skin.', 'A body scrub.', [['scrub', 'body scrubs']]),
+                st('Moisturize', 'Overnight', 'Apply lotion, paying attention to elbows, knees and heels.', 'A richer lotion or body oil.', [['lotion', 'body lotions']])
+            ] },
+            sup: { cat: 'supp', when: '', label: 'Supplements', rule: 'Take only as the label says. Ask a doctor or pharmacist first, especially if pregnant, breastfeeding or on medicine.', steps: [
+                st('Vitamins', 'With food', 'Take with a meal as the label directs. Do not double up on the same vitamin from two products.', 'A vitamin or mineral supplement.', [['vitamins', 'vitamins']]),
+                st('Collagen', 'Daily', 'Take at the same time each day, following the pack dose.', 'A collagen supplement.', [['collagen', 'collagen']]),
+                st('Glutathione', 'Check first', 'Follow the pack dose and check with a doctor or pharmacist before you start.', 'A glutathione supplement.', [['gluta', 'glutathione']])
             ] }
         };
-        const TEXTURES = [['Foam, gel or oil you rinse off', 'Cleanser', 'Step 1'], ['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturizer', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']];
+        const CATS = [['skin', 'Skincare'], ['lip', 'Lipcare'], ['hair', 'Haircare'], ['body', 'Body care'], ['supp', 'Supplements']];
+        const TEXTURES = {
+            skin: [['Foam, gel or oil you rinse off', 'Cleanser', 'Step 1'], ['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturizer', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']],
+            lip: [['Grainy', 'Lip scrub', 'Before balm'], ['Thin or glossy liquid', 'Lip oil or serum', 'First layer'], ['Stick or soft balm', 'Lip balm', 'Daytime'], ['Thick, rich balm', 'Lip mask', 'Last at night']],
+            hair: [['Lathers', 'Shampoo', 'Step 1'], ['Creamy, rinsed out', 'Conditioner or mask', 'Step 2'], ['Light oil or serum', 'Leave in', 'Step 3'], ['Gel, wax or spray', 'Styling', 'Last']],
+            body: [['Lathers', 'Body wash or soap', 'Step 1'], ['Grainy', 'Scrub', '1–2x a week'], ['Lotion or cream', 'Moisturizer', 'Last']],
+            supp: [['Tablet or capsule', 'Swallow with water', 'As labelled'], ['Effervescent', 'Dissolve in water', 'As labelled']]
+        };
+        const ALL_PAGE = { skin: 'products-skincare-allproducts', lip: 'products-lipcare-all', hair: 'products-haircare-all', body: 'products-bodycare-all', supp: 'products-supp-all' };
+        const SKIN_PAGE = { any: 'products-skincare-all', oily: 'products-skincare-oily', dry: 'products-skincare-dry', sensitive: 'products-skincare-sensitive' };
+        const SKIN_LABEL = { any: 'All skin types', oily: 'Oily / acne prone', dry: 'Dry / dehydrated', sensitive: 'Sensitive' };
+                function cardsOnPage(id) {
+            const pg = document.getElementById(id), seen = new Set(), out = [];
+            if (!pg) return out;
+            pg.querySelectorAll('.product-display-card').forEach(c => {
+                const k = (c.dataset.brand + '|' + c.dataset.name).toLowerCase();
+                if (!seen.has(k)) { seen.add(k); out.push(c); }
+            });
+            return out;
+        }
+        // Which products belong to a routine step: the product page they are listed on, narrowed by name where a page holds more than one kind.
+        const KIND = {
+            'lip-balm': ['lip', 'products-lip-balm'], 'lip-tinted': ['lip', 'products-lip-tinted'], 'lip-mask': ['lip', 'products-lip-mask'], 'lip-oil': ['lip', 'products-lip-oil'],
+            'lip-serum': ['lip', 'products-lip-serum'], 'lip-treatment': ['lip', 'products-lip-treatment'], 'lip-scrub': ['lip', 'products-lip-scrub'],
+            shampoo: ['hair', 'products-haircare-all', /shampoo/i, /conditioner|dry shampoo|colou?r|dye/i], conditioner: ['hair', 'products-haircare-all', /conditioner/i, /shampoo/i],
+            'hair-mask': ['hair', 'products-haircare-all', /\bmask\b|masque|hair pack/i], 'hair-oil': ['hair', 'products-haircare-all', /\boil\b|serum/i, /shampoo|conditioner|colou?r|dye|mask/i],
+            styling: ['hair', 'products-hair-styling', null, /straight|neutrali|kit|fiber/i],
+            bodywash: ['body', 'products-bodycare-all', /body wash|shower|body cleanser/i, /shampoo/i], soap: ['body', 'products-body-soap'],
+            lotion: ['body', 'products-bodycare-all', /lotion|body (cream|milk|butter|moistur|oil)/i, /wash|scrub|baby|soap/i], scrub: ['body', 'products-bodycare-all', /scrub/i, /lip|face|facial/i],
+            oral: ['body', 'products-body-oral'],
+            vitamins: ['supp', 'products-supp-vitamins'], collagen: ['supp', 'products-supp-collagen'], gluta: ['supp', 'products-supp-gluta']
+        };
+        const KIND_CAT = k => (KIND[k] || ['skin'])[0];
+        const skinOf = c => { const m = [...c.querySelectorAll('.meta-item')].find(x => x.querySelector('span') && x.querySelector('span').textContent.trim() === 'Skin Type'); return m ? m.querySelector('strong').textContent.trim().toLowerCase() : ''; };
+        const _kindCards = {};
+        // Every product of one kind. For skincare, products made for the chosen skin type come first, then "all skin types".
+        function productsFor(kind, skin, need) {
+            const cat = KIND_CAT(kind), def = KIND[kind] || ['skin', 'products-type-' + kind];
+            let all = _kindCards[kind];
+            if (!all) {
+                // Type pages fill only when opened, so read the full list and keep the ids that belong to this page
+                const whole = ALL_PAGE[cat], onPage = def[1] === whole ? null : new Set([...((window.NW_IDS || {})[def[1]] || []), ...((window.NW_MORE || {})[def[1]] || []), ...cardsOnPage(def[1]).map(c => c.dataset.id)]);
+                all = _kindCards[kind] = cardsOnPage(whole).filter(c => (!onPage || onPage.has(c.dataset.id)) && c.dataset.avail !== 'o' && (!def[2] || def[2].test(c.dataset.name)) && (!def[3] || !def[3].test(c.dataset.name)));
+            }
+            let list = need ? all.filter(c => need.test(c.dataset.name)) : all;
+            if (cat !== 'skin' || skin === 'any') return { list, fellBack: false };
+            const want = { oily: /oily|acne/, dry: /dry|dehydrat/, sensitive: /sensitive/ }[skin];
+            const exact = list.filter(c => want.test(skinOf(c)) && !/^all/.test(skinOf(c))), general = list.filter(c => /^all/.test(skinOf(c)));
+            const out = exact.concat(general);
+            return out.length ? { list: out, fellBack: !exact.length } : { list, fellBack: true };
+        }
+        const stepProducts = (step, skin) => { for (const x of step.shops) { const r = productsFor(x[0], skin, step.need); if (r.list.length) return r.list; } return []; };
         let learnTab = 'am', learnSkin = 'any';
         function renderLearn() {
             const g = GUIDE[learnTab];
-            document.getElementById('learn-page').dataset.tab = learnTab;
-            document.getElementById('learnTabs').innerHTML = Object.keys(GUIDE).map(k => '<button class="' + (k === learnTab ? 'on' : '') + '" onclick="goLearnTab(\'' + k + '\')">' + GUIDE[k].label + '</button>').join('');
-            document.getElementById('learnSkin').innerHTML = '<span>My skin:</span>' + SKIN_TYPES.map(a => '<button class="' + (a[0] === learnSkin ? 'on' : '') + '" onclick="learnSkin=\'' + a[0] + '\';renderLearn()">' + a[1] + '</button>').join('');
+            const page = document.getElementById('learn-page');
+            page.dataset.tab = learnTab; page.dataset.cat = g.cat;
+            if (page.classList.contains('active')) setTheme({ skin: 'skincare', lip: 'makeup', hair: 'haircare', body: 'bodycare', supp: 'supplements' }[g.cat]);
+            const times = Object.keys(GUIDE).filter(k => GUIDE[k].cat === g.cat);
+            document.getElementById('learnTabs').innerHTML = CATS.map(c => '<button class="' + (c[0] === g.cat ? 'on' : '') + '" onclick="goLearnCat(\'' + c[0] + '\')">' + c[1] + '</button>').join('');
+            const time = times.length > 1 ? '<div class="nw-when">' + times.map(k => '<button class="' + (k === learnTab ? 'on' : '') + '" onclick="goLearnTab(\'' + k + '\')">' + (GUIDE[k].when === 'AM' ? '☀️ AM' : '🌙 PM') + '</button>').join('') + '</div>' : '';
+            document.getElementById('learnSkin').innerHTML = time + (g.cat === 'skin' ? '<span>My skin:</span>' + SKIN_TYPES.map(a => '<button class="' + (a[0] === learnSkin ? 'on' : '') + '" onclick="learnSkin=\'' + a[0] + '\';renderLearn()">' + a[1] + '</button>').join('') : '');
             const arrow = '<div class="flow-arrow"><svg viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v18M2 14l5 6 5-6"/></svg></div>';
-            document.getElementById('learnFlow').innerHTML = g.steps.map((st, i) =>
-                '<div class="flow-node"><button class="flow-head" onclick="this.parentNode.classList.toggle(\'open\')"><span class="flow-num">' + (i + 1) + '</span><span class="flow-title">' + st.t + '</span><span class="flow-tag">' + st.tag + '</span><span class="flow-chev">›</span></button>' +
-                '<div class="flow-body"><p><b>How to use:</b> ' + st.how + '</p><p><b>Look for:</b> ' + (st.pick[learnSkin] || st.pick.any) + '</p>' + (st.shops || [[st.type, st.shopL]]).map(x => '<button class="flow-shop" onclick="shopStep(\'' + x[0] + '\')">Shop ' + x[1] + '</button>').join(' ') + '</div></div>' + (i < g.steps.length - 1 ? arrow : '')
+            document.getElementById('learnFlow').innerHTML = g.steps.map((s, i) =>
+                '<div class="flow-node"><button class="flow-head" onclick="this.parentNode.classList.toggle(\'open\')"><span class="flow-num">' + (i + 1) + '</span><span class="flow-title">' + s.t + '</span><span class="flow-tag">' + s.tag + '</span><span class="flow-chev">›</span></button>' +
+                '<div class="flow-body"><p><b>How to use:</b> ' + s.how + '</p><p><b>Look for:</b> ' + (s.pick[learnSkin] || s.pick.any) + '</p>' + s.shops.map(x => '<button class="flow-shop" onclick="shopStep(' + i + ',\'' + x[0] + '\')">Shop ' + x[1] + '</button>').join(' ') + '</div></div>' + (i < g.steps.length - 1 ? arrow : '')
             ).join('');
             document.getElementById('learnRule').textContent = g.rule;
             renderRoutine();
             idlePreloadLearn();
-            document.getElementById('learnTexture').innerHTML = TEXTURES.map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
+            document.getElementById('learnTexture').innerHTML = TEXTURES[g.cat].map(r => '<div class="texture-row"><span>' + r[0] + '</span><span class="arr">→</span><span><strong>' + r[1] + '</strong> · ' + r[2] + '</span></div>').join('');
         }
+        function goLearnCat(c) { const k = Object.keys(GUIDE).find(k => GUIDE[k].cat === c); if (k && GUIDE[learnTab].cat !== c) goLearnTab(k); }
 
-        // Swipe left/right on Learn & Layer: the routine follows the finger, then slides to Skincare AM > Skincare PM > Makeup
+        // Swipe left/right on Learn & Layer moves through the routines in order
         const _learnReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         let _learnBusy = false;
         function goLearnTab(k, dir) {
@@ -1915,7 +2007,6 @@
             if (k === learnTab || _learnBusy) return;
             if (!dir) dir = keys.indexOf(k) > keys.indexOf(learnTab) ? 1 : -1;
             const slide = document.getElementById('learnSlide');
-            document.querySelectorAll('#learnTabs button').forEach((b, i) => b.classList.toggle('on', keys[i] === k));
             if (_learnReduce || !slide) { learnTab = k; renderLearn(); return; }
             _learnBusy = true;
             const w = Math.min(slide.offsetWidth || 320, 420);
@@ -1926,7 +2017,6 @@
                 learnTab = k; renderLearn();
                 slide.style.transition = 'none';
                 slide.style.transform = 'translate3d(' + (dir * w * 0.45) + 'px,0,0)';
-                slide.style.opacity = '0';
                 void slide.offsetWidth;
                 slide.style.transition = 'transform 0.28s cubic-bezier(.2,.8,.2,1), opacity 0.28s ease';
                 slide.style.transform = 'translate3d(0,0,0)';
@@ -1938,10 +2028,10 @@
             const page = document.getElementById('learn-page'), slide = document.getElementById('learnSlide');
             let sx = 0, sy = 0, t0 = 0, mode = '', dx = 0;
             const keys = () => Object.keys(GUIDE);
-            window._learnHasNext = d => { const j = keys().indexOf(learnTab) + d; return j >= 0 && j < keys().length; };
             const hasNext = d => { const j = keys().indexOf(learnTab) + d; return j >= 0 && j < keys().length; };
+            window._learnHasNext = hasNext;
             page.addEventListener('touchstart', e => {
-                if (_learnBusy || e.touches.length !== 1 || e.target.closest('input, textarea, select')) { mode = 'x'; return; }
+                if (_learnBusy || e.touches.length !== 1 || e.target.closest('input, textarea, select, .seg')) { mode = 'x'; return; }
                 const t = e.touches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); dx = 0; mode = '';
             }, { passive: true });
             page.addEventListener('touchmove', e => {
@@ -1949,14 +2039,13 @@
                 const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
                 if (!mode) {
                     if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-                    mode = (Math.abs(mx) > Math.abs(my) * 1.3) ? 'h' : 'x';   // 'h' = horizontal swipe, 'x' = ignore (scrolling)
-                    if (mode === 'h' && !hasNext(mx < 0 ? 1 : -1)) mode = 'x';   // first/last tab: page swipe takes over
+                    mode = (Math.abs(mx) > Math.abs(my) * 1.3) ? 'h' : 'x';
+                    if (mode === 'h' && !hasNext(mx < 0 ? 1 : -1)) mode = 'x';
                     if (mode === 'h') slide.style.transition = 'none';
                 }
                 if (mode !== 'h') return;
                 dx = mx;
-                const edge = !hasNext(dx < 0 ? 1 : -1);
-                const shown = edge ? dx * 0.18 : dx * 0.85;                    // resist at the first and last tab
+                const shown = !hasNext(dx < 0 ? 1 : -1) ? dx * 0.18 : dx * 0.85;
                 slide.style.transform = 'translate3d(' + shown + 'px,0,0)';
                 slide.style.opacity = String(Math.max(0.35, 1 - Math.abs(shown) / 420));
             }, { passive: true });
@@ -1965,7 +2054,7 @@
                 mode = '';
                 const dt = Math.max(1, Date.now() - t0), v = Math.abs(dx) / dt, dir = dx < 0 ? 1 : -1;
                 const go = hasNext(dir) && (Math.abs(dx) > 70 || (Math.abs(dx) > 30 && v > 0.45));
-                if (go) { goLearnTab(keys()[keys().indexOf(learnTab) + dir], dir); }
+                if (go) goLearnTab(keys()[keys().indexOf(learnTab) + dir], dir);
                 else {
                     slide.style.transition = 'transform 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.3s ease';
                     slide.style.transform = 'translate3d(0,0,0)'; slide.style.opacity = '1';
@@ -1976,106 +2065,33 @@
             page.addEventListener('touchcancel', end, { passive: true });
         })();
 
-        // ========== SKIN TYPE x PRODUCT TYPE (powers "Shop ..." and the routine builder) ==========
-        const SKIN_PAGE = { any: 'products-skincare-all', oily: 'products-skincare-oily', dry: 'products-skincare-dry', sensitive: 'products-skincare-sensitive' };
-        const SKIN_LABEL = { any: 'All skin types', oily: 'Oily / acne prone', dry: 'Dry / dehydrated', sensitive: 'Sensitive' };
-        function cardsOnPage(id) {
-            const pg = document.getElementById(id), seen = new Set(), out = [];
-            if (!pg) return out;
-            pg.querySelectorAll('.product-display-card').forEach(c => {
-                const k = (c.dataset.brand + '|' + c.dataset.name).toLowerCase();
-                if (!seen.has(k)) { seen.add(k); out.push(c); }
-            });
-            return out;
-        }
-        // Products of one type for one skin type. Falls back to "All skin types" products if that skin type has none.
-        // Makeup has no skin-type data, so suitability is set here by finish and formula. A product listed below suits ONLY
-        // those skin types. Any makeup product not listed suits every skin type. Edit these lines to change a recommendation.
-        const MAKEUP_SKIN = {
-            mf2: ['oily'], mf3: ['oily'], mf4: ['oily'], mf5: ['oily'],                 // matte and semi matte foundations
-            nmk6: ['dry'],                                                              // glow (dewy) cushion
-            mls1: ['oily'], mls2: ['oily'], mls4: ['oily'], mls5: ['oily'],             // matte lipsticks
-            mlg5: ['oily'],                                                              // plumping gloss can tingle
-            mel1: ['oily'], mel4: ['oily']                                              // waterproof liners
-        };
-        const MAKEUP_TYPE = { 'Foundation': 'foundation', 'Eyebrow Pencil': 'brow', 'Eyeshadow Palette': 'palette', 'Eyeliner': 'eyeliner', 'Mascara': 'mascara', 'Lipstick': 'lipstick', 'Lip Gloss': 'lipgloss', 'Lip Tint': 'tint', 'Lip Balm': 'lipgloss', 'Lip Oil': 'lipgloss', 'Lip Treatment': 'lipgloss', 'Lip & Cheek Stain': 'tint', 'Lip Liner Stain': 'tint', 'Skin Tint': 'foundation', 'BB Cream': 'foundation', 'Eyebrow Gel': 'brow', 'Eyebrow Pen': 'brow', 'Eyebrow Mascara': 'brow', 'Eyebrow Mousse': 'brow', 'Eyebrow Pomade': 'brow', 'Liquid Eyeshadow': 'palette' };
-        const SC_ROUTINE_TYPES = ['cleansing-oil', 'cleanser', 'toner', 'serum', 'moisturizer', 'sunscreen', 'mask'];
-        const SC_TYPE_PAGE = { 'cleansing-oil': 'products-type-cleansing-oil', cleanser: 'products-type-cleanser', toner: 'products-type-toner', serum: 'products-type-serum', moisturizer: 'products-type-moisturizer', sunscreen: 'products-type-sunscreen', mask: 'products-type-mask' };
-        const TYPE_LABEL = { 'cleansing-oil': 'Cleansing oils', cleanser: 'Cleansers', toner: 'Toners', serum: 'Serums', moisturizer: 'Moisturizers', sunscreen: 'Sunscreens', mask: 'Masks', foundation: 'Foundation', brow: 'Eyebrow pencils', palette: 'Eyeshadow palettes', eyeliner: 'Eyeliners', mascara: 'Mascaras', lipstick: 'Lipsticks', lipgloss: 'Lip glosses and balms', tint: 'Lip tints' };
-        const TYPE_ONE = { 'cleansing-oil': 'Cleansing oil', cleanser: 'Cleanser', toner: 'Toner', serum: 'Serum', moisturizer: 'Moisturizer', sunscreen: 'Sunscreen', mask: 'Mask', foundation: 'Foundation', brow: 'Eyebrow pencil', palette: 'Eyeshadow palette', eyeliner: 'Eyeliner', mascara: 'Mascara', lipstick: 'Lipstick', lipgloss: 'Lip gloss or balm', tint: 'Lip tint' };
-        function makeupTypeOf(card) {
-            const it = [...card.querySelectorAll('.meta-item')].find(m => m.querySelector('span') && m.querySelector('span').textContent.trim() === 'Product Type');
-            return it ? MAKEUP_TYPE[it.querySelector('strong').textContent.trim()] || 'other' : 'other';
-        }
-        // A skincare product belongs to the Product Type page it is listed on (matched by its photo, so renamed listings still match).
-        function cardKey(c) {
-            const im = c.querySelector('.product-photo');
-            return im ? (im.getAttribute('src') || '').split('?')[0] : (c.dataset.brand + '|' + c.dataset.name).toLowerCase();
-        }
-        const _typeKeys = {};
-        function typeKeys(type) {
-            return _typeKeys[type] || (_typeKeys[type] = new Set(cardsOnPage(SC_TYPE_PAGE[type]).map(cardKey)));
-        }
-        function productsFor(type, skin, wide) {
-            if (!SC_ROUTINE_TYPES.includes(type)) {
-                const all = cardsOnPage('products-makeup-all').filter(c => makeupTypeOf(c) === type && c.dataset.avail !== 'o');
-                if (skin === 'any') return { list: all, fellBack: false };
-                const suits = c => !MAKEUP_SKIN[c.dataset.id] || MAKEUP_SKIN[c.dataset.id].includes(skin);
-                const list = all.filter(suits).sort((x, y) => (MAKEUP_SKIN[y.dataset.id] ? 1 : 0) - (MAKEUP_SKIN[x.dataset.id] ? 1 : 0));
-                return list.length ? { list, fellBack: false } : { list: all, fellBack: true };
-            }
-            const keys = typeKeys(type);
-            const pick = pg => cardsOnPage(pg).filter(c => keys.has(cardKey(c)));
-            let list = pick(SKIN_PAGE[skin]), fellBack = false;
-            if (!list.length && skin !== 'any') { list = pick(SKIN_PAGE.any); fellBack = true; }
-            if (!list.length && wide) { list = cardsOnPage(SC_TYPE_PAGE[type]); fellBack = 'all'; }
-            return { list, fellBack };
-        }
-        function shopStep(type) {
-            if (type === 'cat-cleansing-oil') type = 'cleansing-oil';
-            else if (type === 'cat-cleanser') type = 'cleanser';
-            const r = productsFor(type, learnSkin, true);
-            const note = r.fellBack === 'all' ? '. Nothing listed only for this skin type, so here are all our ' + TYPE_LABEL[type].toLowerCase() + '.' : (r.fellBack ? '. Nothing listed only for this skin type, so these suit all skin types.' : '');
-            const sub = SKIN_LABEL[learnSkin] + ' · ' + TYPE_ONE[type] + note;
-            showSearchPage(TYPE_LABEL[type] + ' for ' + SKIN_LABEL[learnSkin].toLowerCase(), sub, r.list.map(c => ({ card: c })), null);
+        function shopStep(i, kind) {
+            const g = GUIDE[learnTab], s = g.steps[i], r = productsFor(kind, learnSkin, s.need);
+            const label = (s.shops.find(x => x[0] === kind) || [0, kind])[1];
+            const title = label.charAt(0).toUpperCase() + label.slice(1) + (g.cat === 'skin' ? ' for ' + SKIN_LABEL[learnSkin].toLowerCase() : '');
+            const note = r.fellBack && learnSkin !== 'any' ? 'These suit all skin types.' : g.label + ' · ' + s.t;
+            showSearchPage(title, note, r.list.map(c => ({ card: c })), null);
         }
 
         // ========== ROUTINE BUILDER ==========
         let routineOpen = false;
-        const ROUTINE_STEPS = {
-            am: [['Cleanse', 'cleanser'], ['Tone', 'toner'], ['Serum', 'serum'], ['Moisturize', 'moisturizer'], ['Sunscreen', 'sunscreen']],
-            pm: [['Cleanse', 'cleanser'], ['Tone', 'toner'], ['Serum', 'serum'], ['Moisturize', 'moisturizer']],
-            mk: [['Prep', 'sunscreen'], ['Base', 'foundation'], ['Brows', 'brow'], ['Eyeshadow', 'palette'], ['Eyeliner', 'eyeliner'], ['Mascara', 'mascara'], ['Lips', 'LIPS']]
-        };
-        var _rtCache = {};
         function buildRoutine() {
-            const ck = learnTab + '|' + learnSkin;
-            return _rtCache[ck] || (_rtCache[ck] = buildRoutineRaw());
-        }
-        function buildRoutineRaw() {
-            const rows = [];
-            ROUTINE_STEPS[learnTab].forEach(st => {
-                if (st[1] === 'LIPS') st = [st[0], (learnSkin === 'dry' || learnSkin === 'sensitive') ? 'lipgloss' : 'lipstick'];
-                const face = c => !/\b(eye|lip)\b/i.test(c.dataset.name);
-                let list = productsFor(st[1], learnSkin).list.filter(face);
-                if (st[1] === 'cleanser') {
-                    const oil = learnTab === 'pm' ? productsFor('cleansing-oil', learnSkin).list.filter(face) : [];
-                    if (oil.length) rows.push({ label: 'Oil cleanse', card: oil[0] });
-                    if (list[0]) rows.push({ label: oil.length ? 'Cleanse 2' : 'Cleanse', card: list[0] });
-                    return;
-                }
-                if (list[0]) rows.push({ label: st[0], card: list[0] });
+            const rows = [], used = new Set();
+            GUIDE[learnTab].steps.forEach(s => {
+                const list = stepProducts(s, learnSkin);
+                const card = list.find(c => !used.has(c.dataset.id) && !/\b(set|kit)\b/i.test(c.dataset.name));
+                if (card) { used.add(card.dataset.id); rows.push({ label: s.t, card }); }
             });
             return rows;
         }
         function renderRoutine() {
             const box = document.getElementById('learnRoutine');
-            const name = { am: 'AM', pm: 'PM', mk: 'makeup' }[learnTab];
+            const name = GUIDE[learnTab].label.toLowerCase();
             const spark = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>';
-            let html = '<button class="rt-btn' + (routineOpen ? ' on' : '') + '" onclick="routineOpen=!routineOpen;renderRoutine()">' + spark + (routineOpen ? 'Hide my ' + name + ' routine' : 'Build my ' + name + ' routine') + '</button>';
+            let html = '<button class="rt-btn' + (routineOpen ? ' on' : '') + '" onclick="routineOpen=!routineOpen;renderRoutine()">' + spark + (routineOpen ? 'Hide my ' : 'Build my ') + name + ' routine</button>';
             if (routineOpen) {
                 const rows = buildRoutine();
-                if (!rows.length) html += '<div class="rt-panel"><div class="rt-empty">No products found for this skin type yet.</div></div>';
+                if (!rows.length) html += '<div class="rt-panel"><div class="rt-empty">No products found yet.</div></div>';
                 else {
                     window._rt = rows;
                     const total = rows.reduce((t, r) => t + parseInt(r.card.dataset.price, 10), 0);
@@ -2177,9 +2193,23 @@
             return { q, brands, products, exactBrand, exactProduct };
         }
 
+        const SUGGEST = [['products-skincare-allproducts', /relief sun/], ['products-lipcare-all', /sleeping mask/], ['products-haircare-all', /shampoo/], ['products-bodycare-all', /lotion/], ['products-supp-all', /gluta|collagen/]];
+        function suggestHTML(title) {
+            const picks = SUGGEST.map(([page, re]) => {
+                const cards = [...document.querySelectorAll('#' + page + ' .product-display-card')];
+                const c = cards.find(x => re.test((x.dataset.name || '').toLowerCase())) || cards[0];
+                return c && searchProducts.find(e => e.nameSq === squash(c.dataset.name) && squash(e.brand) === squash(c.dataset.brand));
+            }).filter(Boolean);
+            preloadCards(picks.map(e => e.card));
+            return '<div class="search-suggest-title">' + title + '</div>' + picks.map(e => `<div class="search-result-item" data-kind="product" data-idx="${searchProducts.indexOf(e)}"><span class="result-name">${escHtml(e.name)}</span><span class="result-brand">${escHtml(e.brand)}</span></div>`).join('');
+        }
+
         function handleSearch(query) {
             const box = document.getElementById('searchResults');
-            if (!query.trim()) { box.classList.remove('show'); box.innerHTML = ''; return; }
+            if (!query.trim()) {   /* nothing typed yet: recommend a few products, one from each category */
+                if (document.activeElement !== document.getElementById('searchInput')) { box.classList.remove('show'); box.innerHTML = ''; return; }
+                box.innerHTML = suggestHTML('Recommended for you'); box.classList.add('show'); return;
+            }
             const r = runSearch(query);
             const rows = [];
             if (r.exactProduct) {
@@ -2189,7 +2219,7 @@
             r.products.forEach(e => { if (e !== r.exactProduct) rows.push({ kind: 'product', e }); });
             const shown = rows.slice(0, 8);
             if (!shown.length) {
-                box.innerHTML = '<div class="search-no-results">No results found</div>';
+                box.innerHTML = '<div class="search-no-results">No results found</div>' + suggestHTML('You may like');
                 box.classList.add('show');
                 return;
             }
@@ -2216,10 +2246,7 @@
                 const pg = document.getElementById('learn-page');
                 if (!pg || !pg.classList.contains('active')) return;
                 const cards = [];
-                GUIDE[learnTab].steps.forEach(st => (st.shops || [[st.type]]).forEach(x => {
-                    const t = x[0] === 'cat-cleansing-oil' ? 'cleansing-oil' : x[0] === 'cat-cleanser' ? 'cleanser' : x[0];
-                    if (t) productsFor(t, learnSkin, true).list.slice(0, 6).forEach(c => cards.push(c));
-                }));
+                GUIDE[learnTab].steps.forEach(x => stepProducts(x, learnSkin).slice(0, 6).forEach(c => cards.push(c)));
                 preloadCards(cards);
             };
             if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 600 }); else setTimeout(run, 150);
@@ -2237,7 +2264,7 @@
             entries.forEach(e => {
                 const c = e.card.cloneNode(true);
                 c.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decoding = 'sync'; });
-                c.dataset.theme = themeOfEntry(e) || 'makeup';
+                c.dataset.theme = themeOfEntry(e) || 'skincare';
                 const btn = c.querySelector('.add-to-cart-btn');
                 if (btn) btn.classList.remove('added');
                 list.appendChild(c);
@@ -2265,8 +2292,7 @@
         function openBrandResults(key) {
             const b = searchBrands.get(key);
             if (!b) return;
-            const n = b.products.length;
-            showSearchPage(b.name, n + (n === 1 ? ' product' : ' products'), b.products, null);
+            showSearchPage(b.name, '', b.products, null);
         }
         function submitSearch(query) {
             if (!query.trim()) return;
@@ -2278,7 +2304,7 @@
                 showSearchPage('No results', 'We could not find "' + query.trim() + '". Try a product name or brand.', [], null);
                 return;
             }
-            showSearchPage('Results', r.products.length + (r.products.length === 1 ? ' product' : ' products') + ' for "' + query.trim() + '"', r.products, null);
+            showSearchPage('Results', 'For "' + query.trim() + '"', r.products, null);
         }
 
         (function wireSearch() {

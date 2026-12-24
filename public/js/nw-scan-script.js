@@ -374,7 +374,7 @@
             opt(ICON.shelf, 'Shelf scan', 'Photo of your products: check your routine', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.shelf(); }, 'shelf'),
             opt(ICON.dupe, 'Find a similar product', 'Love a product? See the closest match we sell', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas) NewriaIdeas.dupe(); }, 'dupe'),
             opt(ICON.fresh, 'Check the expiry date', 'Scan the date or batch code on the product', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas2) NewriaIdeas2.fresh(); }, 'fresh'),
-            opt(ICON.shade, 'Shade matcher', 'Find your foundation or cushion shade', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas2) NewriaIdeas2.shade(); }, 'shade'),
+            opt(ICON.shade, 'Shade matcher', 'Find your lip tint shade', function () { shut(); window.__nwFromScan = 1; if (window.NewriaIdeas2) NewriaIdeas2.shade(); }, 'shade'),
             b('Cancel', shut, 'nws-alt'));
     }
 
@@ -615,7 +615,7 @@
         function tile(icon, label, fn, cls) { var t = el('button', 'nws-tile ' + cls); t.type = 'button'; t.onclick = fn; var i = el('span', 'nws-ti'); i.textContent = icon; t.append(i, label); return t; }
         var tiles = el('div', 'nws-tiles');
         tiles.append(tile('📷', 'Camera', function () { warmOCR().catch(function () {}); ingCamera(); }, 'cam'), tile('🖼️', 'Upload from gallery', function () { warmOCR().catch(function () {}); pickFile(readLabel); }, 'gal'));
-        var ta = el('textarea'); ta.rows = 3; ta.maxLength = 3000; ta.placeholder = 'Type any skincare or makeup product name or paste the ingredient list (any language)';
+        var ta = el('textarea'); ta.rows = 3; ta.maxLength = 3000; ta.placeholder = 'Type any skincare, lipcare, haircare or body care product name or paste the ingredient list (any language)';
         ta.setAttribute('aria-label', 'Product name or ingredients'); ta.onkeydown = function (e) { e.stopPropagation(); };
         var err = el('p', 'nws-err');
         show(head('Check the product ingredients', 'Scan the product name or the ingredient list on the label.'), tiles, ta, err,

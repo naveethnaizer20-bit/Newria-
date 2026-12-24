@@ -38,6 +38,13 @@
             img.src = url;
         });
     }
+    function photoTiles(cam, got) {
+        var box = el('div', 'nws-tiles');
+        [['📷', 'Camera', cam, 'cam'], ['🖼️', 'Upload from gallery', '', 'gal']].forEach(function (a) {
+            var t = el('button', 'nws-tile ' + a[3]); t.type = 'button'; t.append(el('span', 'nws-ti', a[0]), a[1]); t.onclick = function () { picker(a[2], got); }; box.append(t);
+        });
+        return box;
+    }
     function picker(capture, onFile) {
         var i = el('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', capture);
         i.style.display = 'none'; i.onchange = function () { if (i.files && i.files[0]) onFile(i.files[0]); i.remove(); };
@@ -157,7 +164,7 @@
         var b = open('Check the expiry date', 'Take a photo of the date or batch code printed on your product. Newria AI tells you when it was made, when it expires and how long it lasts after opening.');
         var img = '', card = el('div', 'x-card'), shot = el('img', 'x-shot'); shot.hidden = true; shot.alt = 'Batch code photo';
         var hint = el('div', 'nwx-row'); hint.append(catPic('curious', 56), el('div', 'nwx-bubble', 'Look for a short code or EXP date, often on the bottom or the crimp of the tube.'));
-        var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('environment', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
+        var pick = photoTiles('environment', got);
         var name = el('input', 'nwx-field'); name.type = 'text'; name.maxLength = 120; name.placeholder = 'Product name (optional, helps a lot)'; name.style.marginTop = '12px';
         var err = el('p', 'x-err'), go = btn('Check the dates', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
         card.append(hint, guide(['Find the small code or date printed on the bottom, side or the flat end of the tube.', 'Take a close, sharp photo in good light or choose one from your gallery.', 'Add the product name if you know it, then tap “Check the dates”.']), shot, pick, name, go, err); b.append(card);
@@ -282,17 +289,19 @@
         var out = [], opts = (typeof SHADE_OPTIONS !== 'undefined') ? SHADE_OPTIONS : {};
         catalog().forEach(function (p) {
             var key = (p.brand + '|' + p.name).replace(/&amp;/g, '&').toLowerCase(), list = opts[key];
-            if (list && /cushion|foundation|studio fix|halo glow|filter|baking|concealer|skin tint/i.test(p.name)) out.push({ p: p, shades: list });
+            var mk = window.NW_MK && p.card && NW_MK[p.card.dataset.id];
+            if (mk) list = mk[0][1].filter(function (s) { return s[0]; }).map(function (s) { return [s[0], s[1]]; });
+            if (list && list.length && /\blip\b|tint/i.test(p.name)) out.push({ p: p, shades: list });
         });
         return out;
     }
     function shadeMatch() {
-        var b = open('Shade matcher', 'Take a photo of your jawline or neck in daylight. Newria AI finds your shade.');
+        var b = open('Shade matcher', 'Take a photo of your face in daylight with bare lips. Newria AI finds your lip tint shade.');
         var img = '', card = el('div', 'x-card'), shot = el('img', 'x-shot'); shot.hidden = true; shot.alt = 'Your skin';
-        var hint = el('div', 'nwx-row'); hint.append(catPic('sparkle', 56), el('div', 'nwx-bubble', 'Stand by a window, no makeup on that spot and no filters ☀️'));
-        var pick = el('div', 'nwx-btns'); pick.append(btn('📷 Take a photo', function () { picker('user', got); }), btn('Choose from gallery', function () { picker('', got); }, 'alt'));
+        var hint = el('div', 'nwx-row'); hint.append(catPic('sparkle', 56), el('div', 'nwx-bubble', 'Stand by a window, bare lips and no filters ☀️'));
+        var pick = photoTiles('user', got);
         var err = el('p', 'x-err'), go = btn('Find my shade', run); go.disabled = true; go.style.width = '100%'; go.style.marginTop = '12px';
-        card.append(hint, guide(['Stand by a window in daylight.', 'Take a photo of your bare jawline or neck, with no makeup on that spot and no filters.', 'Tap “Find my shade” to see your best matches.']), shot, pick, go, err); b.append(card);
+        card.append(hint, guide(['Stand by a window in daylight.', 'Take a photo of your face with bare lips and no filters.', 'Tap “Find my shade” to see your best matches.']), shot, pick, go, err); b.append(card);
         var out = el('div'); b.append(out); backToScanner(go);
         async function got(f) { err.textContent = ''; try { img = await shrink(f, 1024, 0.85); shot.src = img; shot.hidden = false; go.disabled = false; } catch (e) { err.textContent = 'That photo could not be opened. Please try another one.'; } }
         async function run() {
@@ -326,7 +335,7 @@
                 });
             }
             talk(out, 'sparkle', r.tip || 'Tip: daylight by a window gives the truest match ☀️');
-            out.append(el('p', 'x-note', 'Screens and cameras change colours a little. Swatch on your jawline before you use it all over.'));
+            out.append(el('p', 'x-note', 'Screens and cameras change colours a little, so the shade may look slightly different on your lips.'));
         }
     }
 
@@ -472,7 +481,7 @@
         steps = steps.slice(0, 7);
         var theme = 0, about = '';
         if (!steps.length) {
-            b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your bag. Add some skincare or makeup to your bag and come back! 🛍️');
+            b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your bag. Add something to your bag and come back! 🛍️');
             var go = el('div', 'nwx-btns'); go.style.justifyContent = 'center';
             go.append(btn('Shop skincare', function () { close(); if (typeof showPage === 'function') { showPage('skincare-category'); window.scrollTo(0, 0); } }), btn('Shop makeup', function () { close(); if (typeof showPage === 'function') { showPage('makeup-category'); window.scrollTo(0, 0); } }, 'alt'));
             b.append(go); return;

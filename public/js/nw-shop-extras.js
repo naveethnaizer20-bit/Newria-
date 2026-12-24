@@ -138,7 +138,9 @@
     async function stockScreen() {
         var box = modal('Manage stock', 'Type how many you have. Leave a box empty for products you do not want to track. Orders take stock off automatically and cancelled orders put it back.');
         var search = el('input'); search.type = 'search'; search.placeholder = 'Search products';
-        var list = el('div'); box.append(search, list, btn('Close', shut, 'ord-btn alt'));
+        var cat = NewriaCats.select(function () { filter(); }), count = el('p', 'ord-sub'), more = btn('Show more products', function () { shown += 40; draw(); }, 'ord-btn alt');
+        var list = el('div'); box.append(search, cat, count, list, more, btn('Close', shut, 'ord-btn alt'));
+        var found = [], shown = 40, filter = function () {}, draw = function () {};
         list.textContent = 'Loading…';
         var w = await api('stock', { action: 'waitlist' }), wait = (w && w.wait) || {};
         await loadStock();
@@ -171,11 +173,16 @@
                 wb.append(' ', btn('Clear list', async function () { await api('stock', { action: 'clearwait', key: k }); wb.remove(); }, 'ord-more'));
                 row.append(wb);
             }
-            row.__t = sq(e.brand + ' ' + e.name); rows.push(row);
+            row.__t = sq(e.brand + ' ' + e.name); row.__c = NewriaCats.of(e.brand, e.name); rows.push(row);
         });
         rows.sort(function (a, b) { return (b.querySelector('.stk-wait') ? 1 : 0) - (a.querySelector('.stk-wait') ? 1 : 0); });
-        list.textContent = ''; rows.forEach(function (r) { list.append(r); });
-        search.oninput = function () { var q = sq(search.value); rows.forEach(function (r) { r.hidden = q && r.__t.indexOf(q) < 0; }); };
+        draw = function () {
+            list.textContent = ''; found.slice(0, shown).forEach(function (r) { list.append(r); });
+            more.style.display = found.length > shown ? '' : 'none';
+            count.textContent = found.length > shown ? 'Showing ' + shown + ' of ' + found.length + ' products' : found.length + (found.length === 1 ? ' product' : ' products');
+        };
+        filter = function () { var q = sq(search.value); shown = 40; found = rows.filter(function (r) { return (!q || r.__t.indexOf(q) > -1) && (!cat.value || r.__c === cat.value); }); draw(); };
+        search.oninput = filter; filter();
     }
 
     /* admin: mark each size / shade In stock, Pre order or Out of stock. Saved through the stock route:

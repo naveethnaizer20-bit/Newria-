@@ -4,7 +4,7 @@
    fetched quietly while the person is looking at that page, so they are ready before the next tap. */
 (function () {
     var DIR = 'images/categories/', EXT = ['webp', 'jpg', 'png'];
-    var TOP = ['skincare-category', 'makeup-category'];
+    var TOP = ['skincare-category', 'lipcare-category', 'haircare-category', 'bodycare-category', 'supplements-category'];
     /* The answer for each tile is remembered on the phone for 12 hours, so missing photos are not asked for on every visit */
     var PK = 'nw_tile_photos_v1', pc = {};
     try { pc = JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) { pc = {}; }

@@ -4,7 +4,7 @@
    Each banner:
      product : exact product name (as on the site). "Shop now" opens that product.
      brand   : (optional) brand, only needed if two products share a name
-     page    : (optional) a page id such as 'skincare-category' or 'makeup-category',
+     page    : (optional) a page id such as 'skincare-category' or 'lipcare-category',
                used when there is no product
      tag, title, text, button : the words on the banner
      a, b    : background gradient colours (from, to)   ink : text colour   accent : tag colour
@@ -29,15 +29,18 @@
         { product: 'Heartleaf 77 Soothing Toner', label: 'Anua', tag: 'Skincare', title: 'Calm in a bottle.',
           text: 'The soothing heartleaf toner that cools redness and preps skin for everything after.', button: 'Shop now',
           a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d', accent: '#2f8a45', image: 'media/f50954cf0e.webp', poster: '' },
-        { product: 'Dewyful Water Tint', label: 'Rom&nd', tag: 'Makeup', title: 'Juicy lips, fresh finish.',
-          text: 'A water light tint for a just bitten look in a single swipe.', button: 'Shop now',
-          a: '#fee4e8', b: '#f6b4c1', ink: '#4a1522', accent: '#d6405c', image: 'media/3d1db86fe7.webp', poster: '' },
-        { product: 'Zero Velvet Tint', label: 'Rom&nd', tag: 'Makeup', title: 'Soft focus velvet lips.',
-          text: 'A weightless, blurred matte tint that stays put all day.', button: 'Shop now',
-          a: '#fbe3e1', b: '#e9a7a4', ink: '#43161a', accent: '#c0392f', image: 'media/2cf938631d.webp', poster: '' },
-        { product: 'Faux Filter Luminous Matte Foundation', cls: 'nwb-huda', label: 'Huda Beauty', tag: 'Makeup', title: 'Filter perfect base.',
-          text: 'Full coverage with a luminous matte finish that looks filtered in real life.', button: 'Shop now',
-          a: '#f7ebdf', b: '#e3c3a2', ink: '#33200f', accent: '#a0652b', image: 'media/6464231ba1.webp', poster: '' }
+        { product: 'Lip Sleeping Mask', brand: 'Laneige', label: 'Laneige', tag: 'Lipcare', title: 'Soft lips by morning.',
+          text: 'An overnight lip mask that leaves lips smooth and comfortable.', button: 'Shop now',
+          a: '#fde4ea', b: '#f5b5c5', ink: '#4a1522', accent: '#d6405c', image: '', poster: '' },
+        { product: '', page: 'haircare-category', label: 'Haircare', tag: 'Haircare', title: 'Good hair days.',
+          text: 'Shampoos, conditioners, treatments, colour and styling.', button: 'Shop now',
+          a: '#efe9fa', b: '#cfbfee', ink: '#2e2150', accent: '#7254b0', image: 'media/cat/hair-shampoo.svg', poster: '' },
+        { product: '', page: 'bodycare-category', label: 'Body care & more', tag: 'Body care', title: 'Head to toe care.',
+          text: 'Body washes, lotions, soaps, baby and oral care.', button: 'Shop now',
+          a: '#fdeee2', b: '#f2c4a2', ink: '#4a2a14', accent: '#b8622e', image: 'media/cat/body-lotion.svg', poster: '' },
+        { product: '', page: 'supplements-category', label: 'Supplements', tag: 'Supplements', title: 'Care from within.',
+          text: 'Glutathione, collagen and vitamins. Follow the label and ask a pharmacist if unsure.', button: 'Shop now',
+          a: '#fdf5d4', b: '#f2dc85', ink: '#43360a', accent: '#96750f', image: 'media/cat/supp-gluta.svg', poster: '' }
     ];
     var AUTOPLAY_MS = 6000;
 
@@ -94,7 +97,7 @@
         });
         if (user) restart();
     }
-    /* The banner changes in sync with the Skincare / Makeup / Learn & Layer product images: each time they swap batches, the banner moves to the next poster */
+    /* The banner changes in sync with the category and Learn & Layer product images: each time they swap batches, the banner moves to the next poster */
     var paused = false;
     function stop() { paused = true; }
     function restart() { paused = false; }
