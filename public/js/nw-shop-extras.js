@@ -58,7 +58,7 @@
     }
     window.NewriaStockLine = stockLine;
     function stockAll() { document.querySelectorAll('.product-display-card').forEach(stockLine); }
-    function loadStock() { return api('stock').then(function (r) { if (r && r.stock) { stock = r.stock; sold = r.sold || {}; if (window.nwMk) nwMk.apply(stock); stockAll(); refreshBars(); } }); }
+    function loadStock() { return api('stock').then(function (r) { if (r && r.stock) { stock = r.stock; sold = r.sold || {}; if (window.NewriaPrices) NewriaPrices.apply(r.prices); if (window.nwMk) nwMk.apply(stock); stockAll(); refreshBars(); } }); }
     stockAll();   /* products listed as out of stock get Notify me straight away */
     loadStock();
     /* keep the stock line below the rating line when ratings arrive later */
@@ -376,3 +376,18 @@
 
     window.NewriaShop = { stockScreen: stockScreen, notifyMe: notifyMe };
 })();
+
+/* "See stock and buy" on the Google pages links to /?p=<product id>: open that product. */
+window.addEventListener('load', function () {
+    var id = new URLSearchParams(location.search).get('p');
+    if (!id) return;
+    setTimeout(function () {
+        var card = Array.prototype.find.call(document.querySelectorAll('.product-display-card'), function (c) { return c.dataset.id === id; });
+        if (!card || typeof searchProducts === 'undefined') return;
+        var idx = searchProducts.findIndex(function (e) { return e.card.dataset.id === id; });
+        if (idx < 0) idx = searchProducts.findIndex(function (e) { return e.card.dataset.name === card.dataset.name && e.card.dataset.brand === card.dataset.brand; });
+        if (idx < 0) return;
+        try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+        openProductResult(idx);
+    }, 300);
+});

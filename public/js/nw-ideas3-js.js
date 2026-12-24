@@ -1578,6 +1578,7 @@
             ['🛡️', 'Moderation', 'Reported Community messages', adModeration],
             ['🎀', 'Limited stickers', 'Months, pages and stats', adStickers]
         ];
+        if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
         if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
         T.forEach(function (t) { var b = el('button', 'ad-tile'); b.type = 'button'; b.append(el('span', 'ic', t[0]), el('b', '', t[1]), el('small', '', t[2])); b.onclick = t[3]; g.append(b); });

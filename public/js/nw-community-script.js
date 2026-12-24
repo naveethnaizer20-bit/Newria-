@@ -160,7 +160,7 @@
             var row = el('div', 'nwc-row'), bub = el('div', 'nwc-bub');
             var nm = el('span', 'nwc-nm', m.name || 'Newria Admin'); bub.append(nm);
             if (m.badges && m.badges.badges && m.badges.badges.length && window.NewriaBadgeChip) nm.append(window.NewriaBadgeChip(m.name, m.badges));
-            if (/^(https:|data:image)/.test(m.image || '')) { var im = el('img', 'nwc-img'); im.src = m.image; im.alt = 'Photo shared by ' + (m.name || 'Newria Admin'); im.loading = 'lazy'; bub.append(im); }
+            if (/^(https:|data:image|\/api\/community\?img=)/.test(m.image || '')) { var im = el('img', 'nwc-img'); im.src = m.image; im.alt = 'Photo shared by ' + (m.name || 'Newria Admin'); im.loading = 'lazy'; bub.append(im); }
             if (m.text) bub.append(el('div', 'nwc-tx', m.text));
             bub.append(el('span', 'nwc-tm', when(m.at)));
             if (!m.pinned && !preview && user && (m.mine || user.role === 'owner')) {

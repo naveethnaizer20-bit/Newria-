@@ -218,7 +218,7 @@
         if (typeof cart === 'undefined') return;
         (o.items || []).forEach(function (i) {
             var cid = String(i.id || '').split('|')[0], card = cid && document.querySelector('.product-display-card[data-id="' + (window.CSS && CSS.escape ? CSS.escape(cid) : cid) + '"]');
-            var price = card && String(i.id).indexOf('|') < 0 ? (+card.dataset.price || i.price) : i.price;
+            var price = (window.NewriaPrices && NewriaPrices.current(i.id)) || i.price;
             var img = i.img || (card && card.querySelector('.product-photo') ? card.querySelector('.product-photo').getAttribute('src') : '');
             var ex = cart.find(function (x) { return x.id === i.id; });
             if (ex) ex.qty += i.qty; else cart.push({ id: i.id, name: i.name, brand: i.brand, price: price, qty: i.qty, img: img });
