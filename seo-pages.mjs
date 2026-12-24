@@ -4,12 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const SITE = 'https://newria.com.lk';
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
 const KOREAN = new Set(['beautyofjoseon', 'cosrx', 'skin1004', 'anua', 'dralthea', 'laneige', 'medicube', 'aestura', 'torriden',
-  'roundlab', 'mixsoon', 'mediheal', 'drjart', 'belif', 'haruharuwonder', 'manyo', 'romnd', 'peripera']);
+  'roundlab', 'mixsoon', 'mediheal', 'drjart', 'belif', 'haruharuwonder', 'manyo', 'romnd', 'peripera',
+  'arencia', 'axisy', 'celimax', 'imfrom', 'iunik', 'jumiso', 'numbuzin', 'puritoseoul', 'seoul1988', 'innisfree']);
 
 /* id in index.html, page address, heading, introduction */
 const CATS = [
@@ -29,7 +31,34 @@ const CATS = [
   ['products-type-mascara', 'mascara', 'Mascara', 'Mascaras for length, curl and volume.'],
   ['products-type-eyebrow', 'eyebrow-pencils', 'Eyebrow Pencils', 'Fine and slanted brow pencils for natural looking brows.'],
   ['products-type-palette', 'eyeshadow-palettes', 'Eyeshadow Palettes', 'Neutral and colourful palettes for quick day looks and full evening eyes.'],
-  ['products-type-blush', 'blush', 'Blush', 'Powder, cream and liquid blush for a fresh flush of colour.']
+  ['products-type-blush', 'blush', 'Blush', 'Powder, cream and liquid blush for a fresh flush of colour.'],
+  ['products-type-eye', 'eye-care', 'Eye Creams and Eye Care', 'Creams, serums and patches made for the thin skin around your eyes.'],
+  ['products-type-treatment', 'treatments', 'Spot Treatments and Patches', 'Targeted care for blemishes and marks, used only where you need it.'],
+  ['products-type-exfoliator', 'exfoliators', 'Face Exfoliators', 'Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.'],
+  ['products-type-cleansing-oil', 'cleansing-oils-and-balms', 'Cleansing Oils and Balms', 'The first cleanse at night, to loosen sunscreen and makeup before your face wash.'],
+  ['products-type-lip', 'lip-care', 'Lip Care', 'Balms, masks and scrubs for soft, comfortable lips.'],
+  ['products-type-lipbalm', 'lip-balm', 'Lip Balm', 'Everyday balms that keep lips from drying out.'],
+  ['products-type-concealer', 'concealer', 'Concealer', 'Concealers to cover spots, marks and dark circles.'],
+  ['products-type-powder', 'face-powder', 'Face Powder', 'Powders to set makeup and reduce shine.'],
+  ['products-type-highlighter', 'highlighter', 'Highlighter', 'Highlighters for a soft glow on the high points of your face.'],
+  ['products-type-bronzer', 'bronzer', 'Bronzer', 'Bronzers for warmth and gentle definition.'],
+  ['products-type-other', 'more-makeup', 'More Makeup', 'Primers and other makeup extras.'],
+  ['products-hair-shampoo', 'shampoo', 'Shampoo', 'Shampoos for dry, oily, flaky and coloured hair.'],
+  ['products-hair-treatment', 'conditioners-and-hair-treatments', 'Conditioners and Hair Treatments', 'Conditioners, masks, oils and serums to soften and care for hair and scalp.'],
+  ['products-hair-styling', 'hair-styling', 'Hair Styling and Straightening', 'Gels, sprays, powders and creams to shape and hold your style.'],
+  ['products-hair-colour', 'hair-colour', 'Hair Colour', 'Permanent and everyday hair colours. Always do a patch test first.'],
+  ['products-hair-removal', 'hair-removal-and-shaving', 'Hair Removal and Shaving', 'Removal creams, shaving foams and after shaves.'],
+  ['products-body-care', 'body-lotions-and-washes', 'Body Care', 'Body lotions, washes and everyday essentials.'],
+  ['products-type-body', 'body-and-hand-care', 'Body and Hand Care', 'Creams and treatments for hands and body.'],
+  ['products-body-soap', 'soap', 'Soap', 'Bar soaps and beauty bars.'],
+  ['products-body-exfoliant', 'body-scrubs', 'Exfoliants and Scrubs', 'Scrubs and exfoliants for smoother skin. Be gentle and avoid broken skin.'],
+  ['products-body-baby', 'baby-care', 'Baby Care', 'Gentle washes, soaps and care for babies.'],
+  ['products-body-eye', 'eye-and-neck-care', 'Eye and Neck Care', 'Care for the delicate skin of the eyes and neck.'],
+  ['products-body-intimate', 'intimate-care', 'Intimate Care', 'Washes made for external use on the intimate area.'],
+  ['products-body-oral', 'oral-care', 'Oral Care', 'Mouthwash and other daily care for teeth and gums.'],
+  ['products-body-supplement', 'supplements', 'Supplements', 'Read the label and ask a doctor or pharmacist before you start any supplement.'],
+  ['products-body-kit', 'facial-kits', 'Facial Kits', 'Step by step kits for a facial at home.'],
+  ['products-body-sets', 'gift-sets', 'Sets', 'Products packed together as a set.']
 ];
 
 /* How to use, by brand|product. A new product without an entry simply has no How to use section. */
@@ -170,6 +199,209 @@ const HOW = {
   "rhode|snaponlipcase": ["Check your phone model with us before you order.", "Snap the case onto your phone.", "Slide your Rhode Peptide lip product into the holder."]
 };
 
+/* How to use by kind of product, for every product without its own entry above. */
+const KIND = {
+  cleanser: ['Wet your face and hands.', 'Massage a small amount gently over your face, avoiding your eyes.', 'Rinse well with lukewarm water and pat dry.'],
+  oil: ['Start with dry hands and a dry face.', 'Massage over your face to loosen makeup and sunscreen.', 'Add a little water, massage again, then rinse.', 'Follow with a water based face wash.'],
+  micellar: ['Soak a cotton pad.', 'Wipe gently over your face until the pad comes away clean.', 'Wash your face afterwards.'],
+  toner: ['After cleansing, pour a little into your palms or onto a cotton pad.', 'Pat or sweep it gently over your face.', 'Follow with serum and moisturizer.'],
+  pads: ['After cleansing, wipe one pad gently over your face, avoiding your eyes.', 'Pat in what is left.', 'Start a few times a week and use more often only if your skin is comfortable.'],
+  mist: ['Close your eyes and mouth.', 'Mist lightly from about an arm length away.', 'Pat it in.'],
+  serum: ['After cleansing and toner, smooth a few drops over your face.', 'Pat gently until it sinks in.', 'Follow with moisturizer. In the morning, finish with sunscreen.'],
+  cream: ['Use after your toner and serum.', 'Smooth a small amount over your face and neck, then pat it in.', 'In the morning, finish with sunscreen.'],
+  eye: ['Take a tiny amount on your ring finger.', 'Tap gently around the eye area, without getting it in your eyes.', 'Follow with moisturizer.'],
+  eyepatch: ['Place the patches under your eyes on clean skin.', 'Leave on for the time shown on the pack.', 'Remove and pat in what is left.'],
+  sun: ['Use as the last step of your morning skincare, before makeup.', 'Apply plenty to your face, neck and ears.', 'Put it on 15 minutes before you go out.', 'Top up every 2 hours when you are outdoors and after swimming or sweating.'],
+  sheet: ['Cleanse and apply toner first.', 'Smooth the mask over your face.', 'Leave on for 10 to 20 minutes, then remove it.', 'Pat in what is left. No need to rinse.'],
+  wash: ['Cleanse and dry your face.', 'Spread an even layer, avoiding your eyes and mouth.', 'Leave on for the time shown on the pack, then rinse well.', 'Use once or twice a week.'],
+  modeling: ['Cleanse your face first.', 'Mix the powder as the pack directs and spread it quickly, avoiding your eyes and mouth.', 'Let it set, then peel it off and rinse away any bits.'],
+  peel: ['Cleanse and dry your face.', 'Spread a thin layer, avoiding your eyes, brows and hairline.', 'Let it dry fully, then peel it off gently.'],
+  sleeping: ['Use at night, as the last step of your skincare.', 'Smooth a thin layer over your face.', 'Leave on overnight and rinse in the morning.'],
+  patch: ['Clean and dry the area.', 'Stick the patch over the spot or area.', 'Leave on for the time shown on the pack, then peel it off.'],
+  spot: ['Cleanse and dry your skin.', 'Dab a little only where you need it.', 'Let it sink in before your next step.'],
+  peeling: ['Cleanse and dry your face.', 'Massage gently, avoiding your eyes, until dead skin rolls away.', 'Rinse well. Use once or twice a week.'],
+  scrub: ['Wet your skin.', 'Massage gently in small circles, avoiding your eyes and any broken skin.', 'Rinse well. Use once or twice a week.'],
+  lip: ['Apply to clean lips.', 'Reapply whenever they feel dry.'],
+  lipscrub: ['Massage a little onto your lips in gentle circles.', 'Wipe or rinse it off.', 'Follow with a lip balm.'],
+  shampoo: ['Wet your hair thoroughly.', 'Massage a small amount into your scalp and work up a lather.', 'Rinse well and follow with conditioner.'],
+  conditioner: ['After shampooing, squeeze out extra water.', 'Smooth through the lengths and ends.', 'Leave for a few minutes or as the pack directs, then rinse well.'],
+  hairoil: ['Part your hair and apply a little to your scalp and lengths.', 'Massage gently.', 'Leave for the time shown on the pack, then shampoo if it is a rinse out oil.'],
+  hairserum: ['Apply a small amount to clean hair or scalp as the pack directs.', 'Spread it through evenly.', 'Do not get it in your eyes.'],
+  styling: ['Start with a small amount on dry or towel dried hair.', 'Work it through and shape your style.', 'Add more only if you need more hold.'],
+  straighten: ['Read every step in the pack leaflet before you start.', 'Do a strand test first.', 'Keep it off your scalp and follow the timing exactly. A salon is the safest choice if you have not used it before.'],
+  colour: ['Do a skin patch test 48 hours before every use.', 'Wear the gloves and follow the mixing and timing directions in the pack.', 'Do not use on eyebrows or eyelashes, or on a sore or irritated scalp.'],
+  removal: ['Do a patch test 24 hours before.', 'Spread on clean, dry skin and do not rub it in.', 'Remove at the time on the pack and rinse well. Do not use on the face or private areas unless the pack says you can.'],
+  shave: ['Wet your skin.', 'Spread a layer of foam or gel.', 'Shave gently, rinsing the razor often, then rinse your skin.'],
+  aftershave: ['After shaving, splash a little into your hands.', 'Pat onto your face and neck.', 'Keep away from your eyes and broken skin.'],
+  bodywash: ['Wet your skin.', 'Massage in and work up a lather.', 'Rinse well.'],
+  lotion: ['Apply to clean skin, ideally just after bathing.', 'Massage until it sinks in.', 'Reapply to dry areas as needed.'],
+  handfoot: ['Apply to clean, dry hands or feet.', 'Massage in, or wear the mask for the time shown on the pack.', 'Reapply when skin feels dry.'],
+  deodorant: ['Apply to clean, dry underarms.', 'Let it dry before you dress.', 'Do not use on broken or irritated skin.'],
+  talc: ['Dust a little onto clean, dry skin.', 'Keep it away from your face so you do not breathe it in.'],
+  perfume: ['Spray lightly from a short distance onto skin or clothes.', 'Keep away from your eyes and flames.'],
+  repellent: ['Apply a thin layer to exposed skin as the pack directs.', 'Keep it away from eyes, mouth and broken skin.', 'Wash it off when you are back indoors.'],
+  intimate: ['For external use only.', 'Lather a small amount over the outer area.', 'Rinse well. See a doctor if you have itching, pain or unusual discharge.'],
+  baby: ['Use a small amount and be gentle.', 'Keep it away from the eyes, nose and mouth.', 'Rinse or smooth it in as the pack directs, and never leave a baby alone in water.'],
+  mouthwash: ['Brush your teeth first.', 'Swish the amount on the pack around your mouth for about 30 seconds.', 'Spit it out. Do not swallow. Not for young children.'],
+  oral: ['Use as the pack directs, morning and night.', 'Do not swallow.'],
+  supplement: ['Read the label before you start.', 'Take only the amount on the pack.', 'Ask a doctor or pharmacist first, especially if you are pregnant, breastfeeding, unwell or taking medicine.'],
+  faceoil: ['After your serum or cream, warm a few drops between your palms.', 'Press gently onto your face.'],
+  kit: ['Do a patch test first.', 'Follow the steps in the order given in the pack.', 'Finish with moisturizer and use sunscreen in the daytime.'],
+  set: ['Check the directions for each item in the set.', 'Introduce one new product at a time.'],
+  base: ['Start with moisturizer and sunscreen and let them settle.', 'Apply a little and blend outwards.', 'Build thin layers only where you want more coverage.'],
+  cheek: ['Pick up a little on a brush or fingertip.', 'Apply lightly and blend.', 'Build up slowly.'],
+  powder: ['Pick up a little with a brush or puff and tap off the extra.', 'Press over areas that get shiny.'],
+  eyes: ['Start with clean, dry skin.', 'Apply a little and build up as you like.', 'Do not share eye makeup and stop using it if your eyes get irritated.'],
+  acid: ['Cleanse and dry your skin.', 'Apply a thin layer as the pack directs, avoiding your eyes, lips and broken skin.', 'Follow the pack on whether to rinse, and start only once or twice a week.', 'Use sunscreen in the daytime.'],
+  mix: ['Read the directions on the pack first.', 'Mix a small amount with your serum or cream just before use.', 'Pat onto clean skin, avoiding your eyes.'],
+  soothinggel: ['Apply a thin layer to clean skin.', 'Let it sink in.', 'Patch test first if your skin is sensitive.'],
+  postshave: ['After shaving, rinse and pat your skin dry.', 'Smooth on a small amount.', 'Keep it away from your eyes.'],
+  razor: ['Use on clean skin as the pack directs.', 'Glide gently with light pressure.', 'Do not share razors and avoid broken skin.'],
+  touchup: ['Do a patch test first.', 'Apply to dry roots or grey hairs as the pack directs.', 'Let it dry before you style your hair.'],
+  intimatecream: ['For external use only.', 'Apply a thin layer to clean, dry outer skin, as the pack directs.', 'Do a patch test first and stop if it stings or itches.'],
+  cleansingpad: ['Use as the pack directs, wetting the pad or your skin if needed.', 'Massage gently in circles, avoiding your eyes.', 'Rinse well.'],
+  bodypads: ['Wipe one pad over clean, dry body skin.', 'Avoid broken or freshly shaved skin.', 'Start a few times a week.'],
+  general: ['Read the directions on the pack.', 'Start with a small amount.', 'Stop if it stings or your skin reacts.']
+};
+/* first match wins: [kind, words in the product name] */
+const BY_NAME = [
+  ['touchup', /touch up/], ['razor', /razor/], ['postshave', /post shave/], ['cleansingpad', /cleansing pad/], ['bodypads', /body.*\bpads?\b/],
+  ['lipscrub', /pantenolips scrub/], ['scrub', /(scalp|body) scrub/], ['cleanser', /exfoliating .*cleanser|clay to foam|cream wash|foaming .*wash/],
+  ['bodywash', /black soap/], ['base', /primer/], ['eye', /caffeine solution/], ['faceoil', /seed oil|rose ?hip.*oil/],
+  ['acid', /liquid exfoliant|power liquid|peel(ing)? (solution|shot)|bloody peel|blackhead melting|(lactic|mandelic|salicylic) acid \d/],
+  ['mix', /(collagen|vitamin c( \d+)?|ascorbic acid) powder|boosting ball/], ['serum', /suspension/],
+  ['eyepatch', /eye (jelly )?mask|eye film/], ['patch', /cheek film/], ['soothinggel', /soothing gel(?! (cream|mask))/], ['mist', /soothing spray/],
+  ['set', /\bsets?\b(?!.*(mask|pad|patch))|\btrio\b|\bduo\b/],
+  ['kit', /facial kit|bleach|\bwax\b.*strip/],
+  ['colour', /hair colou?r|colou?r cream|hair dye|majirel|koleston/],
+  ['removal', /hair remov|depilat|wax(ing)? strip/],
+  ['aftershave', /after ?shave/],
+  ['shave', /shaving|shave (gel|foam|cream)/],
+  ['mouthwash', /mouthwash/], ['oral', /tooth/],
+  ['repellent', /mosquito|repellent/],
+  ['shampoo', /shampoo/],
+  ['straighten', /straighten|rebond|relaxer|neutrali[sz](er|ing)|keratin treatment kit/],
+  ['conditioner', /conditioner|hair (mask|masque)|masque/],
+  ['hairoil', /hair (and scalp )?oil|scalp oil/],
+  ['styling', /\bwax\b|fib(er|re)s|radical 9|styling|hair spray|hairspray|mousse|pomade|curl|hair (cream|gel|wax)|taft|got2b|brylcreem/],
+  ['hairserum', /hair|scalp|dandruff/],
+  ['deodorant', /deodorant|roll on|antiperspirant/],
+  ['talc', /(\btalc\b|body powder|baby powder)(?!.*lotion)/],
+  ['perfume', /body spray|perfume(?!d)|cologne|eau de/],
+  ['lipscrub', /lip scrub/],
+  ['lip', /\blips?\b/],
+  ['modeling', /modell?ing/],
+  ['eyepatch', /eye.*patch/],
+  ['patch', /patch/],
+  ['sleeping', /sleeping|overnight (mask|pack)/],
+  ['peel', /peel off/],
+  ['wash', /wash off|clay (mask|pack|stick)|pore mask|purifying mask|clarifying .*pack|honey glow mask/],
+  ['peeling', /peeling gel/],
+  ['handfoot', /(hand|foot|heel) (mask|cream|lotion)|hand and nail/],
+  ['sheet', /\bmask\b/],
+  ['micellar', /micellar|cleansing water/],
+  ['oil', /cleansing (oil|balm|milk)|makeup melting/],
+  ['scrub', /scrub|skin polish/],
+  ['bodywash', /body wash|shower|hair and body|bath\b|body cleanser|hand wash|soap|beauty bar|cleansing bar|rice bar/],
+  ['cleanser', /cleanser|cleansing|face wash|facewash|\bfoam\b|bubble (foam|cleanser)/],
+  ['sun', /sunscreen|sun ?(cream|stick|serum|milk|lotion|cushion|gel)|\bspf|\bsun\b|uvlock|dayscreen/],
+  ['pads', /\bpads?\b/],
+  ['mist', /\bmist\b/],
+  ['eye', /\beye\b/],
+  ['lotion', /body (lotion|milk|cream|butter|oil|serum|gel)|body and hand/],
+  ['faceoil', /face oil|facial oil|squalane$|marula oil/],
+  ['toner', /toner/],
+  ['spot', /spot (cream|treatment|gel)|blemish cream/],
+  ['serum', /serum|ampoule|essence|booster|\bshot\b/],
+  ['cream', /cream|moisturi[sz]|lotion|\bgel\b|balm|emulsion/]
+];
+const BY_PAGE = [
+  ['supplement', 'products-body-supplement'], ['colour', 'products-hair-colour'], ['removal', 'products-hair-removal'], ['styling', 'products-hair-styling'],
+  ['conditioner', 'products-hair-treatment'], ['intimate', 'products-body-intimate'], ['baby', 'products-body-baby'], ['kit', 'products-body-kit'], ['oral', 'products-body-oral'],
+  ['oil', 'products-type-cleansing-oil'], ['cleanser', 'products-type-cleanser'], ['toner', 'products-type-toner'], ['pads', 'products-type-pads'], ['eye', 'products-type-eye'], ['removal', 'products-hair-removal'],
+  ['sun', 'products-type-sunscreen'], ['sheet', 'products-type-mask'], ['lip', 'products-type-lip'], ['lip', 'products-type-lipbalm'], ['lip', 'products-type-lipstick'],
+  ['lip', 'products-type-lipgloss'], ['lip', 'products-type-lipoil'], ['base', 'products-type-foundation'], ['base', 'products-type-concealer'],
+  ['cheek', 'products-type-blush'], ['cheek', 'products-type-bronzer'], ['cheek', 'products-type-highlighter'], ['cheek', 'products-type-contour'], ['powder', 'products-type-powder'],
+  ['eyes', 'products-type-palette'], ['eyes', 'products-type-eyebrow'], ['eyes', 'products-type-eyeliner'], ['eyes', 'products-type-mascara'],
+  ['serum', 'products-type-serum'], ['cream', 'products-type-moisturizer'], ['peeling', 'products-type-exfoliator'],
+  ['scrub', 'products-body-exfoliant'], ['bodywash', 'products-body-soap'], ['lotion', 'products-body-care'], ['lotion', 'products-type-body'], ['set', 'products-body-sets']
+];
+/* these pages always win over the words in the name */
+const PAGE_FIRST = ['products-body-supplement', 'products-body-intimate', 'products-body-baby', 'products-hair-colour', 'products-body-kit', 'products-type-lipstick',
+  'products-type-lipgloss', 'products-type-foundation', 'products-type-palette', 'products-type-eyebrow', 'products-type-eyeliner', 'products-type-mascara', 'products-type-blush'];
+function kindOf(p) {
+  const name = p.name.toLowerCase().replace(/-/g, ' ').replace(/&/g, 'and');
+  const first = BY_PAGE.find(x => PAGE_FIRST.includes(x[1]) && p.on.has(x[1]));
+  if (first) return first[0];
+  const byName = BY_NAME.find(x => x[1].test(name));
+  let kind = byName && byName[0];
+  if (kind === 'sheet' && /wash(ed)? off/i.test(p.desc)) kind = 'wash';
+  if (p.on.has('products-hair-treatment') && ['sheet', 'cream', 'wash'].includes(kind)) kind = 'conditioner';
+  if (kind) return kind;
+  return (BY_PAGE.find(x => p.on.has(x[1])) || ['general'])[0];
+}
+function howFor(p) {
+  const own = HOW[key(p.brand) + '|' + key(p.name)];
+  if (own) return own;
+  let kind = kindOf(p);
+  if (kind === 'intimate' && /cream/i.test(p.name)) kind = 'intimatecream';
+  const steps = [...KIND[kind]], all = (p.name + ' ' + p.ing).toLowerCase();
+  if (['serum', 'cream', 'eye', 'toner', 'pads', 'spot', 'sleeping', 'faceoil'].includes(kind)) {
+    if (/retino|retinal/.test(all)) steps.push('It contains a retinoid. Use it at night, build up slowly, wear sunscreen by day and do not use it if you are pregnant or breastfeeding.');
+    else if (/\baha\b|\bbha\b|\bpha\b|\blha\b|glycolic|salicylic|lactic acid|mandelic/.test(all)) steps.push('It contains exfoliating acids. Start a few nights a week and wear sunscreen in the daytime.');
+  }
+  return steps;
+}
+
+/* products the shop adds from its two product lists (js/nw-sk-data.js and js/nw-cat-data.js) */
+function readList(file, name) {
+  const s = fs.readFileSync(file, 'utf8'), from = s.indexOf('[', s.indexOf(name + ' = '));
+  let depth = 0, q = '';
+  for (let i = from; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = ''; }
+    else if (c === '"' || c === "'") q = c;
+    else if (c === '[') depth++;
+    else if (c === ']' && !--depth) return new Function('return ' + s.slice(from, i + 1))();
+  }
+  return [];
+}
+function addLists(pub, products, pages) {
+  const byKey = new Map(products.map(p => [key(p.brand) + '|' + key(p.name), p])), byId = new Map(products.map(p => [p.id, p]));
+  const put = (p, id) => {
+    p.on.add(id);
+    if (/makeup|^products-brand-/.test(id)) p.makeup = true;
+    if (!pages.has(id)) pages.set(id, []);
+    if (!pages.get(id).includes(p)) pages.get(id).push(p);
+  };
+  const add = (id, name, brand, price, desc, ing, meta, size, texture, on) => {
+    brand = brandName(brand);
+    const k = key(brand) + '|' + key(name);
+    let p = byKey.get(k);
+    if (!p) {
+      p = { id, name, brand, price, meta: size ? [...meta, ['Volume', text(size)]] : meta, size, desc: text(desc), ing: text(ing), texture: text(texture), imgs: [], makeup: false, on: new Set() };
+      byKey.set(k, p); products.push(p);
+    }
+    byId.set(id, p);
+    on.forEach(x => put(p, x));
+  };
+  for (const [id, list] of pages) for (const p of list) p.on.add(id);
+  const sk = path.join(pub, 'js', 'nw-sk-data.js'), cat = path.join(pub, 'js', 'nw-cat-data.js');
+  if (fs.existsSync(sk)) for (const r of readList(sk, 'var D'))
+    add(r[0], r[1], r[2], r[3], r[4], r[5], [['Skin Type', text(r[6])]], String(r[7]).split(' / ')[0], r[8], ['products-skincare-allproducts', 'products-type-' + r[9], 'brand-skincare-' + r[10]]);
+  if (fs.existsSync(cat)) {
+    for (const r of readList(cat, 'var D')) add(r[0], r[1], r[2], r[3], r[4], r[5], [['Type', text(r[6])]], String(r[7]), r[8], [r[9], r[10], r[11]]);
+    for (const [id, on] of readList(cat, 'REUSE')) if (byId.has(id)) on.forEach(x => put(byId.get(id), x));
+  }
+  const used = new Set();
+  for (const p of products) {
+    let s = slug(p.brand + ' ' + p.name), base = s, i = 2;
+    while (used.has(s)) s = base + '-' + i++;
+    used.add(s); p.url = '/products/' + s + '.html';
+    p.section = p.makeup ? 'make' : [...p.on].some(x => /haircare|products-hair-/.test(x)) ? 'hair' : [...p.on].some(x => /bodycare|products-body-/.test(x)) ? 'body' : 'skin';
+  }
+}
+
 const dec = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '\u2019').replace(/&amp;/g, '&');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const NAMES = /Hyalu-Cica|Aqua-Fresh|CERA-HA|24-Hour|Bite-Size|Snap-on|Alpha-Arbutin|1,2-Hexanediol|Hexapeptide-8|tripeptide-1|Coco-Glycerides|Polyglyceryl-2/g;
@@ -201,18 +433,12 @@ function readShop(html) {
         ing: text(pick(line, /<p class="ingredients">(.*?)<\/p>/)).replace(/^Key ingredients:\s*/i, ''),
         texture: text(pick(line, /<div class="texture-text"><h4>Texture<\/h4><p>(.*?)<\/p>/)),
         imgs: [...line.matchAll(/<img class="product-photo"[^>]*?src="([^"]+)"/g)].map(x => '/' + x[1].replace(/^\//, '')),
-        makeup: false
+        makeup: false, on: new Set()
       });
     }
     const p = products.get(k);
     if (cur && /makeup|^products-brand-/.test(cur)) p.makeup = true;
     if (cur && !pages.get(cur).includes(p)) pages.get(cur).push(p);
-  }
-  const used = new Set();
-  for (const p of products.values()) {
-    let s = slug(p.brand + ' ' + p.name), base = s, i = 2;
-    while (used.has(s)) s = base + '-' + i++;
-    used.add(s); p.url = '/products/' + s + '.html';
   }
   return { products: [...products.values()], pages };
 }
@@ -269,7 +495,7 @@ ${data.map(ld).join('\n')}
 <body><div class="w">
 <header><a class="logo" href="/" aria-label="Newria home">Newr<i>\u0131</i>a</a><a class="back" href="/">&larr; Back to shop</a></header>
 ${body}
-<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/makeup.html">Makeup</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">&copy; Newria</p></footer>
+<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/makeup.html">Makeup</a> <a href="/shop/haircare.html">Haircare</a> <a href="/shop/body-care.html">Body care</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">&copy; Newria</p></footer>
 </div></body>
 </html>
 `;
@@ -281,22 +507,48 @@ const crumbs = list => ({
 });
 const grid = list => '<ul class="g">' + list.map(p => `<li><a href="${p.url}">${p.imgs[0] ? `<img src="${esc(p.imgs[0])}" alt="${esc(p.brand + ' ' + p.name)}" width="720" height="960" loading="lazy">` : `<div class="no">${esc(p.brand)}</div>`}<b>${esc(p.name)}</b><span>${esc(p.brand)} &middot; ${lkr(p.price)}</span></a></li>`).join('') + '</ul>';
 
+/* The price written in a card can be older than the price the shop shows (sizes, shades and prices set in the dashboard),
+   so each page takes the same price that checkout uses for the size the shop shows first. */
+function shopPrices(pub, products) {
+  try {
+    const O = createRequire(import.meta.url)('./orders.js'), cat = O.catalog();
+    const file = path.join(pub, 'js', 'nw-mk-data.js');
+    const win = {};
+    if (fs.existsSync(file)) new Function('window', fs.readFileSync(file, 'utf8'))(win);
+    for (const p of products) {
+      const first = ((win.NW_MK || {})[p.id] || [])[0];
+      const size = first ? first[0] : p.size;
+      const shade = first ? String(first[1][0][0] || '').replace(/[^a-z0-9]/gi, '') : '';
+      const price = O.unitPrice(cat, [p.id, size, shade].filter(Boolean).join('|')) || (first ? first[1][0][3] : 0);
+      if (price) p.price = price;
+      if (first && first[0]) {
+        p.size = first[0];
+        p.meta = p.meta.map(x => x[0] === 'Volume' ? ['Volume', first[0]] : x);
+      }
+    }
+  } catch (e) { console.error('Google pages use the card prices:', e.message); }
+}
+
+export { kindOf };
 export function build(pub = PUB) {
   const { products, pages } = readShop(fs.readFileSync(path.join(pub, 'index.html'), 'utf8'));
   if (products.length < 10) throw new Error('only ' + products.length + ' products found');
+  addLists(pub, products, pages);
+  shopPrices(pub, products);
   const out = new Map(), brands = new Map();
   for (const p of products) {
     const k = key(p.brand);
     if (!brands.has(k)) brands.set(k, { name: p.brand, url: '/brands/' + slug(p.brand) + '.html', items: [], korean: KOREAN.has(k) });
     brands.get(k).items.push(p); p.b = brands.get(k);
   }
+  pages.set('products-type-toner', [...new Set([...(pages.get('products-type-toner') || []), ...(pages.get('products-type-pads') || [])])]);
   const cats = CATS.map(([id, s, name, intro]) => ({ id, name, intro, url: '/shop/' + s + '.html', items: pages.get(id) || [] })).filter(c => c.items.length > 1);
-  const hub = { skin: ['Korean Skincare', '/shop/korean-skincare.html'], make: ['Makeup', '/shop/makeup.html'] };
+  const hub = { skin: ['Korean Skincare', '/shop/korean-skincare.html'], make: ['Makeup', '/shop/makeup.html'], hair: ['Haircare', '/shop/haircare.html'], body: ['Body Care', '/shop/body-care.html'] };
 
   for (const p of products) {
-    const full = p.brand + ' ' + p.name, up = p.makeup ? hub.make : (p.b.korean ? hub.skin : ['Brands', '/shop/brands.html']);
+    const full = p.brand + ' ' + p.name, up = p.section !== 'skin' ? hub[p.section] : (p.b.korean ? hub.skin : ['Brands', '/shop/brands.html']);
     const c = crumbs([['Newria', '/'], up, [p.brand, p.b.url], [p.name, p.url]]);
-    const inCats = cats.filter(x => x.items.includes(p)), how = HOW[key(p.brand) + '|' + key(p.name)];
+    const inCats = cats.filter(x => x.items.includes(p)), how = howFor(p);
     const more = [...p.b.items, ...inCats.flatMap(x => x.items)].filter((x, i, a) => x !== p && a.indexOf(x) === i).slice(0, 4);
     const product = { '@context': 'https://schema.org', '@type': 'Product', name: full, description: p.desc, sku: p.id, brand: { '@type': 'Brand', name: p.brand },
       offers: { '@type': 'Offer', url: SITE + p.url, priceCurrency: 'LKR', price: p.price, itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Newria' } } };
@@ -311,7 +563,7 @@ export function build(pub = PUB) {
 <a class="buy" href="/?p=${encodeURIComponent(p.id)}">See stock and buy</a><p class="sm">Delivery across Sri Lanka: 1 to 3 working days in Colombo and suburbs, 3 to 5 outside Colombo. <a href="/shipping.html">Delivery details</a></p>
 <h2>About this product</h2><p>${esc(p.desc)}</p></div></div>
 <h2>Details</h2><dl>${p.meta.map(x => `<dt>${esc(x[0] === 'Volume' ? 'Size' : x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}${p.texture ? `<dt>Texture</dt><dd>${esc(p.texture)}</dd>` : ''}${p.ing ? `<dt>Key ingredients</dt><dd>${esc(p.ing)}</dd>` : ''}</dl>
-${how ? `<h2>How to use</h2><ol class="how">${how.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="sm">Always follow the directions on your pack. Stop using it if your skin reacts badly.</p>` : ''}
+${how ? `<h2>How to use</h2><ol class="how">${how.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="sm">${p.on.has('products-body-supplement') ? 'Always follow the label on your pack.' : 'Always follow the directions on your pack. Stop using it if your skin reacts badly.'}</p>` : ''}
 ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
 <h2>Browse more</h2><ul class="links"><li><a href="${p.b.url}">All ${esc(p.brand)}</a></li>${inCats.map(x => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}</ul></main>`
     }));
@@ -325,7 +577,8 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
   };
   const chips = (h, list) => `<h2>${h}</h2><ul class="links">${list.map(x => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}</ul>`;
   const all = [...brands.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const isMake = c => c.items.filter(p => p.makeup).length > c.items.length / 2;
+  const sectionOf = c => ['make', 'hair', 'body', 'skin'].map(s => [s, c.items.filter(p => p.section === s).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const isMake = c => sectionOf(c) === 'make';
 
   for (const b of all) {
     const names = b.items.slice(0, 3).map(p => p.name).join(', ');
@@ -333,14 +586,19 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
       `Browse the ${b.name} products we list at Newria, with prices in Sri Lankan rupees. Open a product to see its key ingredients, texture and size.`, b.items, [['Brands', '/shop/brands.html']]);
   }
   for (const c of cats) {
-    const mk = isMake(c), lo = Math.min(...c.items.map(p => p.price));
-    listPage(c.url, `${c.name} in Sri Lanka`, `${c.name} in Sri Lanka | Newria`, `Shop ${c.name.toLowerCase()} in Sri Lanka from ${lkr(lo)}. ${c.intro}`, c.intro, c.items, [mk ? hub.make : ['Skincare', hub.skin[1]]]);
+    const sec = sectionOf(c), lo = Math.min(...c.items.map(p => p.price));
+    listPage(c.url, `${c.name} in Sri Lanka`, `${c.name} in Sri Lanka | Newria`, `Shop ${c.name.toLowerCase()} in Sri Lanka from ${lkr(lo)}. ${c.intro}`, c.intro, c.items, [sec === 'skin' ? ['Skincare', hub.skin[1]] : hub[sec]]);
   }
-  const ks = products.filter(p => !p.makeup && p.b.korean), mk = products.filter(p => p.makeup);
+  const ks = products.filter(p => p.section === 'skin' && p.b.korean), mk = products.filter(p => p.makeup);
+  for (const [s, title, intro] of [['hair', 'Haircare', 'Shampoos, conditioners, styling, colour and hair removal, delivered across Sri Lanka.'], ['body', 'Body Care', 'Body washes, lotions, soaps, baby care and more, delivered across Sri Lanka.']]) {
+    const items = products.filter(p => p.section === s);
+    if (items.length) listPage(hub[s][1], title + ' in Sri Lanka', title + ' in Sri Lanka: Shop Online | Newria', 'Shop ' + title.toLowerCase() + ' online in Sri Lanka at Newria, with prices in LKR.',
+      intro, items, [], chips('Shop by type', cats.filter(c => sectionOf(c) === s)) + '<h2>All ' + title.toLowerCase() + '</h2>');
+  }
   listPage(hub.skin[1], 'Korean Skincare in Sri Lanka', 'Korean Skincare in Sri Lanka: Shop Online | Newria',
     'Shop Korean skincare online in Sri Lanka. COSRX, Beauty of Joseon, Anua, SKIN1004, Laneige, Medicube and more, with prices in LKR and delivery across the island.',
     'Cleansers, toners, serums, creams and sunscreens from popular Korean brands, delivered across Sri Lanka. New to K beauty? Start simple: a gentle cleanser, a moisturizer and a sunscreen, then add a toner or serum once your skin is used to them.',
-    ks, [], chips('Shop by type', cats.filter(c => !isMake(c))) + chips('Shop by brand', all.filter(b => b.korean && b.items.some(p => !p.makeup))) + '<h2>All Korean skincare</h2>');
+    ks, [], chips('Shop by type', cats.filter(c => sectionOf(c) === 'skin')) + chips('Shop by brand', all.filter(b => b.korean && b.items.some(p => p.section === 'skin'))) + '<h2>All Korean skincare</h2>');
   listPage(hub.make[1], 'Makeup in Sri Lanka', 'Makeup in Sri Lanka: Shop Online | Newria',
     'Shop makeup online in Sri Lanka. MAC, Huda Beauty, Rare Beauty, e.l.f., Rom&nd, Peripera and more, with prices in LKR and delivery across the island.',
     'Lip tints, foundation, blush, mascara and palettes from Korean and international brands, delivered across Sri Lanka.',

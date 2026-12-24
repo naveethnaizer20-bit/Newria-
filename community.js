@@ -32,14 +32,25 @@ function write(d) {
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
 const counts = m => { const out = {}; for (const [e, ids] of Object.entries(m.reacts || {})) if (ids.length) out[e] = ids.length; return out; };
 const view = (m, uid, users) => {
-  const v = { id: m.id, name: m.name, text: m.text, image: m.image || '', at: m.at, reactions: counts(m), team: !m.uid, mine: !!uid && m.uid === uid };
+  const v = { id: m.id, name: m.name, text: m.text, image: m.image ? '/api/community?img=' + encodeURIComponent(m.id) : '', at: m.at, reactions: counts(m), team: !m.uid, mine: !!uid && m.uid === uid };
   if (m.uid && users) { const b = badgesOf(m.uid, users); if (b) v.badges = b; }   /* earned badges the writer chose to show (badges.js) */
   return v;
 };
 const badgesOf = (uid, users) => { try { return require('./badges').publicFor(uid, users); } catch (e) { return null; } };
 
+/* One photo at a time: the lists send a link for each photo, so the browser downloads it only when it is shown. */
+function sendPhoto(res, data) {
+  const m = /^data:image\/jpeg;base64,(.+)$/.exec(data || '');
+  if (!m) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  const body = Buffer.from(m[1], 'base64');
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': body.length, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  res.end(body);
+}
+const wanted = req => new URL(req.url, 'http://x').searchParams.get('img');
+
 module.exports = async function handleCommunity(req, res, user, accounts) {
   const users = () => { try { return typeof accounts === 'function' ? accounts() : []; } catch (e) { return []; } };
+  if (req.method === 'GET' && wanted(req)) { const m = read().messages.find(x => x.id === wanted(req)); return sendPhoto(res, m && m.image); }
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
   let body;
   try {

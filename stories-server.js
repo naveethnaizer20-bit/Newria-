@@ -71,15 +71,27 @@ const showComment = (c, uid) => ({ id: c.id || '', name: c.name, photo: c.photo 
 
 const badgesOf = (uid, users) => { try { return require('./badges').publicFor(uid, users); } catch (e) { return null; } };   /* earned badges the writer chose to show (badges.js) */
 
+/* One photo at a time: the lists send a link for each photo, so the browser downloads it only when it is shown. */
+function sendPhoto(res, data) {
+  const m = /^data:image\/jpeg;base64,(.+)$/.exec(data || '');
+  if (!m) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  const body = Buffer.from(m[1], 'base64');
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': body.length, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  res.end(body);
+}
+const wanted = req => new URL(req.url, 'http://x').searchParams.get('img');
+
 module.exports = async (req, res, user, accounts) => {
   const users = () => { try { return typeof accounts === 'function' ? accounts() : []; } catch (e) { return []; } };
   const uid = user ? String(user.id || user.email) : '';
   const live = list => list.filter(s => Date.now() - s.at < 864e5);
   try {
     if (req.method === 'GET') {
+      const photo = wanted(req);
+      if (photo) { const s = live(read().stories).find(y => y.id === photo && y.approved !== false); return sendPhoto(res, s && s.image); }
       const d = read(), counts = {}, liked = [];
       for (const [k, ids] of Object.entries(d.likes)) { counts[k] = ids.length; if (uid && ids.includes(uid)) liked.push(k); }
-      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, badges: badgesOf(owner, users()) || undefined, comments: (s.comments || []).filter(c => !c.reported).map(c => showComment(c, uid)), mine: !!uid && owner === uid })) });
+      return send(res, 200, { counts, liked, stories: live(d.stories).filter(s => s.approved !== false).map(({ uid: owner, ...s }) => ({ ...s, image: s.image ? '/api/stories?img=' + encodeURIComponent(s.id) : '', badges: badgesOf(owner, users()) || undefined, comments: (s.comments || []).filter(c => !c.reported).map(c => showComment(c, uid)), mine: !!uid && owner === uid })) });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed.' });
     let raw = '';

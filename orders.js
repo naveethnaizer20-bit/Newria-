@@ -108,8 +108,16 @@ function catalog() {
       const body = html.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : m.index + 200000);
       const vol = (body.match(/<span>\s*Volume\s*<\/span>\s*<strong[^>]*>([^<]*)<\/strong>/) || [])[1];
       const id = attr('id'), price = Number(attr('price'));
-      if (id && price > 0) c.products[id] = { price, vol: vol ? unescapeHtml(vol).trim() : '', key: (attr('brand') + '|' + attr('name')).toLowerCase() };
+      if (id && price > 0) c.products[id] = { price, vol: vol ? unescapeHtml(vol).trim() : '', key: (attr('brand') + '|' + attr('name')).toLowerCase(),
+        name: attr('name'), brand: attr('brand'),
+        sk: /class="[^"]*\bnw-sk\b/.test(m[0]), sizes: attr('sizes').split(' / ').filter(Boolean) };
     });
+    /* skincare size buttons (js/nw-sk-after.js) and makeup sizes / shades (js/nw-mk-data.js) have their own prices */
+    c.skin = {}; c.mk = {};
+    c.list = {};
+    try { c.list = JSON.parse((html.match(/var listPrices = (\{.*\});/) || [])[1] || '{}'); } catch (e) { console.error('fixed price list:', e.message); }
+    try { c.skin = JSON.parse((html.match(/var skin = (\{[^}]*\});/) || [])[1] || '{}'); } catch (e) { console.error('skin size list:', e.message); }
+    try { c.mk = JSON.parse((html.match(/window\.NW_MK\s*=\s*(\{[\s\S]*?\]\});/) || [])[1] || '{}'); } catch (e) { console.error('makeup price list:', e.message); }
     const codes = (html.match(/discountCodes:\s*\{([^}]*)\}/) || [])[1] || '';
     for (const m of codes.matchAll(/'([^']+)':\s*(\d+)/g)) c.codes[m[1].toUpperCase()] = Number(m[2]);
     const fees = html.match(/deliveryFees:\s*\{\s*colombo:\s*(\d+),\s*other:\s*(\d+)/);
@@ -119,10 +127,50 @@ function catalog() {
     return c;
   } catch (e) { console.error('price list error:', e.message); return null; }
 }
+/* does the line's name belong to the product it is priced as? */
+function sameProduct(c, i) {
+  const [pid, ...rest] = String(i.id).split('|').filter(x => x !== 'pre'), p = c.products[pid];
+  const n = v => String(v || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
+  const parts = String(i.name).split(' · ');
+  if (!p || !p.name) return !!p;
+  if (n(parts[0]) !== n(p.name) || n(i.brand) !== n(p.brand)) return false;
+  const vol = !c.mk[pid] && p.vol && rest[0];
+  return !vol || parts.length < 2 || parts.includes(vol);
+}
 /* the real price of one cart line (id looks like "sk3|100ml|shade"), or 0 if it cannot be found */
 function unitPrice(c, id) {
   const [pid, vol] = String(id).split('|').filter(x => x !== 'pre'), p = c && Object.prototype.hasOwnProperty.call(c.products, pid) ? c.products[pid] : null;
   if (!p) return 0;
+  /* a price the owner set in the Admin dashboard wins (see stock.js) */
+  const set = stock() && stock().prices ? stock().prices() : {};
+  let line = String(id).replace(/\|pre$/, '');
+  if (!c.mk[pid] && p.vol && !vol) line = pid + '|' + p.vol;
+  if (Object.prototype.hasOwnProperty.call(set, line)) {
+    return set[line];
+  }
+  if (Object.prototype.hasOwnProperty.call(c.list, pid)) {   /* js/nw-sk-after.js listPrices */
+    const f = c.list[pid];
+    if (typeof f === 'number') return !vol || vol === p.vol || p.sizes.includes(vol) ? f : 0;
+    return f[vol || p.vol] || 0;
+  }
+  if (c.mk[pid]) {   /* makeup: build each cart id the way the shop page does and take that choice's price */
+    const want = String(id).replace(/\|pre$/, ''), opts = c.mk[pid];
+    for (const [size, shades] of opts) {
+      const v = opts.length > 1 || /\d ?(ml|g)\b/.test(size) ? size : '';
+      for (const x of shades) {   /* x[5]: the hidden size label of shades that have their own price */
+        const vx = x[5] || v;
+        if (want === pid + (vx ? '|' + vx : '') + (x[0] ? '|' + x[0].replace(/[^a-z0-9]/gi, '') : '')) return x[3];
+      }
+    }
+    return 0;   /* a makeup size / shade we do not sell */
+  }
+  if ((p.sk || c.skin[pid]) && vol && p.vol && vol !== p.vol) {   /* same sum as js/nw-sk-after.js */
+    const opt = c.sizes[p.key], listed = p.price;
+    if (!p.sizes.includes(vol) && !(opt && opt.sizes.includes(vol))) return 0;
+    if (listed === 1190 || !parseFloat(vol) || !parseFloat(p.vol)) return listed;
+    const supplier = listed / 1.7 * Math.pow(parseFloat(vol) / parseFloat(p.vol), 0.25);
+    return Math.round(Math.max(3000, Math.min(3800, Math.round(supplier / 100) * 100)) * 1.7);
+  }
   if (!p.vol || !vol || vol === p.vol) return p.price;
   const opt = c.sizes[p.key];
   if (!opt || !opt.sizes.includes(vol)) return 0;
@@ -209,6 +257,14 @@ module.exports = async function handleOrders(req, res, user) {
       /* points used at checkout: only for signed-in customers, never more than they have or than the items cost */
       let pointsUsed = 0;
       const c = catalog(), warn = [];
+      /* customers only: never take an order whose price or product cannot be confirmed, or one that costs more than they were shown */
+      if (!isAdmin(user) && c && Object.keys(c.products).length) {
+        for (const i of items) {
+          const real = unitPrice(c, i.id);
+          if (!real || !sameProduct(c, i)) return send(res, 409, { error: 'We could not confirm the price of ' + i.name + '. Please remove it from your bag, refresh the page and add it again.' });
+          if (real > i.price) return send(res, 409, { error: 'The price of ' + i.name + ' is now LKR ' + real.toLocaleString('en-US') + '. Please refresh the page and check your bag.' });
+        }
+      }
       items.forEach(i => {
         const real = unitPrice(c, i.id);
         if (!real) warn.push('Price of "' + i.name + '" could not be checked.');
@@ -386,6 +442,7 @@ module.exports = async function handleOrders(req, res, user) {
     return send(res, 500, { error: 'Something went wrong. Please try again.' });
   }
 };
+module.exports.unitPrice = unitPrice;
 module.exports.read = read;
 module.exports.adminView = adminView;   /* used by slips.js */
 module.exports.addPoints = addPoints;   /* used by admin.js */

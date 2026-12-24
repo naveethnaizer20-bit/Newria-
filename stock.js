@@ -14,6 +14,8 @@ const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'stock.json');
+const PRICES = path.join(DATA_DIR, 'prices.json');   /* prices the owner set in the Admin dashboard: { "cart line id": rupees } */
+function prices() { try { return JSON.parse(fs.readFileSync(PRICES, 'utf8')).prices || {}; } catch (e) { return {}; } }
 const roles = require('./roles');
 const mail = require('./mail');
 const control = require('./control');
@@ -88,12 +90,12 @@ function limited(key, max, ms) {
 
 async function handleStock(req, res, user) {
   try {
-    if (req.method === 'GET') return send(res, 200, { stock: read().stock, sold: sold() }, { 'Cache-Control': 'public, max-age=30' });
+    if (req.method === 'GET') return send(res, 200, { stock: read().stock, sold: sold(), prices: prices() }, { 'Cache-Control': 'no-cache' });
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     let body;
     try {
       let raw = '';
-      for await (const chunk of req) { raw += chunk; if (raw.length > 20000) return send(res, 413, { error: 'Too large.' }); }
+      for await (const chunk of req) { raw += chunk; if (raw.length > 60000) return send(res, 413, { error: 'Too large.' }); }
       body = JSON.parse(raw || '{}');
     } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
     const key = norm(body.key).slice(0, 160);
@@ -112,6 +114,25 @@ async function handleStock(req, res, user) {
     }
 
     if (!isAdmin(user)) return send(res, 403, { error: 'Admins only.' });
+
+    if (body.action === 'price') {   /* owner only: a number sets the price, null goes back to the listed price */
+      if (!roles.isOwner(user)) return send(res, 403, { error: 'Only the owner can change prices.' });
+      const list = Object.entries(body.changes && typeof body.changes === 'object' ? body.changes : {});
+      if (!list.length || list.length > 400) return send(res, 400, { error: 'Nothing to save.' });
+      const all = new Map(Object.entries(prices()));
+      for (const [k, v] of list) {
+        if (!k || k.length > 80 || k === '__proto__' || /[\u0000-\u001f<>]/.test(k)) return send(res, 400, { error: 'Unknown product.' });
+        if (v === null) all.delete(k);
+        else if (!Number.isInteger(v) || v < 1 || v > 10000000) return send(res, 400, { error: 'Type a whole number of rupees.' });
+        else all.set(k, v);
+      }
+      const out = Object.fromEntries(all);
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(PRICES + '.tmp', JSON.stringify({ prices: out }));
+      fs.renameSync(PRICES + '.tmp', PRICES);
+      control.log(user.email, 'Price ' + list[0][0] + (list.length > 1 ? ' and ' + (list.length - 1) + ' more' : '') + ' set to ' + (list[0][1] === null ? 'the listed price' : 'LKR ' + list[0][1]));
+      return send(res, 200, { ok: true, prices: out });
+    }
 
     if (body.action === 'set') {
       if (!key) return send(res, 400, { error: 'Unknown product.' });
@@ -147,3 +168,4 @@ module.exports = handleStock;
 module.exports.adjust = adjust;
 module.exports.itemKey = itemKey;
 module.exports.unavailable = unavailable;
+module.exports.prices = prices;
