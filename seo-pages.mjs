@@ -32,7 +32,9 @@ const CATS = [
   ['products-type-eyebrow', 'eyebrow-pencils', 'Eyebrow Pencils', 'Fine and slanted brow pencils for natural looking brows.'],
   ['products-type-palette', 'eyeshadow-palettes', 'Eyeshadow Palettes', 'Neutral and colourful palettes for quick day looks and full evening eyes.'],
   ['products-type-blush', 'blush', 'Blush', 'Powder, cream and liquid blush for a fresh flush of colour.'],
-  ['products-type-eye', 'eye-care', 'Eye Creams and Eye Care', 'Creams, serums and patches made for the thin skin around your eyes.'],
+  ['products-type-eye', 'eye-care', 'Eye and Neck Care', 'Creams, serums and patches made for the delicate skin of the eyes and neck.'],
+  ['products-type-mist', 'face-mists', 'Face Mists', 'Fine mists to refresh and hydrate skin during the day or between routine steps.'],
+  ['products-type-oil', 'face-oils', 'Face Oils', 'Oils to seal in moisture. Use a few drops as one of the last steps at night.'],
   ['products-type-treatment', 'treatments', 'Spot Treatments and Patches', 'Targeted care for blemishes and marks, used only where you need it.'],
   ['products-type-exfoliator', 'exfoliators', 'Face Exfoliators', 'Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.'],
   ['products-type-cleansing-oil', 'cleansing-oils-and-balms', 'Cleansing Oils and Balms', 'The first cleanse at night, to loosen sunscreen and makeup before your face wash.'],
@@ -53,7 +55,6 @@ const CATS = [
   ['products-body-soap', 'soap', 'Soap', 'Bar soaps and beauty bars.'],
   ['products-body-exfoliant', 'body-scrubs', 'Exfoliants and Scrubs', 'Scrubs and exfoliants for smoother skin. Be gentle and avoid broken skin.'],
   ['products-body-baby', 'baby-care', 'Baby Care', 'Gentle washes, soaps and care for babies.'],
-  ['products-body-eye', 'eye-and-neck-care', 'Eye and Neck Care', 'Care for the delicate skin of the eyes and neck.'],
   ['products-body-intimate', 'intimate-care', 'Intimate Care', 'Washes made for external use on the intimate area.'],
   ['products-body-oral', 'oral-care', 'Oral Care', 'Mouthwash and other daily care for teeth and gums.'],
   ['products-body-supplement', 'supplements', 'Supplements', 'Read the label and ask a doctor or pharmacist before you start any supplement.'],
@@ -323,7 +324,7 @@ const BY_PAGE = [
   ['lip', 'products-type-lipgloss'], ['lip', 'products-type-lipoil'], ['base', 'products-type-foundation'], ['base', 'products-type-concealer'],
   ['cheek', 'products-type-blush'], ['cheek', 'products-type-bronzer'], ['cheek', 'products-type-highlighter'], ['cheek', 'products-type-contour'], ['powder', 'products-type-powder'],
   ['eyes', 'products-type-palette'], ['eyes', 'products-type-eyebrow'], ['eyes', 'products-type-eyeliner'], ['eyes', 'products-type-mascara'],
-  ['serum', 'products-type-serum'], ['cream', 'products-type-moisturizer'], ['peeling', 'products-type-exfoliator'],
+  ['faceoil', 'products-type-oil'], ['toner', 'products-type-mist'], ['serum', 'products-type-serum'], ['cream', 'products-type-moisturizer'], ['peeling', 'products-type-exfoliator'],
   ['scrub', 'products-body-exfoliant'], ['bodywash', 'products-body-soap'], ['lotion', 'products-body-care'], ['lotion', 'products-type-body'], ['set', 'products-body-sets']
 ];
 /* these pages always win over the words in the name */
@@ -374,12 +375,12 @@ function addLists(pub, products, pages) {
     if (!pages.has(id)) pages.set(id, []);
     if (!pages.get(id).includes(p)) pages.get(id).push(p);
   };
-  const add = (id, name, brand, price, desc, ing, meta, size, texture, on) => {
+  const add = (id, name, brand, price, desc, ing, meta, size, texture, on, common) => {
     brand = brandName(brand);
     const k = key(brand) + '|' + key(name);
     let p = byKey.get(k);
     if (!p) {
-      p = { id, name, brand, price, meta: size ? [...meta, ['Volume', text(size)]] : meta, size, desc: text(desc), ing: text(ing), texture: text(texture), imgs: [], makeup: false, on: new Set() };
+      p = { id, name, brand, price, meta: size ? [...meta, ['Volume', text(size)]] : meta, size, desc: text(desc), ing: text(ing), common: text(common || ''), texture: text(texture), imgs: [], makeup: false, on: new Set() };
       byKey.set(k, p); products.push(p);
     }
     byId.set(id, p);
@@ -388,9 +389,9 @@ function addLists(pub, products, pages) {
   for (const [id, list] of pages) for (const p of list) p.on.add(id);
   const sk = path.join(pub, 'js', 'nw-sk-data.js'), cat = path.join(pub, 'js', 'nw-cat-data.js');
   if (fs.existsSync(sk)) for (const r of readList(sk, 'var D'))
-    add(r[0], r[1], r[2], r[3], r[4], r[5], [['Skin Type', text(r[6])]], String(r[7]).split(' / ')[0], r[8], ['products-skincare-allproducts', 'products-type-' + r[9], 'brand-skincare-' + r[10]]);
+    add(r[0], r[1], r[2], r[3], r[4], r[5], [['Skin Type', text(r[6])]], String(r[7]).split(' / ')[0], r[8], ['products-skincare-allproducts', 'products-type-' + r[9], 'brand-skincare-' + r[10]], r[11]);
   if (fs.existsSync(cat)) {
-    for (const r of readList(cat, 'var D')) add(r[0], r[1], r[2], r[3], r[4], r[5], [['Type', text(r[6])]], String(r[7]), r[8], [r[9], r[10], r[11]]);
+    for (const r of readList(cat, 'var D')) add(r[0], r[1], r[2], r[3], r[4], r[5], [['Type', text(r[6])]], String(r[7]), r[8], [r[9], r[10], r[11]], r[12]);
     for (const [id, on] of readList(cat, 'REUSE')) if (byId.has(id)) on.forEach(x => put(byId.get(id), x));
   }
   const used = new Set();
@@ -431,6 +432,7 @@ function readShop(html) {
         size: (meta.find(x => x[0] === 'Volume') || [])[1] || '',
         desc: text(pick(line, /<p class="description">(.*?)<\/p>/)),
         ing: text(pick(line, /<p class="ingredients">(.*?)<\/p>/)).replace(/^Key ingredients:\s*/i, ''),
+        common: text(pick(line, /<p class="common">(.*?)<\/p>/)).replace(/^Typical base ingredients:\s*/i, ''),
         texture: text(pick(line, /<div class="texture-text"><h4>Texture<\/h4><p>(.*?)<\/p>/)),
         imgs: [...line.matchAll(/<img class="product-photo"[^>]*?src="([^"]+)"/g)].map(x => '/' + x[1].replace(/^\//, '')),
         makeup: false, on: new Set()
@@ -562,7 +564,7 @@ export function build(pub = PUB) {
 <p class="pr">${lkr(p.price)}</p><p class="sm">${p.size ? 'Price for ' + esc(p.size) + '. ' : ''}Other sizes or shades may be priced differently.</p>
 <a class="buy" href="/?p=${encodeURIComponent(p.id)}">See stock and buy</a><p class="sm">Delivery across Sri Lanka: 1 to 3 working days in Colombo and suburbs, 3 to 5 outside Colombo. <a href="/shipping.html">Delivery details</a></p>
 <h2>About this product</h2><p>${esc(p.desc)}</p></div></div>
-<h2>Details</h2><dl>${p.meta.map(x => `<dt>${esc(x[0] === 'Volume' ? 'Size' : x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}${p.texture ? `<dt>Texture</dt><dd>${esc(p.texture)}</dd>` : ''}${p.ing ? `<dt>Key ingredients</dt><dd>${esc(p.ing)}</dd>` : ''}</dl>
+<h2>Details</h2><dl>${p.meta.map(x => `<dt>${esc(x[0] === 'Volume' ? 'Size' : x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}${p.texture ? `<dt>Texture</dt><dd>${esc(p.texture)}</dd>` : ''}${p.ing ? `<dt>Key ingredients</dt><dd>${esc(p.ing)}</dd>` : ''}${p.common ? `<dt>Typical base ingredients</dt><dd>${esc(p.common)}</dd>` : ''}</dl>
 ${how ? `<h2>How to use</h2><ol class="how">${how.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="sm">${p.on.has('products-body-supplement') ? 'Always follow the label on your pack.' : 'Always follow the directions on your pack. Stop using it if your skin reacts badly.'}</p>` : ''}
 ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
 <h2>Browse more</h2><ul class="links"><li><a href="${p.b.url}">All ${esc(p.brand)}</a></li>${inCats.map(x => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}</ul></main>`
