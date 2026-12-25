@@ -1578,6 +1578,8 @@
             ['🛡️', 'Moderation', 'Reported Community messages', adModeration],
             ['🎀', 'Limited stickers', 'Months, pages and stats', adStickers]
         ];
+        T.splice(1, 0, ['🧾', 'Supplier list', 'Daily order list to copy and send', function () { if (window.NewriaSupplierList) NewriaSupplierList(); }]);
+        if (owner()) T.push(['✏️', 'Edit products', 'Add, remove and edit', function () { if (window.NewriaProductEditor) NewriaProductEditor(); }]);
         if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
         if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
@@ -1701,28 +1703,21 @@
         q.onkeydown = function (e) { if (e.key === 'Enter') go.click(); };
         var sr = el('div', 'ad-search'); sr.append(q, go); b.append(sr, count, out, more); load(true);
     }
-    /* one customer's account: details, password, sign out, pause, private note */
+    /* one customer's account: password, sign out, private note */
     function adAccount(b, u) {
         var c = el('div', 'x-card'), msg = el('p', 'ad-sub');
         function field(label, value, max) { var i = el('input', 'bd-find'); i.type = 'text'; i.value = value || ''; i.placeholder = label; i.maxLength = max; i.setAttribute('aria-label', label); return i; }
         async function act(body, done) {
             msg.textContent = 'Saving…';
-            var full = Object.assign({ id: u.id }, body), x = body.action === 'edit' ? await NewriaCode.send('customer', 'admin', full, true) : await api('admin', full);
+            var x = await api('admin', Object.assign({ id: u.id }, body));
             msg.textContent = x && x.ok ? done : (x && x.error) || 'Could not save.';
             return x && x.ok;
         }
-        var name = field('Full name', u.name, 100), phone = field('Phone number', u.phone, 30), note = field('Private note (the customer never sees it)', u.note, 500);
-        var pause = btn('', async function () {
-            if (!u.suspended && !pause.dataset.sure) { pause.dataset.sure = '1'; pause.textContent = 'Tap again to pause this account'; return; }
-            if (await act({ action: 'suspend', on: !u.suspended }, u.suspended ? 'Account reopened ✓' : 'Account paused ✓ They are signed out and cannot sign in or order.')) { u.suspended = !u.suspended; delete pause.dataset.sure; draw(); }
-        }, 'alt');
-        function draw() { pause.textContent = u.suspended ? '▶ Reopen account' : '⏸ Pause account'; }
-        draw();
+        var note = field('Private note (the customer never sees it)', u.note, 500);
         var rw = el('div', 'nwx-btns'); rw.style.flexDirection = 'column';
         rw.append(btn('✉️ Send password reset email', function () { act({ action: 'sendReset' }, 'Reset email sent ✓'); }, 'alt'),
-            btn('Sign out on all devices' + (u.devices ? ' (' + u.devices + ')' : ''), function () { act({ action: 'signout' }, 'Signed out ✓'); }, 'alt'), pause);
-        c.append(el('b', '', 'Account' + (u.suspended ? ' · paused' : '')), name, phone,
-            btn('Save details', function () { act({ action: 'edit', name: name.value, phone: phone.value }, 'Details saved ✓'); }), note,
+            btn('Sign out on all devices' + (u.devices ? ' (' + u.devices + ')' : ''), function () { act({ action: 'signout' }, 'Signed out ✓'); }, 'alt'));
+        c.append(el('b', '', 'Account' + (u.suspended ? ' · paused' : '')), note,
             btn('Save note', function () { act({ action: 'note', note: note.value }, 'Note saved ✓'); }, 'alt'), rw, msg);
         b.append(c);
     }
@@ -1748,16 +1743,12 @@
         var p = card('Payment'), cod = toggle(p, 'Cash on delivery', s.cod !== false), bank = toggle(p, 'Bank transfer', s.bank !== false);
         var cd = toggle(p, 'Card payments', s.card === true), kk = toggle(p, 'Koko', s.koko === true), mp = toggle(p, 'Mintpay', s.mintpay === true), pz = toggle(p, 'Payzy', s.payzy === true);
         p.append(el('small', '', 'Card, Koko, Mintpay and Payzy orders are reserved and you send the customer the payment link.'));
-        var bi = s.bankInfo || {}, bk = input(p, 'Bank', bi.bank), an = input(p, 'Account name', bi.accountName), no = input(p, 'Account number', bi.accountNumber), br = input(p, 'Branch', bi.branch);
-        var ct = card('Contact'), wa = input(ct, 'Shop WhatsApp number', s.whatsapp, 'tel'), em = input(ct, 'Shop email address', s.email || 'newria.lk@gmail.com', 'email'), ig = input(ct, 'Instagram name', s.instagram || 'newria.lk');
-        ct.append(el('small', '', '🔒 Changing contact or bank details needs a security code sent to your email.'));
-        var emailWas = s.email || '', igWas = s.instagram || '';
         var msg = el('p', 'ad-sub'), sv = btn('Save settings', async function () {
             sv.disabled = true; msg.textContent = 'Saving…';
-            var x = await NewriaCode.send('shop', 'admin', { action: 'saveShop', settings: { card: cd.checked, koko: kk.checked, mintpay: mp.checked, payzy: pz.checked,
-                email: !emailWas && em.value.trim() === 'newria.lk@gmail.com' ? '' : em.value, instagram: !igWas && ig.value.trim() === 'newria.lk' ? '' : ig.value, pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
+            var x = await api('admin', { action: 'saveShop', settings: { card: cd.checked, koko: kk.checked, mintpay: mp.checked, payzy: pz.checked,
+                pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
                 codes: [].map.call(rows.children, function (w) { var i = w.querySelectorAll('input'); return [i[0].value, i[1].value]; }),
-                cod: cod.checked, bank: bank.checked, bankInfo: { bank: bk.value, accountName: an.value, accountNumber: no.value, branch: br.value }, whatsapp: wa.value } });
+                cod: cod.checked, bank: bank.checked } });
             sv.disabled = false; msg.textContent = x && x.ok ? 'Saved ✓' : (x && x.error) || 'Could not save.';
         });
         b.append(sv, msg);
@@ -1830,22 +1821,14 @@
             }
             cs.append(tg('Hide their badges from other customers', u.hidden, 'hideBadges', 'hide'), tg('Block them from sending friend requests', u.blocked, 'block', 'block'));
             b.append(cs);
-            var dc = el('div', 'x-card'); dc.append(el('b', '', 'Data request'), el('small', '', 'When a customer asks for a copy of their data or asks you to delete it.'));
+            var dc = el('div', 'x-card'); dc.append(el('b', '', 'Data request'), el('small', '', 'When a customer asks for a copy of their data.'));
             var m2 = el('p', 'ad-sub');
             var ex = btn('⬇ Download their data', async function () {
                 m2.textContent = 'Preparing…'; var x = await api('admin', { action: 'export', id: u.id });
                 if (!x || !x.ok) { m2.textContent = (x && x.error) || 'Could not export.'; return; }
                 download(new Blob([JSON.stringify(x.customer, null, 2)], { type: 'application/json' }), 'newria-customer-' + String(u.email).replace(/[^a-z0-9]/gi, '-') + '.json'); m2.textContent = 'Downloaded ✓';
             }, 'alt');
-            var del = btn('Delete this customer', async function () {
-                if (!conf.value) { conf.hidden = false; conf.focus(); m2.textContent = 'Type DELETE in the box and tap again. This cannot be undone. Their orders stay for your records.'; return; }
-                if (conf.value !== 'DELETE') { m2.textContent = 'Please type DELETE in capital letters.'; return; }
-                del.disabled = true; var x = await NewriaCode.send('customer', 'admin', { action: 'delete', id: u.id, confirm: 'DELETE' }, true); del.disabled = false;
-                if (x && x.ok) { m2.textContent = 'Deleted ✓'; dc.querySelectorAll('button').forEach(function (z) { z.disabled = true; }); } else m2.textContent = (x && x.error) || 'Could not delete.';
-            });
-            del.classList.add('ad-danger');
-            var conf = el('input', 'bd-find'); conf.type = 'text'; conf.placeholder = 'Type DELETE'; conf.hidden = true; conf.setAttribute('aria-label', 'Type DELETE to confirm');
-            var rw = el('div', 'nwx-btns'); rw.style.flexDirection = 'column'; rw.append(ex, conf, del);
+            var rw = el('div', 'nwx-btns'); rw.style.flexDirection = 'column'; rw.append(ex);
             dc.append(rw, m2); b.append(dc);
         }
     }

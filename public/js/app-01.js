@@ -87,7 +87,8 @@
             const vol = card.dataset.vol || '';
             const shade = card.dataset.shade || '';
             const key = (vol ? id + '|' + vol : id) + (shade ? '|' + shade.replace(/[^a-z0-9]/gi, '') : '') + (pre ? '|pre' : '');
-            const existing = cart.find(item => item.id === key);
+            const fullName = (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre-order' : '');
+            const existing = cart.find(item => item.id === key) || cart.find(item => item.brand === brand && item.name === fullName);
             if (existing) {
                 existing.qty += 1;
             } else {
@@ -1627,7 +1628,7 @@
         // (checked against brand and retailer listings). Anything not listed is sold in one size, shown as a single chip.
         // 'prices' = exact price for a size (LKR). Other sizes get an ESTIMATED price: replace with real prices here.
         const SIZE_OPTIONS = {
-            'rhode|glazing milk ceramide facial essence': { sizes: ['50ml', '65ml', '124ml'], prices: { '50ml': 14890, '65ml': 12591, '124ml': 17901 } },
+            'rhode|glazing milk ceramide facial essence': { sizes: ['50ml', '65ml', '124ml'], prices: { '50ml': 14890, '65ml': 15690, '124ml': 17901 } },
             'rare beauty|soft pinch liquid blush': { sizes: ['7.5 ml​', '7.5 ml​​', '7.5 ml​​​', '3.2 ml mini​', '3.2 ml mini​​', '3.2 ml mini​​​'], prices: { '7.5 ml​': 16821, '7.5 ml​​': 18690, '7.5 ml​​​': 14841, '3.2 ml mini​': 13690, '3.2 ml mini​​': 12490, '3.2 ml mini​​​': 10341 } },
             'rare beauty|soft pinch tinted lip oil': { sizes: ['3 ml​'], prices: { '3 ml​': 13491 } },
             'rhode|peptide lip tint': { sizes: ['10 ml​'], prices: { '10 ml​': 13041 } },
@@ -1660,6 +1661,7 @@
             'beauty of joseon|glow serum: propolis + niacinamide': { sizes: ['10ml', '30ml', '60ml'] },
             'beauty of joseon|relief sun: rice + probiotics spf 50+': { sizes: ['10ml', '30ml', '50ml'] }
         };
+        if (window.nwAliasSizes) nwAliasSizes(SIZE_OPTIONS);
         const volNum = v => parseFloat(v);
         function sizeKey(card) { return (card.dataset.brand + '|' + card.dataset.name).replace(/&amp;/g, '&').toLowerCase(); }
         function sizePrice(card, opt, base, vol) {

@@ -214,27 +214,29 @@
         if (kind === 'rain') { wx.style.setProperty('--a', '#e8f0ff'); wx.style.setProperty('--b', '#c4d8ff'); }
         else if (night) { wx.style.setProperty('--a', '#e9e6fb'); wx.style.setProperty('--b', '#cfc9f2'); }
         else if (kind === 'humid' || kind === 'calm') { wx.style.setProperty('--a', '#e6f7ea'); wx.style.setProperty('--b', '#bfe8c8'); }
-        var talk = el('div', 'tip-talk'), bub = el('div', 'nwx-bubble');
-        bub.append(el('b', '', 'Today’s tip'), document.createTextNode(tip[0] + ' ' + tip[1]));
-        var go = el('div', 'nwx-btns'); go.append(btn(LABEL[WANT], function () { goPage('products-type-' + WANT); }));
-        bub.append(go);
-        talk.append(catPic('wink', 88), bub);
+        var talk = el('div', 'tip-talk'), bub = el('div', 'nwx-bubble tip-cat');
         var credit = el('small', 'tip-credit', 'Weather data: MET Norway');
-        /* one pick for every other category, chosen from the same weather */
-        var wetDay = wet, hot = !night;
-        var MORE = [
-            ['💋', 'Lipcare', night ? 'Finish with a lip mask so lips stay soft overnight.' : uv >= 3 ? 'Use a lip balm with SPF and reapply after eating.' : 'Keep a lip balm handy and reapply through the day.', night ? 'products-lip-mask' : 'products-lip-balm', night ? 'Shop lip masks' : 'Shop lip balms'],
-            ['💇', 'Haircare', wetDay ? 'Wash rain off your scalp with a gentle shampoo and dry it well.' : night ? 'Smooth a little oil or serum on dry ends.' : 'Sweat and sun dry hair out. Condition after you shampoo.', wetDay ? 'products-hair-shampoo' : 'products-hair-treatment', wetDay ? 'Shop shampoos' : 'Shop conditioners'],
-            ['🛁', 'Body care', night ? 'Rinse off the day and moisturize before bed.' : 'Shower off sweat with a gentle wash and moisturize while damp.', 'products-body-care', 'Shop body care'],
-            ['💊', 'Supplements', 'Take them as the label says. Ask a pharmacist before starting a new one.', 'supplements-category', 'Shop supplements']
+        /* one bubble: the cat goes through every category in order, each with a button to the matching product type */
+        var TIPS5 = [
+            ['Skincare', tip[0] + ' ' + tip[1], 'products-type-' + WANT, LABEL[WANT]],
+            ['Lipcare', night ? 'Finish with a lip mask so lips stay soft overnight.' : uv >= 3 ? 'Use a lip balm with SPF and reapply after eating.' : 'Keep a lip balm handy and reapply through the day.', night ? 'products-lip-mask' : 'products-lip-balm', night ? 'Shop lip masks' : 'Shop lip balms'],
+            ['Haircare', wet ? 'Wash rain off your scalp with a gentle shampoo and dry it well.' : night ? 'Smooth a little oil or serum on dry ends.' : 'Sweat and sun dry hair out. Condition after you shampoo.', wet ? 'products-hair-shampoo' : 'products-hair-treatment', wet ? 'Shop shampoos' : 'Shop conditioners & treatments'],
+            ['Bodycare & more', night ? 'Rinse off the day and moisturize before bed.' : 'Shower off sweat with a gentle wash and moisturize while damp.', 'products-body-care', 'Shop body care'],
+            ['Supplements', 'Take them as the label says. Ask a pharmacist before starting a new one.', 'supplements-category', 'Shop supplements']
         ];
-        var more = el('div', 'tip-more');
-        MORE.forEach(function (m) {
-            var row = el('div', 'tip-row'), tx = el('div');
-            tx.append(el('b', '', m[0] + ' ' + m[1]), document.createTextNode(m[2]));
-            row.append(tx, btn(m[4], function () { goPage(m[3]); })); more.append(row);
+        var stack = el('div', 'tip-stack'), dots = el('div', 'tip-dots'), at = 0;
+        TIPS5.forEach(function (m, i) {
+            var slide = el('div', 'tip-slide' + (i ? '' : ' on')), go = el('div', 'nwx-btns');
+            go.append(btn(m[3], function () { goPage(m[2]); }));
+            slide.append(el('b', '', 'Today’s tip · ' + m[0]), document.createTextNode(m[1]), go); stack.append(slide);
+            var d = el('button', i ? '' : 'on'); d.type = 'button'; d.setAttribute('aria-label', m[0] + ' tip'); d.onclick = function () { pick(i); hold = Date.now() + 20000; }; dots.append(d);
         });
-        box.append(wx, talk, more, credit); sec.append(box);
+        function pick(i) { at = i; Array.prototype.forEach.call(stack.children, function (c, k) { c.classList.toggle('on', k === i); }); Array.prototype.forEach.call(dots.children, function (c, k) { c.classList.toggle('on', k === i); }); }
+        var hold = 0; clearInterval(window.nwTipTimer);
+        window.nwTipTimer = setInterval(function () { if (!document.hidden && Date.now() > hold && sec.offsetParent) pick((at + 1) % TIPS5.length); }, 6000);
+        bub.append(stack, dots);
+        talk.append(catPic('wink', 88), bub);
+        box.append(wx, talk, credit); sec.append(box);
     }
 
     /* =========================================================

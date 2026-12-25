@@ -6,17 +6,26 @@
     function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function me() { try { return currentUser; } catch (e) { return null; } }
     function store() { return 'nwWish:' + (me() ? (me().id || me().email) : 'guest'); }
-    function read() { try { return JSON.parse(localStorage.getItem(store())) || []; } catch (e) { return []; } }
+    /* the same product has a card on several pages, so the list goes by brand and name, not by card */
+    function kk(x) { return (String(x.brand) + '|' + String(x.name)).toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9|]/g, ''); }
+    function uniq(a) { var seen = {}; return a.filter(function (x) { var k = kk(x); return seen[k] ? false : (seen[k] = 1); }); }
+    function read() { try { return uniq(JSON.parse(localStorage.getItem(store())) || []); } catch (e) { return []; } }
     function write(a) { try { localStorage.setItem(store(), JSON.stringify(a)); } catch (e) {} }
-    var has = function (id) { return read().some(function (x) { return x.id === id; }); };
+    var has = function (id) { if (!read().length) return false; var p = info(id), k = p && kk(p); return read().some(function (x) { return x.id === id || kk(x) === k; }); };
     function card(id) { return document.querySelector('.page .product-display-card[data-id="' + CSS.escape(id) + '"]'); }
     function info(id) {
         var c = card(id); if (!c) return null; var img = c.querySelector('img.product-photo');
         return { id: id, brand: c.dataset.brand, name: c.dataset.name, price: c.dataset.price, img: img ? img.getAttribute('src') : '' };
     }
     function paint(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Add to wishlist'); }
-    function button(id, cls) { var b = el('button', 'nw-wish ' + cls); b.type = 'button'; b.dataset.wish = id; b.innerHTML = SVG; paint(b, has(id)); return b; }
-    function refresh(root) { var on = {}; read().forEach(function (x) { on[x.id] = 1; }); (root || document).querySelectorAll('.nw-wish[data-wish]').forEach(function (b) { paint(b, !!on[b.dataset.wish]); }); }
+    function button(id, cls) { var b = el('button', 'nw-wish ' + cls); b.type = 'button'; b.dataset.wish = id; b.innerHTML = SVG; paint(b, false); return b; }
+    function refresh(root) {
+        var on = {}, ids = {}; read().forEach(function (x) { on[kk(x)] = 1; ids[x.id] = 1; });
+        (root || document).querySelectorAll('.nw-wish[data-wish]').forEach(function (b) {
+            var c = b.closest('.product-display-card'), p = c ? { brand: c.dataset.brand, name: c.dataset.name } : info(b.dataset.wish);
+            paint(b, !!ids[b.dataset.wish] || !!(p && on[kk(p)]));
+        });
+    }
     /* logged-in customers: the list lives on their account; this device keeps a copy */
     var pending = 0, latest = 0;
     async function api(action, ids) {
@@ -38,12 +47,12 @@
         if (!ids || store() !== key || turn !== latest || pending) return;
         if (early.length) { try { localStorage.removeItem('nwWish:guest'); } catch (e) {} }
         var had = read();
-        write(ids.map(function (i) { return info(i) || had.find(function (x) { return x.id === i; }); }).filter(Boolean));
+        write(uniq(ids.map(function (i) { return info(i) || had.find(function (x) { return x.id === i; }); }).filter(Boolean)));
         refresh(); count(); if (pop && !pop.hidden) render();
     }
     function toggle(id) {
-        var a = read(), i = a.findIndex(function (x) { return x.id === id; });
-        if (i > -1) a.splice(i, 1); else { var p = info(id); if (p) a.unshift(p); }
+        var a = read(), me2 = info(id), i = a.findIndex(function (x) { return x.id === id || (me2 && kk(x) === kk(me2)); });
+        if (i > -1) { id = a[i].id; a.splice(i, 1); } else if (me2) a.unshift(me2);
         write(a); refresh(); count(); if (pop && !pop.hidden) render();
         sync(i > -1 ? 'remove' : 'add', id);
     }
@@ -103,8 +112,9 @@
         w.onclick = open; out.parentNode.insertBefore(w, out.nextSibling);
     }
     /* brand stories: the bookmark sits with the heart and Share */
-    window.nwWishStory = function (id, acts, before) { acts.insertBefore(button(id, 'on-story'), before.nextSibling); };
-    decorate(document); count();
+    window.nwWishStory = function (id, acts, before) { var b = button(id, 'on-story'); paint(b, has(id)); acts.insertBefore(b, before.nextSibling); };
+    /* only the open page gets its bookmarks now; every other page gets them when it opens */
+    decorate(document.querySelector('.page.active') || document.body); count();
     var watch = new MutationObserver(function (m) { m.forEach(function (x) { if (x.target.classList.contains('active')) { setTimeout(function () { decorate(x.target); count(); if (x.target.id === 'account-profile') sync(); }, 60); } else shut(); }); });
     document.querySelectorAll('.page').forEach(function (p) { watch.observe(p, { attributes: true, attributeFilter: ['class'] }); });
     sync();

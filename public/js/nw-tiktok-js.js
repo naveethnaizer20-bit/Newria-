@@ -94,6 +94,18 @@
     }
 
     /* Light start: the TikTok covers are only looked up when the reviews are close to the screen, not while the page is opening */
+    /* reviews that have a thumbnail come first, the rest follow, each group in its original order */
+    var sortT = 0;
+    function coversFirst() {
+        clearTimeout(sortT);
+        sortT = setTimeout(function () {
+            if (rail.scrollLeft > 20) return;   /* never move cards while someone is swiping through them */
+            var cards = Array.prototype.slice.call(rail.children), want = cards.slice().sort(function (a, b) {
+                return (!!b.querySelector('.has-cover') - !!a.querySelector('.has-cover')) || (a.dataset.n - b.dataset.n);
+            });
+            if (want.some(function (c, i) { return c !== cards[i]; })) { want.forEach(function (c) { rail.appendChild(c); }); rail.scrollLeft = 0; }
+        }, 150);
+    }
     var queue = [], woke = false;
     function wake() { if (woke) return; woke = true; queue.forEach(function (q, k) { setTimeout(function () { resolveVideo(q[0], q[1]); }, k * 120); }); queue = []; }
     function later(v, ui) { if (woke) resolveVideo(v, ui); else queue.push([v, ui]); }
@@ -115,14 +127,14 @@
         btns.append(w, sh);
         var pt = el('p', '', v.text);
         body.append(who, pt, btns);
-        card.append(poster, body); rail.appendChild(card);
+        card.append(poster, body); card.dataset.n = rail.children.length; rail.appendChild(card);
         later(v, {
             card: card,
             sync: function () { poster.querySelector('.tk-handle').textContent = '@' + v.user; pt.textContent = v.text; },
             cover: function (u) {
                 var im = new Image(); im.className = 'tk-cover'; im.alt = 'TikTok review thumbnail: ' + v.product; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
                 var retried = /^images\//.test(u);
-                im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); };
+                im.onload = function () { poster.insertBefore(im, poster.firstChild); poster.classList.add('has-cover'); coversFirst(); };
                 im.onerror = function () {
                     if (retried) return; retried = true;
                     im.src = 'https://images.weserv.nl/?url=' + encodeURIComponent(String(u).replace(/^https?:\/\//, '')) + '&output=jpg&w=640';

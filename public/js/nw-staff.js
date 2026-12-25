@@ -19,7 +19,7 @@
         var t = e.target;
         if (t && t.tagName === 'IMG') {
             var s = t.currentSrc || t.src || '';
-            if (!s || /^(data|blob):/.test(s) || /\/images\/tiktok\//.test(s)) return;
+            if (!s || /^(data|blob):/.test(s) || /\/images\/(tiktok|products)\//.test(s)) return;
             try { if (new URL(s, location.href).origin !== location.origin) return; } catch (x) { return; }
             if (!navigator.onLine) return;
             push({ type: 'image', src: s });

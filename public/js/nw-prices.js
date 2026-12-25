@@ -69,7 +69,7 @@
             if (changed) { updateCartBadge(); renderCart(); }
         } catch (e) {}
     }
-    window.NewriaPrices = { apply: apply, current: current };
+    window.NewriaPrices = { apply: apply, current: current, options: options };
     syncBag();
 
     /* ---------- owner: the price screen, opened from the admin dashboard ---------- */

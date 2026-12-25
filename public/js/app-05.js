@@ -9,7 +9,7 @@ const $=(q,r=document)=>r.querySelector(q);
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const all={};
 document.querySelectorAll('.page .product-display-card[data-id]').forEach(c=>{
-  const id=c.dataset.id,img=$('img.product-photo',c),page=c.closest('.page').id;if(!img)return;
+  const id=c.dataset.id,img=$('img.product-photo',c),page=c.closest('.page').id;if(!img)return;/* one entry per id; duplicates of a product are merged in drawRecent */
   const makeup=/(^|-)lip/.test(page);
   if(!all[id])all[id]={id,card:c,page,makeup,brand:c.dataset.brand,name:c.dataset.name,img:img.getAttribute('src'),price:c.dataset.price,desc:($('.description',c)||{}).textContent||''};
   if(/brand/.test(page)){all[id].card=c;all[id].page=page}
@@ -349,9 +349,11 @@ function demo(){
 }
 /* recently viewed */
 function goTo(p){showPage(p.page);remember(p.id);setTimeout(()=>p.card.scrollIntoView({block:'center'}),80)}
-function remember(id){const r=get('newria_recent').filter(x=>x!==id);r.unshift(id);put('newria_recent',r.slice(0,12));drawRecent()}
+/* the same product has a card on several pages: it must show only once */
+const sameAs=id=>all[id]?key(all[id].brand)+'|'+key(all[id].name):id;
+function remember(id){const r=get('newria_recent').filter(x=>sameAs(x)!==sameAs(id));r.unshift(id);put('newria_recent',r.slice(0,12));drawRecent()}
 function drawRecent(){
-  const box=$('#nwRecent'),r=get('newria_recent').filter(id=>all[id]);box.textContent='';
+  const seen=new Set(),box=$('#nwRecent'),r=get('newria_recent').filter(id=>all[id]&&!seen.has(sameAs(id))&&seen.add(sameAs(id)));box.textContent='';
   if(!r.length)return box.append(el('p','nw-empty','Products you look at will appear here.'));
   r.forEach(id=>{const p=all[id],c=el('button','nw-card'),im=el('img');c.type='button';im.src=p.img;im.alt='';im.loading='lazy';im.onerror=()=>{im.style.visibility='hidden'};
     c.append(im,el('small','',p.brand),el('span','',p.name),el('b','','Rs '+Number(p.price).toLocaleString()));c.onclick=()=>goTo(p);box.append(c)});

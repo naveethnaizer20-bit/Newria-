@@ -10,7 +10,7 @@
     const activePage = () => document.querySelector('.page.active');
     // Ignore a swipe that starts inside the field being typed in (moving the cursor / selecting text); other fields still swipe.
     const typing = t => { const f = t.closest('input, textarea, select, [contenteditable="true"]'); return !!f && f === document.activeElement; };
-    const blocked = t => !!(typing(t) ||
+    const blocked = t => !!(typing(t) || (t.closest && t.closest('.nw-swipe .product-visuals, .nw-dots, #nwin, #nwReceipt')) ||
         document.querySelector('.pc-overlay.open, .photo-zoom, .contact-sheet:not([hidden]), .order-toast, .co-processing:not([hidden])'));
 
     const canBack = () => navIdx > 0 && activePage() && activePage().id !== 'home';
@@ -22,6 +22,7 @@
     }
     const canGo = d => d > 0 ? canBack() : canForward();           // d > 0: finger moved right
 
+    const tall = n => !!n && n.offsetHeight > window.innerHeight * 4;
     function clear(n) { if (!n) return; n.classList.remove('swiping'); n.style.transition = n.style.transform = n.style.opacity = n.style.animation = ''; }
     function snapBack() {
         if (!el) return;
@@ -31,7 +32,7 @@
         setTimeout(() => clear(n), 320);
     }
     function slideInto(n, from) {
-        if (!n) { busy = false; return; }
+        if (!n || tall(n)) { busy = false; return; }
         n.classList.add('swiping');
         n.style.animation = 'none'; n.style.transition = 'none';
         n.style.transform = 'translate3d(' + from + 'px,0,0)'; n.style.opacity = '0';
@@ -43,7 +44,7 @@
     function commit(d, navigate) {
         const out = el, w = window.innerWidth;
         busy = true;
-        if (reduce) { clear(out); navigate(); busy = false; return; }
+        if (reduce || tall(out)) { clear(out); navCb = () => { slideInto(activePage(), -d * w * 0.3); }; navigate(); if (!histPending) { const cb = navCb; navCb = null; if (cb) cb(); } return; }
         out.style.transition = 'transform 0.2s cubic-bezier(.4,0,1,1), opacity 0.2s ease';
         out.style.transform = 'translate3d(' + (d * w) + 'px,0,0)'; out.style.opacity = '0';
         setTimeout(() => {
@@ -82,10 +83,11 @@
             if (Math.abs(mx) <= Math.abs(my) * 1.4) { mode = 'x'; return; }   // vertical scroll
             if (el.id === 'learn-page' && window._learnHasNext && window._learnHasNext(mx < 0 ? 1 : -1)) { mode = 'x'; return; } // Learn tabs handle this one
             mode = 'h';
-            el.classList.add('swiping'); el.style.animation = 'none'; el.style.transition = 'none';
+            if (!tall(el)) { el.classList.add('swiping'); el.style.animation = 'none'; el.style.transition = 'none'; }
         }
         if (mode !== 'h') return;
         dx = mx;
+        if (tall(el)) return;
         const shown = canGo(dx) ? dx * 0.85 : dx * 0.18;           // rubber band when there is nowhere to go
         el.style.transform = 'translate3d(' + shown + 'px,0,0)';
         el.style.opacity = String(Math.max(0.35, 1 - Math.abs(shown) / 460));
@@ -120,12 +122,14 @@
             if (Math.abs(mx) <= Math.abs(my) * 1.4) { mode = 'x'; return; }
             if (el.id === 'learn-page' && window._learnHasNext && window._learnHasNext(mx < 0 ? 1 : -1)) { mode = 'x'; return; }
             mode = 'h'; dragged = true;
+            if (tall(el)) { dx = mx; return; }
             try { getSelection().removeAllRanges(); } catch (err) {}
             document.body.style.userSelect = 'none';
             el.classList.add('swiping'); el.style.animation = 'none'; el.style.transition = 'none';
         }
         e.preventDefault();
         dx = mx;
+        if (tall(el)) return;
         const shown = canGo(dx) ? dx * 0.85 : dx * 0.18;
         el.style.transform = 'translate3d(' + shown + 'px,0,0)';
         el.style.opacity = String(Math.max(0.35, 1 - Math.abs(shown) / 460));

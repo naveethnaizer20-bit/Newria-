@@ -103,6 +103,60 @@
                 body.append(log);
             }
             draw(x.devices);
+            tools(token);
+        }
+        /* contact and bank details, and customer accounts: they can only be changed from here */
+        function tools(token) {
+            var wrap = el('div'); b.card.insertBefore(wrap, msg);
+            function section(title) { wrap.append(el('h4', '', title)); var d = el('div', 'nws-tools'); wrap.append(d); return d; }
+            var note = function (p) { var n = el('p', 'nwin-sub'); p.append(n); return n; };
+            var c = section('Contact and bank details');
+            function input(label, value, type) { var w = el('label', 'nws-f'), i = field(label, type); i.value = value || ''; w.append(el('small', '', label), i); c.append(w); return i; }
+            api('admin', { action: 'contact', safe: token }).then(function (r) {
+                if (!r.ok) { c.append(el('small', '', r.error)); return; }
+                var v = r.contact, bi = v.bankInfo || {};
+                var wa = input('Shop WhatsApp number', v.whatsapp, 'tel'), em = input('Shop email address', v.email, 'email'), ig = input('Instagram name', v.instagram),
+                    bk = input('Bank', bi.bank), an = input('Account name', bi.accountName), no = input('Account number', bi.accountNumber), br = input('Branch', bi.branch);
+                c.append(el('small', '', 'An empty box keeps what the website shows now.'));
+                var go = btn('Save contact and bank details', async function () {
+                    go.disabled = true; out.textContent = 'Saving…';
+                    var x = await send('shop', 'admin', { action: 'saveContact', safe: token, contact: { whatsapp: wa.value, email: em.value, instagram: ig.value, bankInfo: { bank: bk.value, accountName: an.value, accountNumber: no.value, branch: br.value } } }, true);
+                    go.disabled = false; out.textContent = x && x.ok ? 'Saved ✓' : (x && x.error) || 'Could not save.';
+                });
+                c.append(go); var out = note(c);
+            });
+            var k = section('Customer accounts'), q = field('Search by name, email or phone', 'search'), list = el('div');
+            var find = btn('Search customers', async function () {
+                list.textContent = 'Loading…';
+                var r = await api('admin', { action: 'find', q: q.value.trim() });
+                list.textContent = ''; if (!r.ok) { list.textContent = r.error; return; }
+                var rows = r.customers.filter(function (u) { return !u.admin; });
+                if (!rows.length) list.append(el('small', '', 'No customers found.'));
+                rows.forEach(function (u) { list.append(person(u, token)); });
+                if (r.total > r.customers.length) list.append(el('small', '', 'Showing the first ' + r.customers.length + '. Search to narrow it down.'));
+            }, 'alt');
+            q.onkeydown = function (e) { if (e.key === 'Enter') find.click(); };
+            k.append(q, find, list);
+        }
+        function person(u, token) {
+            var d = el('details', 'nws-person'), s = el('summary'); d.append(s);
+            var title = function () { s.textContent = u.name + (u.suspended ? ' · blocked' : ''); };
+            title(); d.append(el('small', '', u.email));
+            var name = field('Full name'), phone = field('Phone number', 'tel'), out = el('p', 'nwin-sub'); name.value = u.name || ''; phone.value = u.phone || '';
+            var say = function (x, done) { out.textContent = x && x.ok ? done : (x && x.error) || 'Could not save.'; return x && x.ok; };
+            var save = btn('Save details', async function () { say(await send('customer', 'admin', { action: 'edit', id: u.id, safe: token, name: name.value, phone: phone.value }, true), 'Details saved ✓'); });
+            var block = btn('', async function () {
+                if (!u.suspended && !block.dataset.sure) { block.dataset.sure = '1'; block.textContent = 'Tap again to block'; return; }
+                if (say(await api('admin', { action: 'suspend', id: u.id, safe: token, on: !u.suspended }), u.suspended ? 'Account unblocked ✓' : 'Account blocked ✓ They are signed out and cannot sign in or order.')) u.suspended = !u.suspended;
+                delete block.dataset.sure; label(); title();
+            }, 'alt');
+            var label = function () { block.textContent = u.suspended ? 'Unblock account' : 'Block account'; }; label();
+            var conf = field('Type DELETE to delete'), del = btn('Delete account', async function () {
+                if (conf.value !== 'DELETE') { out.textContent = 'Type DELETE in capital letters, then tap again. This cannot be undone. Their orders stay for your records.'; conf.focus(); return; }
+                if (say(await send('customer', 'admin', { action: 'delete', id: u.id, confirm: 'DELETE', safe: token }, true), 'Deleted ✓')) d.querySelectorAll('button').forEach(function (z) { z.disabled = true; });
+            }, 'alt');
+            d.append(name, phone, save, block, conf, del, out);
+            return d;
         }
         if (st.hasCode) enter(); else setUp();
     }

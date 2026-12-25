@@ -36,7 +36,7 @@
         });
     }
     function init() { placeSlot(); measure(); }
-    try { new MutationObserver(function () { placeSlot(); }).observe(document.querySelector('main.page') ? document.querySelector('main.page').parentNode : document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    try { new MutationObserver(function (l) { for (var i = 0; i < l.length; i++) { var t = l[i].target; if (t.classList && t.classList.contains('page')) return placeSlot(); } }).observe(document.querySelector('main.page') ? document.querySelector('main.page').parentNode : document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', init);
     if (wide.addEventListener) wide.addEventListener('change', init);
