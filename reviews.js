@@ -16,6 +16,7 @@ const { check } = require('./moderate');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const FILE = path.join(DATA_DIR, 'reviews.json');
 const roles = require('./roles');
+const edits = require('./products');
 const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const BAD = /\b(?:fuck|shit|bitch|asshole|bastard|slut|whore|dick(?!inson)|cunt|nigg|rape(?!seed)|kill yourself)\w*/i;
 const norm = s => String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
@@ -45,7 +46,7 @@ function boughtIt(user, key) {
   try {
     const orders = require('./orders').read().orders, em = String(user.email || '').toLowerCase();
     return orders.some(o => (o.userId === String(user.id) || (em && o.email === em)) && o.status !== 'cancelled' &&
-      (o.items || []).some(i => norm(i.brand + String(i.name).split(' · ')[0]) === key));
+      (o.items || []).some(i => edits.alias(norm(i.brand + String(i.name).split(' · ')[0])) === key));
   } catch (e) { return false; }
 }
 function shortName(u) {
@@ -58,11 +59,12 @@ module.exports = async function handleReviews(req, res, user) {
   const url = new URL(req.url, 'http://x');
   try {
     if (req.method === 'GET') {
-      const d = read(), key = norm(url.searchParams.get('key'));
+      if (url.searchParams.has('photo')) return edits.sendPhoto(res, url.searchParams.get('photo'));   /* a product photo the owner uploaded */
+      const d = read(), key = edits.alias(norm(url.searchParams.get('key')));
       if (!key) {
         const summary = {};
         for (const [k, list] of Object.entries(d.reviews)) if (list.length) summary[k] = stats(list);
-        return send(res, 200, { summary }, { 'Cache-Control': 'public, max-age=60' });
+        return send(res, 200, { summary: edits.mirror(summary) }, { 'Cache-Control': 'public, max-age=60' });
       }
       const list = (d.reviews[key] || []).slice().sort((a, b) => b.at - a.at), s = stats(list), uid = user ? String(user.id) : '', adm = isAdmin(user);
       return send(res, 200, { avg: s.a, count: s.c, reviews: list.slice(0, 200).map(r => ({ id: r.id, name: r.name, rating: r.rating, text: r.text, at: r.at, verified: !!r.verified, mine: !!uid && r.uid === uid, canDelete: adm || (!!uid && r.uid === uid) })) });
@@ -77,8 +79,8 @@ module.exports = async function handleReviews(req, res, user) {
     } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
 
     if (!user) return send(res, 401, { error: 'Please log in to write a review.' });
-    const key = norm(body.key);
-    if (!key || !products().has(key)) return send(res, 404, { error: 'Product not found.' });
+    const key = edits.alias(norm(body.key));
+    if (!key || !(products().has(key) || Object.values(edits.added()).some(a => norm(a.brand + a.name) === key))) return send(res, 404, { error: 'Product not found.' });
 
     if (body.action === 'add') {
       const rating = Number(body.rating), text = String(body.text || '').replace(/\s+/g, ' ').trim().slice(0, 600);

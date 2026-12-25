@@ -6,7 +6,7 @@
  *   { action: 'safeSet', code, emailCode }   chooses or resets the safe code (needs the emailed code)
  *   { action: 'safeOpen', code }             -> { token, log, devices }
  *   { action: 'safeRevoke', token, device }  signs one device with admin access out
- * admin.js calls verify() before contact/bank details or a customer account can be changed.
+ * admin.js only changes contact/bank details or blocks, edits or deletes a customer while the safe is open (inSafe), plus the emailed code (verify).
  */
 const fs = require('fs');
 const path = require('path');
@@ -33,6 +33,9 @@ function verify(user, purpose, code) {
   if (c.hash !== sha(String(code || '').trim())) { if (++c.tries >= 5) codes.delete(key); return false; }
   codes.delete(key); return true;
 }
+
+/* true while this owner has the safe open (10 minutes after entering the safe code) */
+function inSafe(user, token) { const t = open.get(String(token || '')); return !!(t && user && t.uid === String(user.id) && t.until > Date.now()); }
 
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
 
@@ -63,17 +66,17 @@ async function handle(req, res, user, host) {
       const salt = crypto.randomBytes(16).toString('hex');
       writeSafe({ salt, hash: hashCode(b.code, salt), at: Date.now() });
       open.clear();
-      control.log(user.email, 'Set a new owner safe code');
+      control.logSafe(user.email, 'Set a new owner safe code');
       return send(res, 200, { ok: true });
     }
     const devices = () => host.adminSessions(req);
     if (b.action === 'safeOpen') {
       if (!safe.hash) return send(res, 400, { error: 'Choose a safe code first.' });
       if (limited('safe:' + uid, 5, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Please wait 15 minutes.' });
-      if (hashCode(b.code || '', safe.salt) !== safe.hash) { control.log(user.email, 'Wrong owner safe code entered'); return send(res, 403, { error: 'Wrong safe code.' }); }
+      if (hashCode(b.code || '', safe.salt) !== safe.hash) { control.logSafe(user.email, 'Wrong owner safe code entered'); return send(res, 403, { error: 'Wrong safe code.' }); }
       const token = crypto.randomBytes(24).toString('hex');
       open.set(token, { uid, until: Date.now() + 10 * 60e3 });
-      control.log(user.email, 'Opened the owner safe');
+      control.logSafe(user.email, 'Opened the owner safe');
       return send(res, 200, { ok: true, token, log: control.audit(), devices: devices() });
     }
     if (b.action === 'safeRevoke') {
@@ -81,10 +84,10 @@ async function handle(req, res, user, host) {
       if (!t || t.uid !== uid || t.until < Date.now()) return send(res, 403, { error: 'Please open the safe again.' });
       const gone = host.revoke(String(b.device || ''), req);
       if (!gone) return send(res, 404, { error: 'That device is already signed out, or it is this one.' });
-      control.log(user.email, 'Removed admin access from a device of ' + gone);
+      control.logSafe(user.email, 'Removed admin access from a device of ' + gone);
       return send(res, 200, { ok: true, devices: devices() });
     }
     return send(res, 400, { error: 'Unknown action.' });
   } catch (e) { console.error('secure:', e); return send(res, 500, { error: 'Something went wrong. Please try again.' }); }
 }
-module.exports = { handle, verify };
+module.exports = { handle, verify, inSafe };

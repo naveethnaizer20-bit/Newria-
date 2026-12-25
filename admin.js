@@ -155,14 +155,20 @@ module.exports = async function admin(req, res, user, host) {
       return send(res, 200, { total: all.length, paused: users().filter(u => u.suspended).length,
         customers: all.slice(from, from + 20).map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', points: (L[u.id] || {}).points || 0, admin: roles.isAdmin(u), suspended: !!u.suspended })) });
     }
+    /* contact and bank details: only from the open owner safe, confirmed with an emailed code */
+    if (a === 'contact' || a === 'saveContact') {
+      const safe = require('./secure');
+      if (!safe.inSafe(user, b.safe)) return send(res, 403, { error: 'Please open the owner safe again.' });
+      if (a === 'saveContact') {
+        if (!safe.verify(user, 'shop', b.code)) return send(res, 403, { error: 'Wrong or expired security code. Nothing was changed.', needCode: true });
+        const r = control.saveContact(b.contact); if (r.error) return send(res, 400, r);
+        control.logSafe(user.email, 'Changed the shop contact or bank details');
+      }
+      return send(res, 200, { ok: true, contact: control.contact() });
+    }
     if (a === 'shop' || a === 'saveShop') {
       if (a === 'saveShop') {
-        const n = b.settings || {}, old = control.settings(), bank = x => ['bank', 'accountName', 'accountNumber', 'branch'].map(k => control.text((x || {})[k], 80)).join('|');
-        const changed = digits(n.whatsapp).replace(/^0/, '94') !== String(old.whatsapp || '') || bank(n.bankInfo) !== bank(old.bankInfo) ||
-          control.text(n.email, 120).toLowerCase() !== String(old.email || '') || control.text(n.instagram, 60).replace(/^@/, '') !== String(old.instagram || '');
-        if (changed && !require('./secure').verify(user, 'shop', b.code)) return send(res, 403, { error: 'Contact or bank details changed. Enter the security code we email you.', needCode: true });
         const r = control.saveSettings(b.settings || {}); if (r.error) return send(res, 400, r);
-        if (changed) control.log(user.email, 'Changed the shop contact or bank details');
         control.log(user.email, 'Saved shop settings' + (r.settings.pause.on ? ' (ordering paused)' : ''));
       }
       const c = require('./orders').catalog() || {}, s = control.settings();
@@ -187,11 +193,12 @@ module.exports = async function admin(req, res, user, host) {
     if (['suspend', 'signout', 'sendReset', 'edit', 'note'].includes(a)) {
       const u = findUser(uidOf()); if (!u) return send(res, 404, { error: 'Customer not found.' });
       if (roles.isAdmin(u)) return send(res, 400, { error: 'Owner and staff accounts cannot be changed here.' });
+      if ((a === 'edit' || a === 'suspend') && !require('./secure').inSafe(user, b.safe)) return send(res, 403, { error: 'Please open the owner safe again.' });
       if (a === 'edit' && !require('./secure').verify(user, 'customer', b.code)) return send(res, 403, { error: 'Wrong or expired security code. Nothing was changed.', needCode: true });
       if (a === 'suspend') {
         if (b.on === false) delete u.suspended; else u.suspended = { at: Date.now(), by: user.email };
         host.save(); if (u.suspended) host.signOut(u.id);
-        control.log(user.email, (u.suspended ? 'Paused' : 'Reopened') + ' the account of ' + u.email);
+        control.logSafe(user.email, (u.suspended ? 'Blocked' : 'Unblocked') + ' the account of ' + u.email);
       } else if (a === 'signout') {
         host.signOut(u.id); control.log(user.email, 'Signed out ' + u.email + ' everywhere');
       } else if (a === 'sendReset') {
@@ -201,7 +208,7 @@ module.exports = async function admin(req, res, user, host) {
       } else if (a === 'edit') {
         const name = control.text(b.name, 100), phone = control.text(b.phone, 30);
         if (name.length < 2) return send(res, 400, { error: 'Please enter the full name.' });
-        u.name = name; u.phone = phone; host.save(); control.log(user.email, 'Edited the details of ' + u.email);
+        u.name = name; u.phone = phone; host.save(); control.logSafe(user.email, 'Edited the details of ' + u.email);
       } else {
         u.adminNote = control.text(b.note, 500); host.save(); control.log(user.email, 'Updated the note on ' + u.email);
       }
@@ -262,6 +269,7 @@ module.exports = async function admin(req, res, user, host) {
       } });
     }
     if (a === 'delete') {
+      if (!require('./secure').inSafe(user, b.safe)) return send(res, 403, { error: 'Please open the owner safe again.' });
       if (b.confirm !== 'DELETE') return send(res, 400, { error: 'Type DELETE to confirm.' });
       const u = findUser(uidOf()); if (!u) return send(res, 404, { error: 'Customer not found.' });
       if (roles.isAdmin(u)) return send(res, 400, { error: 'Admin accounts cannot be deleted here.' });
@@ -284,7 +292,7 @@ module.exports = async function admin(req, res, user, host) {
       const O = rj('orders.json', null); if (O && O.orders) { O.orders.forEach(o => { if (o.userId === id) o.userId = ''; }); wj('orders.json', O); }
       const c = roles.read(); c.blocked = c.blocked.filter(x => x !== id); c.hidden = c.hidden.filter(x => x !== id); roles.write(c);
       host.dropUser(id);
-      control.log(user.email, 'Deleted the customer account of ' + em);
+      control.logSafe(user.email, 'Deleted the customer account of ' + em);
       return send(res, 200, { ok: true });
     }
     return send(res, 400, { error: 'Unknown action.' });

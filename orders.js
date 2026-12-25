@@ -96,7 +96,8 @@ function catalog() {
     /* the shop's settings and sizes now live in the page's script files (public/js), the product cards in the page itself */
     const jsDir = path.join(path.dirname(PAGE), 'js');
     let scripts = []; try { scripts = fs.readdirSync(jsDir).filter(n => n.endsWith('.js')).sort().map(n => path.join(jsDir, n)); } catch (e) { /* not split */ }
-    const at = [PAGE].concat(scripts).map(f => fs.statSync(f).mtimeMs).join();
+    const added = require('./products').added();
+    const at = [PAGE].concat(scripts).map(f => fs.statSync(f).mtimeMs).join() + '|' + Object.keys(added).join();
     if (cache && cache.at === at) return cache;
     const html = [PAGE].concat(scripts).map(f => fs.readFileSync(f, 'utf8')).join('\n');
     const c = { at, products: {}, sizes: {}, codes: {}, fees: null };
@@ -116,6 +117,8 @@ function catalog() {
         name: attr('name'), brand: attr('brand'),
         sk: /class="[^"]*\bnw-sk\b/.test(m[0]), sizes: attr('sizes').split(' / ').filter(Boolean) };
     });
+    /* products the owner added in the Admin dashboard */
+    for (const [id, a] of Object.entries(added)) c.products[id] = { price: a.price, vol: a.vol || '', key: (a.brand + '|' + a.name).toLowerCase(), name: a.name, brand: a.brand, sk: false, sizes: a.vol ? [a.vol] : [] };
     /* skincare size buttons (js/nw-sk-after.js) and makeup sizes / shades (js/nw-mk-data.js) have their own prices */
     c.skin = {}; c.mk = {};
     c.list = {};
@@ -137,7 +140,8 @@ function sameProduct(c, i) {
   const n = v => String(v || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
   const parts = String(i.name).split(' · ');
   if (!p || !p.name) return !!p;
-  if (n(parts[0]) !== n(p.name) || n(i.brand) !== n(p.brand)) return false;
+  const renamed = require('./products').names(pid).some(x => n(x) === n(parts[0]));   /* renamed in the dashboard */
+  if ((n(parts[0]) !== n(p.name) && !renamed) || n(i.brand) !== n(p.brand)) return false;
   const vol = !c.mk[pid] && p.vol && rest[0];
   return !vol || parts.length < 2 || parts.includes(vol);
 }
@@ -203,6 +207,20 @@ function adminView(o) { const v = view(o, true); v.slips = (o.slips || []).map(s
 
 const REORDER_POINTS = 100;   /* Never run out: points for a one tap reorder */
 
+/* ---------- the supplier order list (owner and staff only) ----------
+   Each day's list closes at the cut-off time, Sri Lanka time; later orders go on the next day's list.
+   The time is kept in its own file, so it is never part of the settings the website can read. */
+const SUPPLIER = path.join(DATA_DIR, 'supplier.json');
+function cutoff() {
+  try { const t = JSON.parse(fs.readFileSync(SUPPLIER, 'utf8')).cutoff; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return t; } catch (e) { /* not changed yet */ }
+  return '12:00';
+}
+function listDay(at, time) {
+  const local = new Date(at + 330 * 60e3), [h, m] = time.split(':').map(Number);   /* Sri Lanka is UTC+5:30 all year */
+  if (local.getUTCHours() * 60 + local.getUTCMinutes() >= h * 60 + m) local.setUTCDate(local.getUTCDate() + 1);
+  return local.toISOString().slice(0, 10);
+}
+
 module.exports = async function handleOrders(req, res, user) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
   const ip = require('./ip')(req);
@@ -257,6 +275,8 @@ module.exports = async function handleOrders(req, res, user) {
           if (Object.values(each).some(n => n > 10)) return send(res, 400, { error: 'You can order up to 10 of each product without an account.' + help });
         }
       }
+      const off = !isAdmin(user) && items.find(i => require('./products').isRemoved(i.id.split('|')[0]));
+      if (off) return send(res, 409, { error: off.name + ' is no longer in our shop. Please remove it from your cart.' });
       const gone = stock() && stock().unavailable(items);
       if (gone) return send(res, 409, { error: gone + ' is out of stock.', unavailable: true });
       /* points used at checkout: only for signed-in customers, never more than they have or than the items cost */
@@ -298,7 +318,7 @@ module.exports = async function handleOrders(req, res, user) {
          (or the usual points if that is more) when it is delivered. Once every 30 days per product. */
       let reorder = false;
       if (o.reorder === true && user && !test && items.length === 1) {
-        const key = i => String((i.brand || '') + ' ' + String(i.name || '').split(' · ')[0]).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const key = i => require('./products').alias(String((i.brand || '') + ' ' + String(i.name || '').split(' · ')[0]).toLowerCase().replace(/[^a-z0-9]/g, ''));
         const k = key(items[0]), mine = d.orders.filter(x => x.userId === String(user.id) && x.status !== 'cancelled');
         const had = mine.some(x => x.status === 'delivered' && (x.items || []).some(i => key(i) === k));
         const recentBonus = mine.some(x => x.reorder && now - x.at < 30 * 864e5 && (x.items || []).some(i => key(i) === k));
@@ -312,6 +332,7 @@ module.exports = async function handleOrders(req, res, user) {
         items, subtotal, discount, discountCode, delivery, total, checkNote: warn.join(' ').slice(0, 800), method: str(o.method, 20),
         shipping: { name: str(s.name, 100), phone: str(s.phone, 30), email: str(s.email, 200), address1: str(s.address1, 200), address2: str(s.address2, 200), city: str(s.city, 80), district: str(s.district, 60), postal: str(s.postal, 12), notes: str(s.notes, 400) },
         status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: pointsUsed, reorder, test,
+        list: listDay(now, cutoff()),   /* which day's supplier list it is on; never sent to the customer */
         pointsNote: want && pointsUsed < want ? 'Customer asked to use ' + want + ' points but had ' + pointsUsed + '.' : ''
       });
       if (d.orders.length > MAX_ORDERS) d.orders = d.orders.slice(-MAX_ORDERS);
@@ -395,6 +416,50 @@ module.exports = async function handleOrders(req, res, user) {
         }
         return v;
       }) });
+    }
+
+    if (action === 'supplier') {
+      const time = cutoff(), current = listDay(Date.now(), time);
+      const all = read().orders.filter(o => o.status !== 'cancelled').map(o => ({ o, day: o.list || listDay(o.at, time) }));
+      const days = [...new Set(all.map(x => x.day).concat(current))].sort().reverse().slice(0, 90);
+      const day = days.includes(body.day) ? body.day : current;
+      return send(res, 200, { cutoff: time, current, day, days, orders: all.filter(x => x.day === day).map(x => x.o).sort((a, b) => a.at - b.at).map(o => ({
+        no: o.no, at: o.at, name: (o.shipping || {}).name || '', method: o.method, paid: !!o.paid, test: !!o.test, status: o.status,
+        cancelAsked: !!(o.request && o.request.type === 'cancel' && o.request.state === 'open'),
+        items: (o.items || []).map(i => ({ name: i.name, brand: i.brand, qty: i.qty, price: i.price }))
+      })) });
+    }
+
+    if (action === 'supplierCutoff') {
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can change the closing time.' });
+      const time = String(body.time || '');
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return send(res, 400, { error: 'Choose a time.' });
+      const d = read(), old = cutoff();
+      d.orders.forEach(o => { if (!o.list) o.list = listDay(o.at, old); });   /* orders already listed stay where they are */
+      write(d);
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(SUPPLIER, JSON.stringify({ cutoff: time }));
+      control.log(user.email, 'Supplier list closing time set to ' + time);
+      return send(res, 200, { ok: true, cutoff: time });
+    }
+
+    if (action === 'productPhoto' || action === 'productSave') {   /* the product editor */
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can edit products.' });
+      const products = require('./products');
+      const r = action === 'productPhoto' ? products.addPhoto(body.data) : products.save(body.ids, body.fields, catalog());
+      if (r.error) return send(res, 400, r);
+      if (action === 'productSave') control.log(user.email, 'Edited product ' + String(body.ids[0]).slice(0, 40));
+      return send(res, 200, r);
+    }
+
+    if (action === 'productAdd' || action === 'productRemove' || action === 'productRemoved') {
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can add or remove products.' });
+      const products = require('./products');
+      if (action === 'productRemoved') return send(res, 200, { ok: true, list: products.removedList() });
+      const r = action === 'productAdd' ? products.add(body.product, catalog()) : products.remove(body.ids, body.gone !== false, catalog());
+      if (r.error) return send(res, 400, r);
+      control.log(user.email, action === 'productAdd' ? 'Added product ' + mail.clean((body.product || {}).brand + ' ' + (body.product || {}).name, 140) : (body.gone !== false ? 'Removed product ' : 'Put back product ') + String(body.ids[0]).slice(0, 40));
+      return send(res, 200, Object.assign(r, { added: products.added() }));
     }
 
     if (action === 'paid') {

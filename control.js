@@ -30,6 +30,10 @@ function publicSettings() {
   if (s.bank === false) out.bank = false;
   if (s.bankInfo && Object.values(s.bankInfo).some(Boolean)) out.bankInfo = s.bankInfo;
   if (s.whatsapp) out.whatsapp = s.whatsapp;
+  const products = require('./products'), edited = products.pub();   /* product edits made in the Admin dashboard */
+  if (Object.keys(edited).length) out.products = edited;
+  if (Object.keys(products.added()).length) out.added = products.added();
+  if (products.removedIds().length) out.removed = products.removedIds();
   return out;
 }
 
@@ -61,20 +65,43 @@ function saveSettings(b) {
     codes[code] = pct;
   }
   if (['cod', 'bank', 'card', 'koko', 'mintpay', 'payzy'].every(m => m === 'cod' || m === 'bank' ? b[m] === false : b[m] !== true)) return { error: 'Keep at least one payment method on.' };
+  const s = {
+    pause: { on: b.pauseOn === true, message: text(b.pauseMessage, 200) },
+    banner: { on: b.bannerOn === true, text: text(b.bannerText, 160) },
+    delivery: { colombo, other, freeOver }, codes, cod: b.cod !== false, bank: b.bank !== false, card: b.card === true, koko: b.koko === true, mintpay: b.mintpay === true, payzy: b.payzy === true
+  };
+  /* contact and bank details are only changed from the owner safe (saveContact), so they are carried over untouched */
+  const old = settings();
+  CONTACT.forEach(k => { if (old[k] !== undefined) s[k] = old[k]; });
+  wj('settings.json', s);
+  return { settings: s };
+}
+
+const CONTACT = ['whatsapp', 'email', 'instagram', 'bankInfo'];
+function contactFrom(b) {
   let whatsapp = digits(b.whatsapp).replace(/^0/, '94');
   if (whatsapp && !/^\d{9,15}$/.test(whatsapp)) return { error: 'Please check the WhatsApp number.' };
   const bi = b.bankInfo || {};
   const email = text(b.email, 120).toLowerCase(), instagram = text(b.instagram, 60).replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Please check the email address.' };
   if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) return { error: 'Please check the Instagram name.' };
-  const s = {
-    pause: { on: b.pauseOn === true, message: text(b.pauseMessage, 200) },
-    banner: { on: b.bannerOn === true, text: text(b.bannerText, 160) },
-    delivery: { colombo, other, freeOver }, codes, cod: b.cod !== false, bank: b.bank !== false, card: b.card === true, koko: b.koko === true, mintpay: b.mintpay === true, payzy: b.payzy === true, whatsapp, email, instagram,
-    bankInfo: { bank: text(bi.bank, 60), accountName: text(bi.accountName, 80), accountNumber: text(bi.accountNumber, 40), branch: text(bi.branch, 60) }
-  };
-  wj('settings.json', s);
-  return { settings: s };
+  return { contact: { whatsapp, email, instagram, bankInfo: { bank: text(bi.bank, 60), accountName: text(bi.accountName, 80), accountNumber: text(bi.accountNumber, 40), branch: text(bi.branch, 60) } } };
+}
+function saveContact(b) {
+  const r = contactFrom(b || {}); if (r.error) return r;
+  wj('settings.json', Object.assign(settings(), r.contact));
+  return r;
+}
+const contact = () => { const s = settings(), o = {}; CONTACT.forEach(k => { o[k] = s[k] || (k === 'bankInfo' ? {} : ''); }); return o; };
+
+/* anything about the owner safe is written to the safe's own record only, never to the Activity list */
+const SAFE_WORDS = /owner safe|admin access from a device|contact or bank details/i;
+function logSafe(by, what) {
+  try {
+    const a = rj('audit.json', { list: [] });
+    a.list = (a.list || []).concat({ at: Date.now(), by: String(by || ''), what: text(what, 200) }).slice(-5000);
+    wj('audit.json', a);
+  } catch (e) { console.error('safe log:', e.message); }
 }
 
 function log(by, what) {
@@ -88,9 +115,9 @@ function log(by, what) {
   } catch (e) { console.error('activity log:', e.message); }
 }
 const audit = () => (rj('audit.json', { list: [] }).list || []).slice(-800).reverse();
-const activity = () => (rj('activity.json', { list: [] }).list || []).slice(-100).reverse();
+const activity = () => (rj('activity.json', { list: [] }).list || []).filter(e => !SAFE_WORDS.test(e.what || '')).slice(-100).reverse();
 
 /* a spreadsheet file; a value starting with = + - @ is kept as text so it cannot run as a formula */
 const csv = rows => '\ufeff' + rows.map(r => r.map(v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
 
-module.exports = { setup(getUsers) { users = getUsers; }, settings, publicSettings, saveSettings, canOrder, log, activity, audit, csv, text };
+module.exports = { setup(getUsers) { users = getUsers; }, settings, publicSettings, saveSettings, saveContact, contact, canOrder, log, logSafe, activity, audit, csv, text };

@@ -21,7 +21,8 @@ const mail = require('./mail');
 const control = require('./control');
 const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const norm = s => String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '');
-const itemKey = i => norm(String(i.brand || '') + String(i.name || '').split(' · ')[0]);
+const products = require('./products');
+const itemKey = i => products.alias(norm(String(i.brand || '') + String(i.name || '').split(' · ')[0]));   /* a renamed product keeps its stock */
 
 function read() {
   try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { stock: d.stock || {}, wait: d.wait || {} }; }
@@ -90,7 +91,7 @@ function limited(key, max, ms) {
 
 async function handleStock(req, res, user) {
   try {
-    if (req.method === 'GET') return send(res, 200, { stock: read().stock, sold: sold(), prices: prices() }, { 'Cache-Control': 'no-cache' });
+    if (req.method === 'GET') return send(res, 200, { stock: products.mirror(read().stock), sold: products.mirror(sold()), prices: prices() }, { 'Cache-Control': 'no-cache' });
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
     let body;
     try {
@@ -98,7 +99,8 @@ async function handleStock(req, res, user) {
       for await (const chunk of req) { raw += chunk; if (raw.length > 60000) return send(res, 413, { error: 'Too large.' }); }
       body = JSON.parse(raw || '{}');
     } catch (e) { return send(res, 400, { error: 'Invalid request.' }); }
-    const key = norm(body.key).slice(0, 160);
+    let key = norm(body.key).slice(0, 160);
+    if (!key.startsWith('mkav')) key = key.startsWith('avw') ? 'avw' + products.alias(key.slice(3)) : products.alias(key);
 
     if (body.action === 'notify') {
       const ip = require('./ip')(req);
@@ -147,7 +149,7 @@ async function handleStock(req, res, user) {
       let emailed = 0;
       const cleared = q === null && prev === 0 && !body.listed;
       if (key.startsWith('mkav')) {
-        const product = norm(body.of).slice(0, 160);
+        const product = products.alias(norm(body.of).slice(0, 160));
         if (product && (q === 1 || q === 2 || cleared) && !blocked(d.stock, product)) emailed = await release(product, key, q === 2);
       } else {
         const whole = key.startsWith('avw'), product = whole ? key.slice(3) : key;
