@@ -96,3 +96,16 @@
 .nwx-toast .nwx-cat{width:44px;height:44px}
 
 #nwTip .tip-more{grid-column:1/-1;display:grid;gap:8px}#nwTip .tip-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;font:400 12.5px/1.45 var(--font-sans)}#nwTip .tip-row b{display:block;font-weight:600;margin-bottom:2px}#nwTip .tip-row button{flex:none;min-width:112px}@media(min-width:900px){#nwTip .tip-more{grid-template-columns:1fr 1fr}}
+
+/* today's tip: all categories share one bubble (stacked, so its height never jumps) */
+.tip-cat .tip-stack{display:grid}.tip-cat .tip-slide{grid-area:1/1;visibility:hidden}.tip-cat .tip-slide.on{visibility:visible}.tip-cat .tip-dots{display:flex;justify-content:center;margin-top:8px}.tip-cat .tip-dots button{width:26px;height:26px;padding:0;border:0;background:none;cursor:pointer}.tip-cat .tip-dots button::before{content:'';display:block;width:8px;height:8px;margin:auto;border-radius:50%;background:#d6d6db}.tip-cat .tip-dots button.on::before{background:#1d1d1f}
+
+/* computers: green box at the top left with the cat underneath it, today's tip beside them */
+@media (min-width:900px){
+#nwTip .tip-wrap{grid-template-columns:270px 410px;grid-template-rows:auto 1fr;align-items:start;justify-content:center;width:fit-content;max-width:100%;margin:0 auto;gap:8px 18px;padding:18px}
+#nwTip .tip-wx{grid-column:1;grid-row:1}
+#nwTip .tip-talk{display:contents}
+#nwTip .tip-talk>:first-child{grid-column:1;grid-row:2;justify-self:center;align-self:end}
+#nwTip .tip-talk .nwx-bubble{grid-column:2;grid-row:1/span 2;margin:0;align-self:stretch}
+#nwTip .tip-credit{margin-top:0}
+}

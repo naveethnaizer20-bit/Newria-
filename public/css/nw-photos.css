@@ -1,0 +1,20 @@
+/* three photos per product, swiped left and right */
+.product-display-card .product-visuals{margin-bottom:0}
+.product-display-card.nw-swipe .product-visuals{display:flex!important;gap:0!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}
+.product-display-card.nw-swipe .product-visuals::-webkit-scrollbar{display:none}
+.product-display-card.nw-swipe .product-visuals .visual-container:nth-child(n){flex:0 0 100%;min-width:100%;opacity:1!important;pointer-events:auto!important;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always}
+.nw-dots{height:18px;margin:2px auto 8px;width:64px;cursor:pointer;--a:radial-gradient(circle,#1d1d1f 3px,transparent 3.6px);--b:radial-gradient(circle,#cfcbd3 3px,transparent 3.6px);background:var(--a) calc(50% - 12px) 50%/8px 8px no-repeat,var(--b) 50% 50%/8px 8px no-repeat,var(--b) calc(50% + 12px) 50%/8px 8px no-repeat}
+.nw-dots[data-i="1"]{background:var(--b) calc(50% - 12px) 50%/8px 8px no-repeat,var(--a) 50% 50%/8px 8px no-repeat,var(--b) calc(50% + 12px) 50%/8px 8px no-repeat}
+.nw-dots[data-i="2"]{background:var(--b) calc(50% - 12px) 50%/8px 8px no-repeat,var(--b) 50% 50%/8px 8px no-repeat,var(--a) calc(50% + 12px) 50%/8px 8px no-repeat}
+.nw-dots[data-n="2"]{background:var(--a) calc(50% - 6px) 50%/8px 8px no-repeat,var(--b) calc(50% + 6px) 50%/8px 8px no-repeat}
+.nw-dots[data-n="2"][data-i="1"]{background:var(--b) calc(50% - 6px) 50%/8px 8px no-repeat,var(--a) calc(50% + 6px) 50%/8px 8px no-repeat}
+.nw-dots[data-n="1"]{visibility:hidden}
+/* computers get arrows beside the dots */
+@media (hover:hover){.nw-dots{width:96px;position:relative}.nw-dots::before,.nw-dots::after{position:absolute;top:-3px;font:20px/1 var(--font-sans);color:#1d1d1f}.nw-dots::before{content:'‹';left:8px}.nw-dots::after{content:'›';right:8px}}
+/* opened product: one larger photo at a time */
+.product-display-card.nw-swipe.cd-open{--ph:320px}
+.product-display-card.nw-swipe.cd-open .product-photo{height:var(--ph)!important;width:auto!important;max-width:100%!important;object-fit:contain}
+@media (min-width:900px){.product-display-card.nw-swipe.cd-open{--ph:380px}}
+
+/* smooth scrolling: long product lists are not faded in as one huge picture, and only the cards near the screen are drawn */
+.page:has(> .product-display-card){animation:none}
