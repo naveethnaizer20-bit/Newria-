@@ -27,7 +27,7 @@
     fresh();
     function msg(t, err) { var m = $('myrMsg'); m.textContent = t || ''; m.className = 'myr-msg' + (err ? ' err' : ''); }
     function thumb(p) { var im = h('img'); im.alt = ''; im.loading = 'lazy'; im.src = p.img; im.onerror = function () { im.style.visibility = 'hidden'; }; return im; }
-    function money(p) { return 'Rs ' + p.price.toLocaleString(); }
+    function money(p) { return 'LKR ' + p.price.toLocaleString(); }
     function openProduct(p) {
         var idx = searchProducts.findIndex(function (e) { var ph = e.card.querySelector('.product-photo'); return ph && p.img && ph.getAttribute('src') === p.img; });
         if (idx < 0) idx = searchProducts.findIndex(function (e) { return e.name === p.name && e.brand === p.brand; });

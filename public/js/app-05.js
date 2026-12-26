@@ -41,7 +41,7 @@ function show(){
   const bars=$('.nw-bars',view);bars.textContent='';
   s.items.forEach((x,i)=>bars.append(el('b',i<si?'done':i===si?'cur':'')));
   $('strong',view).textContent=s.name;$('img',body).src=p.img;$('img',body).alt=p.name;
-  $('h3',body).textContent=p.name;$('.d',body).textContent=p.desc;$('b',body).textContent=p.stars?'★'.repeat(p.stars)+'☆'.repeat(5-p.stars):p.price?'Rs '+Number(p.price).toLocaleString():'';
+  $('h3',body).textContent=p.name;$('.d',body).textContent=p.desc;$('b',body).textContent=p.stars?'★'.repeat(p.stars)+'☆'.repeat(5-p.stars):p.price?'LKR '+Number(p.price).toLocaleString():'';
   $('.nw-go',view).hidden=!!s.user;if(!s.user)remember(p.id);
   if(si===s.items.length-1){s.btn.classList.add('seen');if(!seen.includes(s.key)){seen.push(s.key);put('newria_seen',seen)}}
   deco(s);run(6000);
@@ -356,7 +356,7 @@ function drawRecent(){
   const seen=new Set(),box=$('#nwRecent'),r=get('newria_recent').filter(id=>all[id]&&!seen.has(sameAs(id))&&seen.add(sameAs(id)));box.textContent='';
   if(!r.length)return box.append(el('p','nw-empty','Products you look at will appear here.'));
   r.forEach(id=>{const p=all[id],c=el('button','nw-card'),im=el('img');c.type='button';im.src=p.img;im.alt='';im.loading='lazy';im.onerror=()=>{im.style.visibility='hidden'};
-    c.append(im,el('small','',p.brand),el('span','',p.name),el('b','','Rs '+Number(p.price).toLocaleString()));c.onclick=()=>goTo(p);box.append(c)});
+    c.append(im,el('small','',p.brand),el('span','',p.name),el('b','','LKR '+Number(p.price).toLocaleString()));c.onclick=()=>goTo(p);box.append(c)});
 }
 drawRecent();
 const waits=new Map();

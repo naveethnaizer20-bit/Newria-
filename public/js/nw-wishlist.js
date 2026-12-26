@@ -86,7 +86,7 @@
         a.forEach(function (s) {
             var p = info(s.id) || s, row = el('div', 'nw-wl-item'), im = el('img'), t = el('div', 'nw-wl-text'), acts = el('div', 'nw-wl-acts');
             im.src = p.img; im.alt = ''; im.loading = 'lazy';
-            t.append(el('small', '', p.brand), el('b', '', p.name), el('span', '', 'Rs ' + Number(p.price).toLocaleString('en-US')));
+            t.append(el('small', '', p.brand), el('b', '', p.name), el('span', '', 'LKR ' + Number(p.price).toLocaleString('en-US')));
             var add = el('button', 'nw-wl-add', 'Add to cart'); add.type = 'button';
             add.onclick = function () { var c = card(s.id), x = c && c.querySelector('.add-to-cart-btn'); if (x) { x.click(); add.textContent = 'Added ✓'; } };
             var view = el('button', 'nw-wl-view', 'View'); view.type = 'button';

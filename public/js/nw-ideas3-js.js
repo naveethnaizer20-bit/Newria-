@@ -48,7 +48,7 @@
         /* an exact copy of the home page logo (same font, letters, spacing and pink droplet), without the seasonal hat, scaled down */
         var w = el('div', 'nw-mlogo' + (big ? ' big' : '')), want = size || (big ? 40 : 19), src = document.querySelector('header .logo');
         if (!src) { var f = el('span', '', 'Newria'); f.style.cssText = 'font:italic 400 ' + want + 'px var(--font-serif)'; w.append(f); return w; }
-        var c = src.cloneNode(true); c.querySelectorAll('.santa-hat').forEach(function (n) { n.remove(); });
+        var c = src.cloneNode(true); c.querySelectorAll('.ny-hat').forEach(function (n) { n.remove(); });
         c.removeAttribute('role'); c.removeAttribute('aria-label'); c.setAttribute('aria-hidden', 'true'); c.removeAttribute('id');
         var cs = getComputedStyle(src);
         ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'color', 'letterSpacing', 'lineHeight'].forEach(function (k) { c.style[k] = cs[k]; });
@@ -1312,7 +1312,7 @@
             function tile(n, s) { var t = el('div', 'mj-t'); t.append(el('div', 'n', String(n)), el('small', '', s)); return t; }
             g.append(tile(d.tried, d.tried === 1 ? 'new product tried' : 'new products tried'), tile(d.routines, d.routines === 1 ? 'routine completed' : 'routines completed'), tile(d.streak, d.streak === 1 ? 'day in your longest streak 🔥' : 'days in your longest streak 🔥'), tile(d.found + ' of ' + d.totalHidden, 'hidden stickers found ✨'));
             var fp = prodBy(d.treat);
-            if (fp) { var fv = el('div', 'mj-t mj-fav'), ft = el('div'); ft.append(el('small', '', 'Your guilty pleasure of the year'), el('b', '', fp.brand + ' ' + fp.name), el('small', '', 'Your most indulgent purchase this year' + (d.treatPrice ? ' · Rs\u00a0' + Number(d.treatPrice).toLocaleString('en-US') : '') + ' 💕')); fv.append(recapImg(fp), ft); g.append(fv); }
+            if (fp) { var fv = el('div', 'mj-t mj-fav'), ft = el('div'); ft.append(el('small', '', 'Your guilty pleasure of the year'), el('b', '', fp.brand + ' ' + fp.name), el('small', '', 'Your most indulgent purchase this year' + (d.treatPrice ? ' · LKR\u00a0' + Number(d.treatPrice).toLocaleString('en-US') : '') + ' 💕')); fv.append(recapImg(fp), ft); g.append(fv); }
             var wd = el('div', 'mj-t mj-word'); wd.append(el('small', '', 'Newria AI’s word for your year'), el('div', 'w', d.word)); g.append(wd);
             c.append(g);
         } else if (slide === 1) {
@@ -1356,7 +1356,7 @@
        and 3 reorders earn the Never run out badge (badges.js).
        ========================================================= */
     var RE_POINTS = 100, RE_GOAL = 3;
-    function rs(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-US'); }
+    function rs(n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); }
     function itemKey(brand, name) { return sq((brand || '') + ' ' + String(name || '').split(' · ')[0]); }
     function deliveredAt(o) { var t = 0; (o.history || []).forEach(function (h) { if (h.s === 'delivered') t = h.at; }); return t; }
     function priceNow(it) {
@@ -1561,7 +1561,7 @@
     var BADGE_NAMES = { first_order: 'First order', reviewer: 'Reviewer', routine_pro: 'Routine pro', storyteller: 'Storyteller', glow_streak: 'Glow streak', community_pal: 'Community pal', sun_smart: 'Sun smart', glow_tracker: 'Glow tracker', never_run_out: 'Never run out', glow_queen: 'Glow queen', buddy_up: 'Buddy up', week_glow: '7 day glow', shelf_star: 'Shelfie', safety_first: 'Safety first', sticker_hunter: 'Sticker hunter', link_visit: 'Spread the word', link_visit3: 'Buzz maker', friend_join: 'Friend finder', friend_join3: 'Glow squad', friend_order: 'Brand ambassador', share_wa: 'WhatsApp shout-out', share_ig: 'Insta shout-out', share_tt: 'TikTok shout-out', share_fb: 'Facebook shout-out', share_story: 'Story sharer', big_basket: 'Big basket', brand_explorer: 'Brand explorer', loyal_glow: 'Loyal glow', fortnight_glow: '14 day glow', cat_parent: 'Cat parent', sun_catcher: 'Sun catcher (old)' };
     var PT_NAMES = { challenge: 'Challenge points', earned: 'Earned on orders', reorder: 'Reorder points', adjust_add: 'Added by Newria', adjust_remove: 'Removed by Newria', used: 'Used at checkout', returned: 'Given back (cancelled orders)', reversed: 'Taken back (cancelled orders)', game: 'Game rewards' };
     function owner() { var u = me(); return !!(u && u.role === 'owner'); }
-    function rsA(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-US'); }
+    function rsA(n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); }
     function aWhen(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
     function aRow(a, b) { var r = el('div', 'ad-row'); r.append(el('span', '', a), typeof b === 'string' || typeof b === 'number' ? el('b', '', String(b)) : b); return r; }
     function aErr(box, r) { box.append(el('p', 'ad-err', (r && r.error) || 'Could not load this right now. Please try again.')); }
@@ -1580,6 +1580,7 @@
         ];
         T.splice(1, 0, ['🧾', 'Supplier list', 'Daily order list to copy and send', function () { if (window.NewriaSupplierList) NewriaSupplierList(); }]);
         if (owner()) T.push(['✏️', 'Edit products', 'Add, remove and edit', function () { if (window.NewriaProductEditor) NewriaProductEditor(); }]);
+        if (owner()) T.push(['🖼️', 'Home banner', 'Upload photos', adBanner]);
         if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
         if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
@@ -1721,6 +1722,74 @@
             btn('Save note', function () { act({ action: 'note', note: note.value }, 'Note saved ✓'); }, 'alt'), rw, msg);
         b.append(c);
     }
+    /* the banner photo is kept whole, only made smaller so it loads quickly */
+    function bannerShrink(file) {
+        return new Promise(function (ok, no) {
+            var url = URL.createObjectURL(file), im = new Image();
+            im.onload = function () {
+                URL.revokeObjectURL(url);
+                var c = document.createElement('canvas'), x = c.getContext('2d'), k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+                for (var t = 0; t < 10; t++) {
+                    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+                    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+                    var d = c.toDataURL('image/webp', 0.84);
+                    if (d.indexOf('data:image/webp') !== 0) d = c.toDataURL('image/jpeg', 0.84);
+                    if (d.length < 270000) return ok(d);
+                    k *= 0.85;
+                }
+                no(new Error('big'));
+            };
+            im.onerror = function () { URL.revokeObjectURL(url); no(new Error('bad')); };
+            im.src = url;
+        });
+    }
+    async function adBanner() {
+        var b = open('Home banner', 'Upload a photo, then choose the product it opens.');
+        var r = await api('orders', { action: 'bannerList' }); if (!r || !r.ok) return aErr(b, r);
+        var list = r.list.slice(), rows = el('div'), msg = el('p', 'ad-err'); msg.setAttribute('aria-live', 'polite');
+        var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        var add = el('button', 'ord-btn alt', '+ Add a banner photo'); add.type = 'button'; add.onclick = function () { file.click(); };
+        var save = el('button', 'ord-btn', 'Save banner'); save.type = 'button';
+        function small(label, fn) { var x = el('button', 'ord-btn small alt', label); x.type = 'button'; x.onclick = fn; return x; }
+        function draw() {
+            rows.textContent = ''; add.hidden = list.length >= 9;
+            list.forEach(function (item, n) {
+                var c = el('div', 'x-card'), im = el('img', 'nwb-prevw'); im.src = item.img; im.alt = 'Banner ' + (n + 1);
+                var chosen = el('p', 'nwb-chosen', item.name ? 'Opens: ' + item.brand + ' · ' + item.name : 'No product chosen yet');
+                var find = el('input', 'bd-find'); find.type = 'search'; find.placeholder = 'Type a product or brand name';
+                var hits = el('div', 'nwb-hits');
+                find.oninput = function () {
+                    hits.textContent = '';
+                    var words = find.value.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return;
+                    searchProducts.filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); })
+                        .slice(0, 6).forEach(function (p) {
+                            hits.append(small(p.brand + ' · ' + p.name, function () { item.brand = p.brand; item.name = p.name; draw(); msg.textContent = 'Press Save banner to show it on the website.'; }));
+                        });
+                };
+                c.append(el('b', '', 'Banner ' + (n + 1)), im, chosen, find, hits, small('Remove', function () { list.splice(n, 1); draw(); msg.textContent = 'Press Save banner to keep this change.'; }));
+                rows.append(c);
+            });
+        }
+        file.onchange = async function () {
+            var f = file.files[0]; file.value = ''; if (!f) return;
+            msg.textContent = 'Uploading the photo…'; save.disabled = true;
+            try {
+                var u = await api('orders', { action: 'productPhoto', data: await bannerShrink(f) });
+                if (!u || !u.ok) msg.textContent = (u && u.error) || 'Could not upload the photo.';
+                else { list.push({ img: u.url, brand: '', name: '' }); draw(); msg.textContent = 'Photo added. Now choose its product.'; }
+            } catch (e) { msg.textContent = 'That picture could not be read. Please try a JPG or PNG.'; }
+            save.disabled = false;
+        };
+        save.onclick = async function () {
+            save.disabled = true;
+            var u = await api('orders', { action: 'bannerSave', list: list });
+            msg.textContent = u && u.ok ? 'Saved. It shows when the page is next loaded.' : (u && u.error) || 'Could not save. Please try again.';
+            save.disabled = false;
+        };
+        draw();
+        b.append(el('p', 'ord-sub', 'With no photos saved, the website shows its usual banners.'), rows, file, add, msg, save);
+    }
+
     async function adShop() {
         var b = open('Shop settings', 'Changes apply when a page is next loaded.');
         var r = await api('admin', { action: 'shop' }); if (!r || !r.ok) return aErr(b, r);
@@ -1729,7 +1798,8 @@
         function input(c, label, value, type) { var w = el('label', 'ad-field'), i = el('input', 'bd-find'); i.type = type || 'text'; i.value = value == null ? '' : value; w.append(el('small', '', label), i); c.append(w); return i; }
         function toggle(c, label, on) { var w = el('label', 'pb-sw'), i = el('input'); i.type = 'checkbox'; i.className = 'pb-tg'; i.setAttribute('role', 'switch'); i.checked = on; w.append(el('span', '', label), i, el('i')); c.append(w); return i; }
         var o = card('Ordering'), pOn = toggle(o, 'Pause new orders', s.pause.on), pMsg = input(o, 'Message to customers while paused', s.pause.message);
-        var bn = card('Announcement on the home page'), bOn = toggle(bn, 'Show the announcement', s.banner.on), bTx = input(bn, 'Announcement', s.banner.text);
+        var bn = card('Free delivery message bar (top of the home page)'), barTx = input(bn, 'Main message (leave empty to show the free delivery message)', s.bar), bOn = toggle(bn, 'Add an extra update to the bar', s.banner.on), bTx = input(bn, 'Update', s.banner.text);
+        barTx.maxLength = 160; bTx.maxLength = 160;
         var d = card('Delivery (LKR)'), col = input(d, 'Fee in Colombo district', s.delivery.colombo, 'number'), oth = input(d, 'Fee in other districts', s.delivery.other, 'number'), free = input(d, 'Free delivery over', s.delivery.freeOver, 'number');
         var dc = card('Discount codes'), rows = el('div'); dc.append(rows);
         function addCode(code, pct) {
@@ -1746,7 +1816,7 @@
         var msg = el('p', 'ad-sub'), sv = btn('Save settings', async function () {
             sv.disabled = true; msg.textContent = 'Saving…';
             var x = await api('admin', { action: 'saveShop', settings: { card: cd.checked, koko: kk.checked, mintpay: mp.checked, payzy: pz.checked,
-                pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
+                pauseOn: pOn.checked, pauseMessage: pMsg.value, bannerOn: bOn.checked, bannerText: bTx.value, barText: barTx.value, colombo: col.value, other: oth.value, freeOver: free.value,
                 codes: [].map.call(rows.children, function (w) { var i = w.querySelectorAll('input'); return [i[0].value, i[1].value]; }),
                 cod: cod.checked, bank: bank.checked } });
             sv.disabled = false; msg.textContent = x && x.ok ? 'Saved ✓' : (x && x.error) || 'Could not save.';
@@ -1776,7 +1846,7 @@
         b.append(c);
     }
     async function adPointsReport() {
-        var b = open('Points report', 'This month, across all customers. 1 point is Rs 1 off.');
+        var b = open('Points report', 'This month, across all customers. 1 point is LKR 1 off.');
         var r = await api('admin', { action: 'pointsReport' }); if (!r || !r.ok) return aErr(b, r);
         var c = el('div', 'x-card'), keys = Object.keys(r.by || {});
         if (!keys.length) c.append(el('p', 'ad-sub', 'No points changes this month yet.'));

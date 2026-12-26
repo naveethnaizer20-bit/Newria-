@@ -195,6 +195,7 @@
             if (s.delivery) { CHECKOUT_CONFIG.deliveryFees = { colombo: s.delivery.colombo, other: s.delivery.other }; CHECKOUT_CONFIG.freeDeliveryOver = s.delivery.freeOver; }
             if (s.bankInfo) CHECKOUT_CONFIG.bank = s.bankInfo;
             if (s.whatsapp) CHECKOUT_CONFIG.orderWhatsApp = s.whatsapp;
+            window.nwBannerData = s.banners;
             function apply() {
                 var over = 'LKR ' + Number(CHECKOUT_CONFIG.freeDeliveryOver).toLocaleString('en-US');
                 if (s.delivery) document.querySelectorAll('p').forEach(function (p) {
@@ -202,7 +203,7 @@
                     [].forEach.call(p.childNodes, function (n) { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace('LKR 15,000', over); });
                 });
                 var text = s.pause || s.banner, home = document.getElementById('home');
-                if (text && home && !document.querySelector('.nw-banner')) { var b = document.createElement('p'); b.className = 'nw-banner'; b.textContent = text; home.insertBefore(b, home.firstChild); }
+                if (window.nwBar) window.nwBar(s.bar, text);
                 /* each payment method is on or off as the owner set it in Shop settings */
                 var WHAT = { bank: 'Confirmed once your transfer is received', cod: 'Pay in cash when your order arrives', koko: 'Pay later, we send you a payment link', mintpay: 'Pay later, we send you a payment link', payzy: 'Pay later, we send you a payment link', card: 'We send you a secure card payment link' };
                 Object.keys(WHAT).forEach(function (m) {
@@ -2331,7 +2332,7 @@
         /* Snow. The drawing runs in a background worker, away from the page's own work, so the flakes keep falling
            smoothly while the page is being scrolled. Older browsers draw it on the page itself. */
         (function () {
-            const SNOW_ENABLED = true;   // set to false to turn the snow off
+            const SNOW_ENABLED = false;   // set to false to turn the snow off
             const canvas = document.getElementById('snowCanvas');
             if (!SNOW_ENABLED || !canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (canvas) canvas.remove(); return; }
 

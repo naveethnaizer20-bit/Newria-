@@ -209,7 +209,6 @@
         var side = el('div', 'tip-side');
         if (uv != null) { var l = uvLabel(uv), p = el('span', 'uv', 'UV ' + uv + ' ' + l[0]); p.style.background = l[1]; side.append(p, el('br')); }
         if (w && w.humidity != null) side.append(document.createTextNode('Humidity ' + Math.round(w.humidity) + '%'));
-        if (w && w.rainChance != null) side.append(el('br'), document.createTextNode('Rain ' + Math.round(w.rainChance) + '%'));
         wx.append(left, side);
         if (kind === 'rain') { wx.style.setProperty('--a', '#e8f0ff'); wx.style.setProperty('--b', '#c4d8ff'); }
         else if (night) { wx.style.setProperty('--a', '#e9e6fb'); wx.style.setProperty('--b', '#cfc9f2'); }

@@ -64,11 +64,19 @@
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
     var slides = [], dotsBox = root.querySelector('.nwb-dots');
+    /* photos uploaded in the admin account replace the built-in banners */
+    var mine = (window.nwBannerData || []).filter(function (b) { return b && b.img && findIdx({ product: b.name, brand: b.brand }) >= 0; });
+    if (mine.length) BANNERS = mine.map(function (b) { return { product: b.name, brand: b.brand, photo: b.img }; });
     BANNERS.forEach(function (c, n) {
         var s = document.createElement('div'); s.className = 'nwb-slide'; if (c.cls) s.classList.add(c.cls);
         s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', (n + 1) + ' of ' + BANNERS.length);
         var btn = '<button type="button" class="nwb-btn">' + esc(c.button || 'Shop now') + '</button>';
-        if (c.poster) {
+        if (c.photo) {
+            s.classList.add('photo');
+            var u = esc(c.photo).replace(/"/g, '%22');
+            s.innerHTML = '<img class="nwb-back" alt="" src="' + u + '"><img class="nwb-full" alt="' + esc(c.brand + ' ' + c.product).replace(/"/g, '') + '" src="' + u + '">' + btn;
+            s.querySelector('.nwb-full').addEventListener('click', function () { shop(c); });
+        } else if (c.poster) {
             s.classList.add('poster'); s.style.backgroundImage = 'url("' + String(c.poster).replace(/"/g, '%22') + '")'; s.innerHTML = btn;
         } else {
             s.style.setProperty('--a', c.a); s.style.setProperty('--b', c.b); s.style.setProperty('--ink', c.ink); s.style.setProperty('--ac', c.accent);

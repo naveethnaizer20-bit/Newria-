@@ -138,7 +138,7 @@ function detail(l,p){
   const o=typeof SIZE_OPTIONS!=='undefined'&&SIZE_OPTIONS[(p.brand+'|'+p.name).toLowerCase()];
   if(/where|which (page|category|section)|locate|take me/.test(l))return where(p),true;
   let a='';
-  if(/price|how much|cost/.test(l))a='It’s Rs '+p.price.toLocaleString()+' as listed.'+(o?' Other sizes are shown when you choose one on the product.':'');
+  if(/price|how much|cost/.test(l))a='It’s LKR '+p.price.toLocaleString()+' as listed.'+(o?' Other sizes are shown when you choose one on the product.':'');
   else if(/size|\bml\b|volume|how big|shade|colou?r/.test(l))a=o&&o.sizes?'Sizes: '+o.sizes.join(', ')+'.':vol?'Listed as '+vol+'.':'Tap View to see the options for this one.';
   else if(/texture|feel|sticky|greasy/.test(l))a=t('.texture-text p')?'Texture: '+t('.texture-text p'):'The page doesn’t describe its texture.';
   else if(/ingredient|contain|have .*(in it)|fragrance|alcohol|niacinamide|retinol|vitamin/.test(l))a=(t('.ingredients')||'Ingredients aren’t listed for this one.')+' This lists key ingredients, so check the pack for the full list.';
@@ -153,7 +153,7 @@ function detail(l,p){
 function help(l){
   if(/amazon|daraz|ebay|ali ?express|sephora|other (web)?(site|shop|store)|elsewhere|cerave|cetaphil|the ordinary|neutrogena|nivea|garnier|l.?oreal|maybelline|innisfree|some by mi|klairs|isntree|dior|chanel|fenty|revlon|olay|vaseline|simple|la roche|bioderma|clinique|tirtir|numbuzin|missha|sulwhasoo/.test(l)){say((pro()?'I can only help with what we have here at Newria. ':'Other shops? I’m flattered you’d ask, but I only talk Newria. ')+'Tell me what you liked about it and I’ll find you a match from our shelves.');return true}
   const fee=typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees;
-  if(/deliver|shipping|courier|how long/.test(l)){say((fee?'Delivery is Rs '+fee.colombo+' within Colombo district and Rs '+fee.other+' elsewhere. Delivery is free on orders over Rs '+Number(CHECKOUT_CONFIG.freeDeliveryOver).toLocaleString('en-US')+'. ':'')+'Timing and conditions are in our Shipping Policy.');actions([['Shipping Policy',openPage('shipping.html')]]);return true}
+  if(/deliver|shipping|courier|how long/.test(l)){say((fee?'Delivery is LKR '+fee.colombo+' within Colombo district and LKR '+fee.other+' elsewhere. Delivery is free on orders over LKR '+Number(CHECKOUT_CONFIG.freeDeliveryOver).toLocaleString('en-US')+'. ':'')+'Timing and conditions are in our Shipping Policy.');actions([['Shipping Policy',openPage('shipping.html')]]);return true}
   if(/return|exchange|refund|damaged|broken|wrong (item|product)/.test(l)){say('I’m sorry about that. Please check the Return/Exchange Policy, then contact us with your order number and a photo.');actions([['Return/Exchange Policy',openPage('returns.html')],['Contact us',()=>openContact()]]);return true}
   if(/pay|bank|cash|\bcod\b|card/.test(l)&&!/eye|palette/.test(l)){say('You can pay by bank transfer or cash on delivery. Koko and Mintpay are currently unavailable.');return true}
   if(/where.*order|track|order status|cancel|change.*(order|address)|not (received|arrived)|authentic|original|genuine|fake|in stock|available|complain|talk to|human|contact/.test(l)){say('Our team can check that for you. Please contact us and include your order number if you have one.');actions([['Contact us',()=>openContact()]]);return true}
@@ -170,11 +170,11 @@ function catalog(){
     items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+((t('.description').match(/^[^.!?]+[.!?]/)||[t('.description')])[0])+' '+t('.ingredients').replace(/ \([a-z][^()]*\)| – [^,]*/g,'')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
   });return items;
 }
-const pitch=p=>{const w=((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim();return (w?w+' ':'')+(p.skin?'It’s listed for '+p.skin+(/skin/.test(p.skin)?'':' skin')+', ':'It’s ')+'Rs '+p.price.toLocaleString()+'.'+(pro()?'':' I’d buy it myself if I had thumbs. 😼')};
+const pitch=p=>{const w=((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim();return (w?w+' ':'')+(p.skin?'It’s listed for '+p.skin+(/skin/.test(p.skin)?'':' skin')+', ':'It’s ')+'LKR '+p.price.toLocaleString()+'.'+(pro()?'':' I’d buy it myself if I had thumbs. 😼')};
 function show(p){
   const c=el('div','ai-card'),im=el('img'),d=el('div');im.src=p.img;im.alt='';
   const why=(p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0];
-  d.append(el('small','',p.brand),el('b','',p.name),el('small','','Rs '+p.price.toLocaleString()+(p.skin?', for '+style(p.skin)+' skin':'')),el('small','',style(why)),
+  d.append(el('small','',p.brand),el('b','',p.name),el('small','','LKR '+p.price.toLocaleString()+(p.skin?', for '+style(p.skin)+' skin':'')),el('small','',style(why)),
     btn('View',()=>{toggle(false);openProductResult(p.i)}),
     btn('Add to bag',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say(pro()?'Added to your bag. Say “cart” when you want to check out.':'Into the bag it goes'+nm()+'. Good call. Say “cart” when you want to check out.')}},'buy'));
   c.dataset.i=p.i;c.append(im,d);log.append(c);
@@ -611,7 +611,7 @@ function aiAbout(){
   const a={name:me.name||(u&&(u.firstName||u.name))||'',signedIn:!!u,skin:me.skin||'',likes:(me.likes||[]).slice(-8),dislike:me.dislike||'',job:me.job||'',pet:me.pet||'',event:me.event||'',worry:me.worry||'',people:(me.people||[]).slice(-8),facts:(me.facts||[]).slice(-100),chatsTogether:me.bond||0};
   Object.keys(a).forEach(k=>{if(a[k]===''||(Array.isArray(a[k])&&!a[k].length))delete a[k]});return a;
 }
-function aiCart(){try{return cart.map(c=>c.qty+' x '+c.brand+' '+c.name+' (Rs '+c.price+')')}catch(e){return[]}}
+function aiCart(){try{return cart.map(c=>c.qty+' x '+c.brand+' '+c.name+' (LKR '+c.price+')')}catch(e){return[]}}
 function aiPage(){const a=document.querySelector('main.page.active');return a?(a.id+(PAGE(a.id)?' ('+PAGE(a.id)+')':'')):''}
 function offerAdd(p,qty){
   qty=Math.max(1,Math.min(10,qty|0||1));
