@@ -205,6 +205,13 @@ function slips() { return require('./slips'); }
 /* owner and staff: the order with the AI checks of its payment slips */
 function adminView(o) { const v = view(o, true); v.slips = (o.slips || []).map(slips().adminSlip); return v; }
 
+const WELCOME = 'FIRST ORDER', WELCOME_PCT = 10;
+/* signed-in customer (not owner or staff) with no earlier order under this account, phone number or email */
+function firstOrder(d, user, phone, email) {
+  if (!user || isAdmin(user)) return false;
+  const em = String(email || user.email || '').toLowerCase();
+  return !d.orders.some(x => x.status !== 'cancelled' && !x.test && (x.userId === String(user.id) || (phone && x.phone === phone) || (em && x.email === em)));
+}
 const REORDER_POINTS = 100;   /* Never run out: points for a one tap reorder */
 
 /* ---------- the supplier order list (owner and staff only) ----------
@@ -301,9 +308,12 @@ module.exports = async function handleOrders(req, res, user) {
       const codes = set.codes || (c && c.codes) || {};
       const pct = Object.prototype.hasOwnProperty.call(codes, discountCode) ? codes[discountCode] : 0;
       const phone = digits(s.phone), email = str(s.email || (user && user.email), 200).toLowerCase();
-      const used = d.orders.some(x => x.status !== 'cancelled' && !x.test && x.discount > 0 &&
+      const used = d.orders.some(x => x.status !== 'cancelled' && !x.test && x.discount > 0 && x.discountCode !== WELCOME &&
         ((user && x.userId === String(user.id)) || (phone && x.phone === phone) || (email && x.email === email)));
-      if (pct && (!used || isAdmin(user))) discount = Math.round(subtotal * pct / 100);
+      /* first order of a customer with an account: 10% off the whole bill (worked out below); codes are not added on top */
+      const welcome = firstOrder(d, user, phone, email);
+      if (welcome) discountCode = WELCOME;
+      else if (pct && (!used || isAdmin(user))) discount = Math.round(subtotal * pct / 100);
       else {
         if (num(o.discount)) warn.push(pct ? 'Discount code already used by this customer, so it was removed.' : 'The discount code was not valid, so it was removed.');
         discountCode = '';
@@ -324,6 +334,7 @@ module.exports = async function handleOrders(req, res, user) {
         const recentBonus = mine.some(x => x.reorder && now - x.at < 30 * 864e5 && (x.items || []).some(i => key(i) === k));
         reorder = had && !recentBonus;
       }
+      if (welcome) discount = Math.round((subtotal - pointsUsed + delivery) * WELCOME_PCT / 100);
       const total = subtotal - discount - pointsUsed + delivery;
       if (total !== num(o.total)) warn.push('The customer saw a total of Rs ' + num(o.total) + ', the correct total is Rs ' + total + '.');
       const st = stock(); if (st) st.adjust(items, -1);
@@ -356,6 +367,8 @@ module.exports = async function handleOrders(req, res, user) {
     }
 
     if (!user) return send(res, 401, { error: 'Please log in first.' });
+
+    if (action === 'welcome') return send(res, 200, { eligible: firstOrder(read(), user, '', ''), percent: WELCOME_PCT });
 
     if (action === 'points') {
       const u = readPts().users[String(user.id)] || { points: 0, log: [] };
@@ -421,8 +434,11 @@ module.exports = async function handleOrders(req, res, user) {
     if (action === 'supplier') {
       const time = cutoff(), current = listDay(Date.now(), time);
       const all = read().orders.filter(o => o.status !== 'cancelled').map(o => ({ o, day: o.list || listDay(o.at, time) }));
-      const days = [...new Set(all.map(x => x.day).concat(current))].sort().reverse().slice(0, 90);
-      const day = days.includes(body.day) ? body.day : current;
+      /* the last 7 days are always listed; any other earlier day can be picked by date */
+      const recent = [1, 2, 3, 4, 5, 6, 7].map(n => new Date(Date.parse(current + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10));
+      const asked = /^\d{4}-\d{2}-\d{2}$/.test(body.day) && !isNaN(Date.parse(body.day)) && body.day <= current ? body.day : '';
+      const days = [...new Set(all.map(x => x.day).concat(current, recent, asked || current))].sort().reverse().slice(0, 400);
+      const day = asked || current;
       return send(res, 200, { cutoff: time, current, day, days, orders: all.filter(x => x.day === day).map(x => x.o).sort((a, b) => a.at - b.at).map(o => ({
         no: o.no, at: o.at, name: (o.shipping || {}).name || '', method: o.method, paid: !!o.paid, test: !!o.test, status: o.status,
         cancelAsked: !!(o.request && o.request.type === 'cancel' && o.request.state === 'open'),
