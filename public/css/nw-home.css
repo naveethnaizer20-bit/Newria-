@@ -1,0 +1,89 @@
+/* stories, slogan and the old free delivery pill are off the home page */
+#nwStories,.nw-freedel{display:none!important}
+#home .hero-text{margin:0!important;padding:0!important;min-height:0!important}
+#home .hero-text h1{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#home .hero-text>:not(h1){margin-top:0}
+/* category menu on every screen, black text */
+body header .desk-nav{display:flex!important}
+body header .desk-nav .dn-link,body header .desk-nav .dn-menu button{color:#111}
+@media (max-width:899px){
+ body>header{flex-wrap:wrap}
+ body header .desk-nav{position:relative;order:9;flex:0 0 100%;width:100%;grid-column:1/-1;flex-wrap:wrap;justify-content:center;gap:0 2px;margin-top:2px;border-top:1px solid rgba(0,0,0,.07)}
+ body header .desk-nav .dn-item{position:static}
+ body header .desk-nav .dn-link{padding:6px 9px;font-size:13.5px;white-space:nowrap}
+ body header .desk-nav .dn-menu{display:none!important;position:absolute;top:100%;left:0;right:0;z-index:80}
+ body header .desk-nav .dn-item.open .dn-menu{display:block!important}
+}
+/* moving bar */
+#home .home-content{padding-top:0!important;margin-top:0!important}
+/* account section */
+.nw-acct{box-sizing:border-box;width:calc(100% - 32px);max-width:1045px;margin:20px auto;padding:26px 20px;border-radius:24px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.06);text-align:center}
+.nw-acct h2{margin:0 0 6px;font:700 21px var(--font-sans);color:#111}
+.nw-acct>p{margin:0 auto 18px;max-width:520px;font:400 14px/1.55 var(--font-sans);color:#555}
+.nw-acct ul{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:left}
+.nw-acct li{border-radius:16px;padding:14px;background:#f6f3fb}
+.nw-acct li i{font-style:normal;font-size:22px}
+.nw-acct li b{display:block;margin:6px 0 4px;font:600 14px var(--font-sans);color:#111}
+.nw-acct li span{font:400 12.5px/1.5 var(--font-sans);color:#555}
+.nw-acct>button{border:0;border-radius:999px;background:#111;color:#fff;padding:13px 26px;font:600 14px var(--font-sans);cursor:pointer}
+@media (min-width:900px){.nw-acct ul{grid-template-columns:repeat(3,1fr)}}
+
+/* phones: categories in one row that swipes sideways */
+@media (max-width:899px){
+ body header .desk-nav{position:static;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ body header .desk-nav::-webkit-scrollbar{display:none}
+ body header .desk-nav .dn-item,body header .desk-nav>*{flex:0 0 auto}
+ body header .desk-nav .dn-item{position:static}
+ body header .desk-nav .dn-menu{top:100%;left:12px;right:12px;width:auto;min-width:0;transform:none!important}
+}
+/* even spacing between sections, a little more between the brands and the account box */
+#home>section:not(.nw-acct),#home>#nwTip{margin-top:26px!important;margin-bottom:0!important}
+#home>h2.hm-h{margin-top:26px!important}
+#home>#nwTip{margin-top:52px!important}
+#home>.nw-acct{margin-top:26px!important;margin-bottom:0!important}
+#home>.brand-marquee{margin-top:26px!important}
+/* the weather box stays green */
+#home .tip-wx{background:linear-gradient(160deg,#e6f7ea,#bfe8c8)!important}
+/* delivery message: above the header, scrolls away with the page */
+.nw-ship{background:#f3dde1;color:#111;text-align:center;padding:8px 12px;font:600 13px/1.45 var(--font-sans)}
+.nw-ship span+span::before{content:"·";margin:0 10px}
+body:not(.on-home)>.nw-ship{display:none}
+/* banner first, then a wide gap, then the search bar (phones; laptops keep search in the top bar) */
+@media (max-width:899px){
+ #home .home-content{display:flex!important;flex-direction:column;align-items:stretch}
+ #home .home-content>#nwBanner,#home .home-content>.nwb{order:1;margin-top:14px!important;margin-bottom:0!important}
+ #home .home-content>.hero-text{order:2;margin-top:56px!important}
+ #home .home-content>.home-actions{order:3}
+}
+/* uploaded banner photos: the whole picture, never cut */
+.nwb-slide.photo{padding:0!important;overflow:hidden}
+.nwb-slide.photo .nwb-back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(24px);transform:scale(1.15);opacity:.55}
+.nwb-slide.photo .nwb-full{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer}
+.nwb-slide.photo .nwb-btn{position:absolute!important;right:16px;bottom:16px;left:auto!important;top:auto!important;z-index:2}
+#nwBanner [hidden]{display:none!important}
+.nwb-prevw{display:block;width:100%;max-height:220px;object-fit:contain;margin:8px 0;border-radius:12px;background:#f4f3f8}
+.nwb-chosen{font-size:13px;margin:0 0 8px}
+.nwb-hits{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;align-items:flex-start;text-align:left}
+/* categories centred; on phones one purple bar, edge to edge */
+body header .desk-nav{justify-content:center!important}
+@media (max-width:899px){
+ body header .desk-nav{justify-content:safe center!important;background:#fff;border-top:0!important;width:100vw!important;max-width:none;flex-basis:100vw!important;margin:8px 0 0 calc(50% - 50vw)!important;padding:5px 6px}
+ html body>header{padding-bottom:0!important}
+ body #home{padding-top:0!important}
+ #home .home-content>#nwBanner,#home .home-content>.nwb{margin-top:16px!important}
+}
+/* New Year's Eve */
+#nwFire,#nwConf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+body.checkout-mode #nwFire,#nwConf{display:none}
+body:has(input[type=search]:focus,header input:focus) #nwFire,body:has(header input:focus) #nwConf{visibility:hidden}
+/* phones: search bar above the categories, inside the top bar */
+@media (max-width:899px){
+ body header>.nw-hsearch{order:8;flex:0 0 100%;width:100%;grid-column:1/-1;margin:10px 0 0!important;display:block!important;position:relative;z-index:90}
+ body header>.nw-hsearch .search-container{margin:0 auto!important;width:100%;max-width:none}
+ body:not(.on-home) header>.nw-hsearch{display:none!important}
+}
+/* a little less room between the banner and the category tiles */
+#home>.desk-banners{margin-top:46px!important}
+@media (max-width:899px){
+ #home .home-content>.hero-text{margin-top:0!important}
+}
