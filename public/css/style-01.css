@@ -921,8 +921,8 @@
 
         /* ===== Smooth scrolling + no sideways overflow =====
            'clip' keeps pages that slide in / out during a swipe from ever widening the document (that made the phone zoom out). */
-        html { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
-        body { overflow-x: hidden; overflow-x: clip; max-width: 100%; overscroll-behavior-x: none; }
+        html { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: auto; max-width: 100%; }
+        body { overflow-x: hidden; overflow-x: clip; max-width: 100%; overscroll-behavior-x: auto; }
         .page { max-width: min(720px, 100vw); }
         /* long product lists: the browser skips drawing cards that are off screen */
         .product-display-card { content-visibility: auto; contain-intrinsic-size: auto 640px; }
