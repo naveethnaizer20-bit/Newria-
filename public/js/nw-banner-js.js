@@ -31,16 +31,7 @@
           a: '#e6f4e6', b: '#b4dcb8', ink: '#16351d', accent: '#2f8a45', image: 'media/f50954cf0e.webp', poster: '' },
         { product: 'Lip Sleeping Mask', brand: 'Laneige', label: 'Laneige', tag: 'Lipcare', title: 'Soft lips by morning.',
           text: 'An overnight lip mask that leaves lips smooth and comfortable.', button: 'Shop now',
-          a: '#fde4ea', b: '#f5b5c5', ink: '#4a1522', accent: '#d6405c', image: 'media/banner-laneige-lip-sleeping-mask.webp', poster: '' },
-        { product: '', page: 'haircare-category', label: 'Haircare', tag: 'Haircare', title: 'Good hair days.',
-          text: 'Shampoos, conditioners, treatments, colour and styling.', button: 'Shop now',
-          a: '#efe9fa', b: '#cfbfee', ink: '#2e2150', accent: '#7254b0', image: 'media/cat/hair-shampoo.svg', poster: '' },
-        { product: '', page: 'bodycare-category', label: 'Body care & more', tag: 'Body care', title: 'Head to toe care.',
-          text: 'Body washes, lotions, soaps, baby and oral care.', button: 'Shop now',
-          a: '#fdeee2', b: '#f2c4a2', ink: '#4a2a14', accent: '#b8622e', image: 'media/cat/body-lotion.svg', poster: '' },
-        { product: '', page: 'supplements-category', label: 'Supplements', tag: 'Supplements', title: 'Care from within.',
-          text: 'Glutathione, collagen and vitamins. Follow the label and ask a pharmacist if unsure.', button: 'Shop now',
-          a: '#fdf5d4', b: '#f2dc85', ink: '#43360a', accent: '#96750f', image: 'media/cat/supp-gluta.svg', poster: '' }
+          a: '#fde4ea', b: '#f5b5c5', ink: '#4a1522', accent: '#d6405c', image: 'media/banner-laneige-lip-sleeping-mask.webp', poster: '' }
     ];
     var AUTOPLAY_MS = 6000;
 
@@ -69,7 +60,7 @@
     if (mine.length) BANNERS = mine.map(function (b) { return { product: b.name, brand: b.brand, photo: b.img }; });
     BANNERS.forEach(function (c, n) {
         var s = document.createElement('div'); s.className = 'nwb-slide'; if (c.cls) s.classList.add(c.cls);
-        s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', (n + 1) + ' of ' + BANNERS.length);
+        s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', c.product + ', ' + (n + 1) + ' of ' + BANNERS.length);
         var btn = '<button type="button" class="nwb-btn">' + esc(c.button || 'Shop now') + '</button>';
         if (c.photo) {
             s.classList.add('photo');

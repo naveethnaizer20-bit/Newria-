@@ -239,18 +239,20 @@
             const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
             const district = coDistrict();
             const pending = !district;     // fee is added as soon as a district is chosen
-            const d = coState.discount;
-            const discount = (d && subtotal) ? Math.round(subtotal * d.percent / 100) : 0;
+            const w = !!(coState.welcome && currentUser && subtotal);
+            const d = w ? null : coState.discount;
+            let discount = (d && subtotal) ? Math.round(subtotal * d.percent / 100) : 0;
             const free = subtotal - discount > CHECKOUT_CONFIG.freeDeliveryOver;
             const delivery = (subtotal === 0 || pending || free) ? 0 : (district === 'Colombo' ? CHECKOUT_CONFIG.deliveryFees.colombo : CHECKOUT_CONFIG.deliveryFees.other);
             const points = (!d && coState.points) ? Math.min(coState.points, subtotal, CHECKOUT_CONFIG.maxPointsPerOrder) : 0;   // loyalty points: 1 point = LKR 1 off (not with a discount code)
-            return { subtotal, delivery, free, pending, district, discount, discountCode: d ? d.code : '', points, total: subtotal - discount - points + delivery };
+            if (w) discount = Math.round((subtotal - points + delivery) * 10 / 100);   // first order: 10% off the whole bill
+            return { subtotal, delivery, free, pending, district, discount, discountCode: w ? 'FIRST ORDER' : d ? d.code : '', points, total: subtotal - discount - points + delivery };
         }
         function coSummaryHTML(items, t, hideDelivery) {
             const lines = items.map(i => `<div class="co-line-item co-prod">${i.img ? `<img class="co-thumb" src="${coEsc(i.img)}" alt="${coEsc(i.name)}" width="44" height="44" loading="lazy" decoding="async">` : ''}<span class="co-prod-name">${coEsc(i.name)} &times; ${i.qty}</span><span>${coMoney(i.price * i.qty)}</span></div>`).join('') +
                 `<div class="co-line-item"><span>Subtotal</span><span>${coMoney(t.subtotal)}</span></div>`;
             if (hideDelivery) return lines;
-            return lines + (t.discount ? `<div class="co-line-item co-disc"><span>Discount (${coEsc(t.discountCode)})</span><span>&minus; ${coMoney(t.discount)}</span></div>` : '') + (t.points ? `<div class="co-line-item co-disc"><span>Points used (${t.points})</span><span>&minus; ${coMoney(t.points)}</span></div>` : '') + `<div class="co-line-item"><span>Delivery Fee</span><span>${!t.delivery && t.subtotal && (t.free || !t.pending) ? 'Free' : coMoney(t.delivery)}</span></div>` +
+            return lines + (t.discount ? `<div class="co-line-item co-disc"><span>${t.discountCode === 'FIRST ORDER' ? 'First order discount (10%)' : 'Discount (' + coEsc(t.discountCode) + ')'}</span><span>&minus; ${coMoney(t.discount)}</span></div>` : '') + (t.points ? `<div class="co-line-item co-disc"><span>Points used (${t.points})</span><span>&minus; ${coMoney(t.points)}</span></div>` : '') + `<div class="co-line-item"><span>Delivery Fee</span><span>${!t.delivery && t.subtotal && (t.free || !t.pending) ? 'Free' : coMoney(t.delivery)}</span></div>` +
                 `<div class="co-line-item total"><span>Total</span><span>${coMoney(t.total)}</span></div>`;
         }
 
@@ -518,7 +520,17 @@
             renderCheckoutPayment();
         }
         function removeDiscount() { coState.discount = null; renderCheckoutPayment(); }
+        // asks the server whether this account is placing its first order
+        async function checkWelcome() {
+            let ok = false;
+            if (currentUser) { try { const r = await acctApi('orders', { action: 'welcome' }); ok = !!(r && r.eligible); } catch (e) { ok = false; } }
+            if (ok === !!coState.welcome) return;
+            coState.welcome = ok;
+            const p = document.querySelector('.page.active');
+            if (p && p.id === 'checkout-payment') renderCheckoutPayment();
+        }
         function renderDiscount(t) {
+            if (t.discountCode === 'FIRST ORDER') { coEl('discChip').hidden = coEl('discOpen').hidden = coEl('discForm').hidden = coEl('discMsg').hidden = true; return; }
             const on = !!t.discount;
             coEl('discChip').hidden = !on;
             coEl('discChip').innerHTML = on ? '<span>' + coEsc(t.discountCode) + ' applied &middot; ' + coState.discount.percent + '% off</span><button type="button" onclick="removeDiscount()">Remove</button>' : '';
@@ -645,6 +657,7 @@
             coState.order = order;
             if (order.discountCode) markDiscountUsed(order.discountCode, order.shipping);
             coState.discount = null;
+            coState.welcome = false;
             coState.points = 0;
             // remove only what was ordered, in case something was added while sending
             order.items.forEach(o => { const i = cart.find(x => x.id === o.id); if (i) i.qty -= o.qty; });
@@ -1503,6 +1516,13 @@
         let pageHistory = ['home'];
         let forwardStack = [];
         let navIdx = 0, navPages = ['home'], histPending = false, navCb = null;
+        // each results / product view is its own history step, and Back / Forward return to the same scroll position
+        const searchViews = {}, scrollAt = {};
+        let freshView = null, shownView = null;
+        function restoreScroll(i) {
+            const y = scrollAt[i] || 0, go = () => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+            go(); requestAnimationFrame(go);
+        }
         try {
             const st0 = history.state;
             if (st0 && st0.nw && st0.i > 0) navIdx = st0.i;
@@ -1521,6 +1541,9 @@
             });
         }
         function showPage(id, addToHistory = true) {
+            const fresh = id === 'search-results-page' ? freshView : null;
+            freshView = null;
+            if (addToHistory) scrollAt[navIdx] = fresh ? fresh.y : window.scrollY;
             clearSwipeStyles();
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             const page = document.getElementById(id);
@@ -1529,7 +1552,8 @@
             applyTheme(id);
 
             if (addToHistory) {
-                if (navPages[navIdx] !== id) {
+                const newView = fresh && (!searchViews[navIdx] || searchViews[navIdx].key !== fresh.key);
+                if (navPages[navIdx] !== id || newView) {
                     navIdx++;
                     navPages.length = navIdx;   // a new step forgets the old "forward" pages
                     navPages[navIdx] = id;
@@ -1538,6 +1562,11 @@
             } else if (id !== navPages[navIdx]) {
                 navPages[navIdx] = id;
                 try { history.replaceState({ nw: 1, page: id, i: navIdx }, '', location.href); } catch (e) {}
+            }
+
+            if (id === 'search-results-page') {
+                if (fresh) searchViews[navIdx] = shownView = fresh;
+                else if (searchViews[navIdx] && searchViews[navIdx] !== shownView) fillSearch(searchViews[navIdx]);
             }
 
             document.body.classList.toggle('checkout-mode', /^(checkout-|order-)/.test(id));
@@ -1550,6 +1579,7 @@
                 else { a.removeAttribute('target'); a.removeAttribute('rel'); }
             });
             if (id !== 'account-profile' && typeof profEditing !== 'undefined' && profEditing) acctCancelEdit(true);
+            if (/^checkout-/.test(id)) checkWelcome();
             if (id === 'checkout-details') renderCheckoutDetails();
             if (id === 'checkout-payment') renderCheckoutPayment();
             if (id === 'order-confirmation') renderConfirmation();
@@ -1570,11 +1600,13 @@
         function histMove(delta) {
             const target = navPages[navIdx + delta];
             if (target && !pageBlocked(target)) {
+                scrollAt[navIdx] = window.scrollY;
                 navIdx += delta;
                 skipPops++;
                 try { history.go(delta); } catch (e) { skipPops = 0; }
                 setTimeout(() => { skipPops = 0; }, 800);
                 showPage(target, false);
+                restoreScroll(navIdx);
                 const cb = navCb; navCb = null; if (cb) cb();
                 return;
             }
@@ -1613,13 +1645,15 @@
             let id = 'home', i = 0;
             if (st && st.nw) { id = st.page; i = st.i; }
             histPending = false;
+            scrollAt[navIdx] = window.scrollY;
             navIdx = i;
-            if (pageBlocked(id)) {
+            if (pageBlocked(id) || (id === 'search-results-page' && !searchViews[i])) {
                 id = (/^checkout-/.test(id) && cart.length === 0) ? 'cart-page' : 'home';
                 try { history.replaceState({ nw: 1, page: id, i: navIdx }, '', location.href); } catch (err) {}
             }
             navPages[navIdx] = id;
             showPage(id, false);
+            restoreScroll(i);
             const cb = navCb; navCb = null; if (cb) cb();
         });
 
@@ -2258,7 +2292,9 @@
             const pg = e.card.closest('.page');
             return pg ? (themeForPage(pg.id) || '') : '';
         }
-        function showSearchPage(title, sub, entries, moreBrand) {
+        function fillSearch(view) {
+            const { title, sub, entries, moreBrand } = view;
+            shownView = view;
             document.getElementById('searchResultsTitle').textContent = title;
             document.getElementById('searchResultsSub').textContent = sub;
             const list = document.getElementById('searchResultsList');
@@ -2280,7 +2316,15 @@
                 list.appendChild(more);
             }
             const themes = [...new Set(entries.map(themeOfEntry))];
+            setTheme(themes.length === 1 ? themes[0] : '');
+        }
+        function showSearchPage(title, sub, entries, moreBrand) {
+            const view = { title, sub, entries, moreBrand, y: window.scrollY,
+                key: title + '|' + sub + '|' + entries.length + '|' + entries.slice(0, 3).map(e => e.name || (e.card && e.card.dataset.id)).join() };
+            fillSearch(view);
+            freshView = view;
             showPage('search-results-page');
+            const themes = [...new Set(entries.map(themeOfEntry))];
             setTheme(themes.length === 1 ? themes[0] : '');
             const input = document.getElementById('searchInput');
             if (input) { input.value = ''; input.blur(); }

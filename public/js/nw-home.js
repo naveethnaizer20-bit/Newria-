@@ -29,6 +29,34 @@
     var go = el('button', '', 'Create your free account'); go.type = 'button'; go.onclick = function () { openAccount(); };
     acct.append(list, go);
 
+    /* Recently viewed and Latest news stay hidden while they have nothing in them */
+    ['nwRecent', 'nwNews'].forEach(function (id) {
+        var box = document.getElementById(id), sec = box && box.closest('section'); if (!sec) return;
+        function check() { sec.classList.toggle('nw-none', !box.firstElementChild || box.firstElementChild.classList.contains('nw-empty')); }
+        new MutationObserver(check).observe(box, { childList: true }); check();
+    });
+    function typing() { var a = document.activeElement; document.body.classList.toggle('nw-typing', !!(a && a.tagName === 'INPUT' && (a.type === 'search' || a.closest('header')))); }
+    document.addEventListener('focusin', typing);
+    document.addEventListener('focusout', function () { setTimeout(typing, 0); });
+
+    /* contact details above the policy links */
+    var links = document.querySelector('#about-us .policy-links');
+    function reach() {
+        if (!links) return;
+        var s = window.NEWRIA_SHOP || {}, box = links.previousElementSibling;
+        if (!box || box.className !== 'nw-reach') { box = el('div', 'nw-reach'); links.before(box); }
+        box.textContent = ''; box.append(el('p', 'nw-genuine', '✓ All our products are 100% authentic.'), el('b', '', 'Contact Newria'));
+        var num = String(s.whatsapp || '').replace(/\D/g, ''), shown = num.length === 11 ? '+' + num.slice(0, 2) + ' ' + num.slice(2, 4) + ' ' + num.slice(4, 7) + ' ' + num.slice(7) : s.whatsapp ? '+' + s.whatsapp : '';
+        if (shown) [['Phone: ', 'tel:+' + num], ['WhatsApp: ', 'https://wa.me/' + num]].forEach(function (r) { var a = el('a', '', r[0] + shown); a.href = r[1]; box.append(a); });
+        var mail = document.querySelector('a[href^="mailto:"]');
+        if (mail) { var m = el('a', '', 'Email: ' + mail.getAttribute('href').slice(7).split('?')[0]); m.href = mail.getAttribute('href'); box.append(m); }
+        var h = el('div', 'nw-hours');
+        h.append(el('b', '', 'Working hours'), el('span', '', 'Monday to Friday: 9am – 5pm'), el('span', '', 'Saturday and Sunday: 9am – 7pm'));
+        box.append(h);
+    }
+    reach();
+    addEventListener('load', reach);
+
     /* section order under the category tiles */
     var reco = document.getElementById('nwReco'), recent = document.getElementById('nwRecent'), news = document.getElementById('nwNews'), brands = home.querySelector('.hm-brands');
     function order() {
@@ -54,16 +82,15 @@
         shut();
     }, true);
 
-    /* phones: the home search bar moves up into the top bar, above the categories */
-    var sbox = home.querySelector('.home-content .search-container'), header = document.querySelector('body > header');
+    /* phones: the home search bar sits in the top bar, above the categories */
+    var sbox = document.querySelector('.search-container'), header = document.querySelector('body > header'), slot = document.getElementById('deskSearchSlot');
     if (sbox && header) {
-        var holder = document.createElement('div'), mark = document.createComment('home search');
-        holder.className = 'nw-hsearch'; sbox.before(mark);
+        var holder = document.createElement('div'); holder.className = 'nw-hsearch';
         var narrow = window.matchMedia('(max-width: 899px)');
         var place = function () {
-            if (narrow.matches) { holder.append(sbox); header.append(holder); }
-            else { mark.after(sbox); holder.remove(); }
+            if (narrow.matches) { header.append(holder); if (document.body.classList.contains('on-home')) holder.append(sbox); }
+            else { if (sbox.parentNode === holder && slot) slot.append(sbox); holder.remove(); }
         };
-        place(); if (narrow.addEventListener) narrow.addEventListener('change', place);
+        place(); addEventListener('load', place); if (narrow.addEventListener) narrow.addEventListener('change', place);
     }
 })();

@@ -50,12 +50,20 @@
         var r = await acctApi('orders', { action: 'supplier', day: day });
         body.textContent = '';
         if (!r || !r.ok || !r.orders) { body.append(el('p', 'ord-sub', (r && r.error) || 'Could not load the list.')); return; }
-        var opt = keep || { prices: true, unpaid: true, tests: false };
+        var opt = keep;
+        if (!opt) {
+            opt = { name: true, prices: true, total: true, time: true, date: true, unpaid: true, tests: false };
+            try { Object.assign(opt, JSON.parse(localStorage.getItem('nwSupplierTicks') || '{}')); } catch (e) {}
+            opt.tests = false;
+        }
+        var remember = function () { try { localStorage.setItem('nwSupplierTicks', JSON.stringify(opt)); } catch (e) {} };
 
         var pick = el('select');
         r.days.forEach(function (d) { var o = el('option', '', dayName(d) + (d === r.current ? ' (open now)' : '')); o.value = d; pick.append(o); });
         pick.value = r.day; pick.onchange = function () { supplier(pick.value, opt); };
-        body.append(field('List for', pick));
+        var older = el('input'); older.type = 'date'; older.max = r.current; older.value = r.day;
+        older.onchange = function () { if (older.value) supplier(older.value, opt); };
+        body.append(field('List for', pick), field('Or pick an earlier date', older));
         body.append(el('p', 'ord-sub', 'This list closes at ' + clock(r.cutoff) + ' on ' + dayName(r.day) + ' (Sri Lanka time). Orders from that time on go on the next day’s list.'));
 
         if (owner()) {
@@ -74,20 +82,26 @@
         var out = el('textarea', 'nwa-text'), list = el('div'), note = el('p', 'ord-sub');
         out.readOnly = true; out.rows = 12; out.setAttribute('aria-label', 'List to send to the supplier');
         function chosen() { return r.orders.filter(function (o) { return (opt.tests || !o.test) && (opt.unpaid || !waiting(o)); }); }
+        /* brand first, then the product name (without repeating the brand) */
+        function full(i) { var n = i.name || '', br = i.brand || ''; return br && n.toLowerCase().indexOf(br.toLowerCase()) !== 0 ? br + ' ' + n : n; }
+        var clockAt = function (at) { return new Date(at).toLocaleTimeString('en-GB', Object.assign({ hour: 'numeric', minute: '2-digit', hour12: true }, SL)); };
+        var dateAt = function (at) { return new Date(at).toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short' }, SL)); };
+        function stamp(at) { return [opt.date ? dateAt(at) : '', opt.time ? clockAt(at) : ''].filter(Boolean).join(', '); }
         function text(os) {
-            var lines = ['Newria order list – ' + dayName(r.day), ''], grand = 0, units = 0;
+            var lines = ['Newria order list' + (opt.date ? ' – ' + dayName(r.day) : ''), ''], grand = 0, units = 0;
             os.forEach(function (o, n) {
-                var total = 0;
-                lines.push((n + 1) + '. ' + o.name, 'Ordered: ' + when(o.at));
+                var total = 0, at = stamp(o.at);
+                lines.push((n + 1) + '. ' + (opt.name ? o.name : 'Order ' + (n + 1)));
+                if (at) lines.push('Ordered: ' + at);
                 o.items.forEach(function (i) {
                     var sum = i.price * i.qty; total += sum; units += i.qty;
-                    lines.push('- ' + (i.brand ? i.brand + ' ' : '') + i.name + ' × ' + i.qty + (opt.prices ? ' @ ' + lkr(i.price) + (i.qty > 1 ? ' = ' + lkr(sum) : '') : ''));
+                    lines.push('- ' + full(i) + ' × ' + i.qty + (opt.prices ? ' @ ' + lkr(i.price) + (i.qty > 1 ? ' = ' + lkr(sum) : '') : ''));
                 });
                 grand += total;
-                if (opt.prices) lines.push('Total: ' + lkr(total));
+                if (opt.total) lines.push('Total: ' + lkr(total));
                 lines.push('');
             });
-            lines.push(os.length + (os.length === 1 ? ' order, ' : ' orders, ') + units + (units === 1 ? ' item' : ' items') + (opt.prices ? ', total ' + lkr(grand) : ''));
+            lines.push(os.length + (os.length === 1 ? ' order, ' : ' orders, ') + units + (units === 1 ? ' item' : ' items') + (opt.total ? ', total ' + lkr(grand) : ''));
             return lines.join('\n');
         }
         function draw() {
@@ -95,11 +109,13 @@
             out.value = os.length ? text(os) : '';
             out.placeholder = 'No orders on this list yet.';
             copy.disabled = !os.length; if (share) share.disabled = !os.length;
-            os.forEach(function (o) {
+            os.forEach(function (o, n) {
                 var row = el('div', 'nwa-row'), t = el('span');
-                var tags = [o.no, when(o.at), waiting(o) ? 'not paid yet' : '', o.cancelAsked ? 'customer asked to cancel' : '', o.test ? 'test order' : ''].filter(Boolean).join(' · ');
-                t.append(el('b', '', o.name), el('small', '', tags));
-                row.append(t, el('b', '', lkr(o.items.reduce(function (s, i) { return s + i.price * i.qty; }, 0))));
+                var tags = [o.no, stamp(o.at), waiting(o) ? 'not paid yet' : '', o.cancelAsked ? 'customer asked to cancel' : '', o.test ? 'test order' : ''].filter(Boolean).join(' · ');
+                t.append(el('b', '', opt.name ? o.name : 'Order ' + (n + 1)), el('small', '', tags));
+                o.items.forEach(function (i) { t.append(el('small', '', full(i) + ' × ' + i.qty + (opt.prices ? ' @ ' + lkr(i.price) : ''))); });
+                row.append(t);
+                if (opt.total) row.append(el('b', '', lkr(o.items.reduce(function (s, i) { return s + i.price * i.qty; }, 0))));
                 list.append(row);
             });
             var hidden = r.orders.filter(function (o) { return o.test && !opt.tests; }).length;
@@ -114,8 +130,12 @@
         var share = navigator.share ? btn('Share', function () { navigator.share({ text: out.value }).catch(function () {}); }, 'ord-btn alt') : null;
         var btns = el('div', 'nwa-btns'); btns.append(copy); if (share) btns.append(share);
         body.append(
-            check('Include prices', opt.prices, function (v) { opt.prices = v; draw(); }),
-            check('Include orders not paid yet', opt.unpaid, function (v) { opt.unpaid = v; draw(); }),
+            check('Customer name', opt.name, function (v) { opt.name = v; remember(); draw(); }),
+            check('Price of each product', opt.prices, function (v) { opt.prices = v; remember(); draw(); }),
+            check('Total price', opt.total, function (v) { opt.total = v; remember(); draw(); }),
+            check('Time of order', opt.time, function (v) { opt.time = v; remember(); draw(); }),
+            check('Date', opt.date, function (v) { opt.date = v; remember(); draw(); }),
+            check('Include orders not paid yet', opt.unpaid, function (v) { opt.unpaid = v; remember(); draw(); }),
             check('Include test orders', opt.tests, function (v) { opt.tests = v; draw(); }),
             btns, out, note, list, btn('Refresh', function () { supplier(r.day, opt); }, 'ord-btn alt'));
         draw();
@@ -177,18 +197,23 @@
         search.oninput = function () { shown = 20; draw(); };
         body.append(top, search, cat, count, list, more);
         function draw() {
-            var q = sq(search.value);
-            var all = groups().filter(function (g) { return (!q || sq(g.brand + ' ' + g.name).indexOf(q) > -1) && (!cat.value || NewriaCats.of(g.card) === cat.value); });
-            count.textContent = all.length + (all.length === 1 ? ' product' : ' products');
+            var q = sq(search.value), words = search.value.split(/\s+/).map(sq).filter(Boolean);
+            var every = groups().filter(function (g) { return !cat.value || NewriaCats.of(g.card) === cat.value; });
+            var brand = q ? every.filter(function (g) { return sq(g.brand) === q; }) : [];
+            var exact = q ? every.filter(function (g) { return sq(g.name) === q || sq(g.brand + g.name) === q; }) : [];
+            var all = brand.length ? brand : exact.length ? exact : every.filter(function (g) { var t = sq(g.brand + ' ' + g.name); return words.every(function (w) { return t.indexOf(w) > -1; }); });
+            if (brand.length) all = all.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+            count.textContent = brand.length ? brand[0].brand + ': ' + all.length + (all.length === 1 ? ' product' : ' products') : all.length + (all.length === 1 ? ' product' : ' products');
             list.textContent = '';
-            all.slice(0, shown).forEach(function (g) {
-                var row = el('div', 'nwa-row'), t = el('span'); t.append(el('b', '', g.name), el('small', '', g.brand));
+            var upto = brand.length ? Math.max(shown, all.length) : shown;
+            all.slice(0, upto).forEach(function (g) {
+                var row = el('div', 'nwa-row'), t = el('span'); t.append(el('b', '', g.name.replace(/&amp;/g, '&')), el('small', '', g.brand));
                 var acts = el('div', 'nwa-acts');
                 acts.append(btn('Edit', function () { edit(g); }, 'ord-btn small'), btn('Remove', function () { takeOff(g); }, 'ord-btn small alt'));
                 row.append(t, acts);
                 list.append(row);
             });
-            more.style.display = all.length > shown ? '' : 'none';
+            more.style.display = all.length > upto ? '' : 'none';
         }
         draw();
     }

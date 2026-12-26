@@ -1751,7 +1751,38 @@
         var add = el('button', 'ord-btn alt', '+ Add a banner photo'); add.type = 'button'; add.onclick = function () { file.click(); };
         var save = el('button', 'ord-btn', 'Save banner'); save.type = 'button';
         function small(label, fn) { var x = el('button', 'ord-btn small alt', label); x.type = 'button'; x.onclick = fn; return x; }
+        /* the preview follows what is in the list now, saved or not */
+        var view = el('div', 'x-card nwb-preview'), at = 0;
+        function shots() {
+            if (list.length) return list.map(function (i) { return { img: i.img, own: true }; });
+            return Array.prototype.map.call(document.querySelectorAll('.nwb .nwb-slide'), function (s) {
+                var own = s.querySelector('.nwb-full'), pic = own || s.querySelector('.nwb-art img');
+                var h = s.querySelector('.nwb-copy h2'), br = s.querySelector('.nwb-brand');
+                return pic && { img: pic.getAttribute('src'), own: !!own, title: h ? h.textContent : '', brand: br ? br.textContent : '', a: s.style.getPropertyValue('--a'), b: s.style.getPropertyValue('--b') };
+            }).filter(Boolean);
+        }
+        function preview() {
+            var all = shots(); view.textContent = '';
+            view.append(el('b', '', 'Preview'), el('small', '', list.length ? 'Your photos, as customers will see them after you press Save banner.' : 'The banners on your website now (simple view).'));
+            if (!all.length) return;
+            at = (at + all.length) % all.length;
+            var one = all[at];
+            [['Phone', 'phone'], ['Laptop', 'laptop']].forEach(function (k) {
+                var frame = el('div', 'nwb-pv ' + k[1] + (one.own ? ' own' : ''));
+                if (one.own) { var back = el('img', 'back'); back.src = one.img; back.alt = ''; frame.append(back); }
+                else frame.style.background = 'linear-gradient(150deg,' + (one.a || '#fdebd3') + ',' + (one.b || '#f3c79c') + ')';
+                var im = el('img', 'full'); im.src = one.img; im.alt = 'Banner preview, ' + k[0]; frame.append(im, el('span', 'shop', 'Shop now'));
+                if (!one.own && one.title) { var copy = el('span', 'copy'); copy.append(el('small', '', one.brand || ''), el('b', '', one.title)); frame.append(copy); }
+                view.append(el('small', 'cap', k[0]), frame);
+            });
+            if (all.length > 1) {
+                var nav = el('div', 'nwb-pvnav');
+                nav.append(small('‹ Previous', function () { at--; preview(); }), el('small', '', (at + 1) + ' of ' + all.length), small('Next ›', function () { at++; preview(); }));
+                view.append(nav);
+            }
+        }
         function draw() {
+            preview();
             rows.textContent = ''; add.hidden = list.length >= 9;
             list.forEach(function (item, n) {
                 var c = el('div', 'x-card'), im = el('img', 'nwb-prevw'); im.src = item.img; im.alt = 'Banner ' + (n + 1);
@@ -1776,7 +1807,7 @@
             try {
                 var u = await api('orders', { action: 'productPhoto', data: await bannerShrink(f) });
                 if (!u || !u.ok) msg.textContent = (u && u.error) || 'Could not upload the photo.';
-                else { list.push({ img: u.url, brand: '', name: '' }); draw(); msg.textContent = 'Photo added. Now choose its product.'; }
+                else { list.push({ img: u.url, brand: '', name: '' }); at = list.length - 1; draw(); msg.textContent = 'Photo added. Now choose its product.'; }
             } catch (e) { msg.textContent = 'That picture could not be read. Please try a JPG or PNG.'; }
             save.disabled = false;
         };
@@ -1787,7 +1818,7 @@
             save.disabled = false;
         };
         draw();
-        b.append(el('p', 'ord-sub', 'With no photos saved, the website shows its usual banners.'), rows, file, add, msg, save);
+        b.append(el('p', 'ord-sub', 'With no photos saved, the website shows its usual banners.'), view, rows, file, add, msg, save);
     }
 
     async function adShop() {

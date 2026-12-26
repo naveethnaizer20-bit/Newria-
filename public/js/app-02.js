@@ -10,7 +10,7 @@
     const activePage = () => document.querySelector('.page.active');
     // Ignore a swipe that starts inside the field being typed in (moving the cursor / selecting text); other fields still swipe.
     const typing = t => { const f = t.closest('input, textarea, select, [contenteditable="true"]'); return !!f && f === document.activeElement; };
-    const blocked = t => !!(typing(t) || (t.closest && t.closest('.nw-swipe .product-visuals, .nw-dots, #nwin, #nwReceipt')) ||
+    const blocked = t => true || !!(typing(t) || (t.closest && t.closest('.nw-swipe .product-visuals, .nw-dots, #nwin, #nwReceipt')) ||
         document.querySelector('.pc-overlay.open, .photo-zoom, .contact-sheet:not([hidden]), .order-toast, .co-processing:not([hidden])'));
 
     const canBack = () => navIdx > 0 && activePage() && activePage().id !== 'home';

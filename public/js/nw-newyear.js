@@ -4,7 +4,7 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     function make(id) { var c = document.createElement('canvas'); c.id = id; c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); return c; }
     var cf = make('nwConf'), c = make('nwFire'), x = c.getContext('2d'), y = cf.getContext('2d');
-    var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), small = false;
+    var W = 0, H = 0, dpr = 1, small = false;
     /* deeper shades of the shop's rose, gold, lavender, blue, peach and sage: [tail, glowing tip] */
     var COL = [['#c9506f', '#f29ab0'], ['#bd8a22', '#f0c85a'], ['#7a5fc0', '#b39ce8'], ['#4479b4', '#88b4e4'], ['#cc7444', '#f3aa7e'], ['#5b9070', '#98c6a8']];
     var rockets = [], shells = [], smoke = [], bits = [], last = 0, next = 0, idle = 0;
@@ -94,5 +94,7 @@
         x.setTransform(dpr, 0, 0, dpr, 0, 0); y.setTransform(dpr, 0, 0, dpr, 0, 0);
         step(dt);
     }
-    addEventListener('resize', fit, { passive: true }); fit(); requestAnimationFrame(tick);
+    /* the show starts once the page has finished loading, so it never slows the opening */
+    function start() { setTimeout(function () { addEventListener('resize', fit, { passive: true }); fit(); requestAnimationFrame(tick); }, 1200); }
+    if (document.readyState === 'complete') start(); else addEventListener('load', start);
 })();

@@ -70,6 +70,8 @@ function toggle(on){box.hidden=!on;cat.style.display=on?'none':'';hi.hidden=true
 cat.onclick=()=>{if(!moved){toggle(true);meow();setTimeout(purr,700);live(4000)}moved=false};
 hi.onclick=e=>{if(e.target===x){hi.hidden=true}else toggle(true)};
 window.addEventListener('resize',place);place();
+const hideHi=()=>setTimeout(()=>{if(hi.textContent.startsWith(HI.split('.')[0]))hi.hidden=true},6000);
+if(document.readyState==='complete')hideHi();else window.addEventListener('load',hideHi);
 
 
 /* living behaviour: moods, purring */
