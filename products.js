@@ -149,4 +149,27 @@ function sendPhoto(res, name) {
   });
 }
 
-module.exports = { read, alias, mirror, names, pub, save, addPhoto, sendPhoto, add, remove, added, isRemoved, removedIds, removedList };
+/* ---------- home banner photos the owner uploads; each one opens one product ---------- */
+const BANNERS = path.join(DATA_DIR, 'banners.json');
+function bannerRows() { try { return JSON.parse(fs.readFileSync(BANNERS, 'utf8')).list || []; } catch (e) { return []; } }
+function banners() {
+  const items = read().items;
+  return bannerRows().filter(b => !isRemoved(b.id)).map(b => ({ img: b.img, brand: b.brand, name: (items[b.id] || {}).name || b.name }));
+}
+function saveBanners(list, catalog) {
+  if (!Array.isArray(list) || list.length > 9) return { error: 'You can have up to 9 banner photos.' };
+  const rows = [];
+  for (const b of list) {
+    const img = String((b || {}).img || ''), key = norm(String((b || {}).brand || '') + String((b || {}).name || ''));
+    const hit = Object.entries((catalog || {}).products || {}).find(([id, p]) => [p.name].concat(names(id)).some(n => norm(p.brand + n) === key));
+    if (!PHOTO_URL.test(img)) return { error: 'One of the photos could not be saved. Please upload it again.' };
+    if (!hit) return { error: 'Choose a product for every banner photo.' };
+    rows.push({ img, id: hit[0], brand: hit[1].brand, name: hit[1].name });
+  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(BANNERS + '.tmp', JSON.stringify({ list: rows }));
+  fs.renameSync(BANNERS + '.tmp', BANNERS);
+  return { ok: true, list: banners() };
+}
+
+module.exports = { banners, saveBanners, read, alias, mirror, names, pub, save, addPhoto, sendPhoto, add, remove, added, isRemoved, removedIds, removedList };

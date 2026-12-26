@@ -443,6 +443,16 @@ module.exports = async function handleOrders(req, res, user) {
       return send(res, 200, { ok: true, cutoff: time });
     }
 
+    if (action === 'bannerList' || action === 'bannerSave') {   /* home banner photos */
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can change the banner.' });
+      const products = require('./products');
+      if (action === 'bannerList') return send(res, 200, { ok: true, list: products.banners() });
+      const r = products.saveBanners(body.list, catalog());
+      if (r.error) return send(res, 400, r);
+      control.log(user.email, 'Changed the home banner photos');
+      return send(res, 200, r);
+    }
+
     if (action === 'productPhoto' || action === 'productSave') {   /* the product editor */
       if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can edit products.' });
       const products = require('./products');

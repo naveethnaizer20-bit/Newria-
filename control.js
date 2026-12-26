@@ -20,6 +20,7 @@ function publicSettings() {
   const s = settings(), out = {};
   if (s.pause && s.pause.on) out.pause = s.pause.message || 'We are not taking new orders right now. Please check back soon.';
   if (s.banner && s.banner.on && s.banner.text) out.banner = s.banner.text;
+  if (s.bar) out.bar = s.bar;
   if (s.delivery) out.delivery = s.delivery;
   if (s.codes) out.codes = s.codes;
   if (s.cod === false) out.cod = false;
@@ -32,6 +33,7 @@ function publicSettings() {
   if (s.whatsapp) out.whatsapp = s.whatsapp;
   const products = require('./products'), edited = products.pub();   /* product edits made in the Admin dashboard */
   if (Object.keys(edited).length) out.products = edited;
+  if (products.banners().length) out.banners = products.banners();
   if (Object.keys(products.added()).length) out.added = products.added();
   if (products.removedIds().length) out.removed = products.removedIds();
   return out;
@@ -68,6 +70,7 @@ function saveSettings(b) {
   const s = {
     pause: { on: b.pauseOn === true, message: text(b.pauseMessage, 200) },
     banner: { on: b.bannerOn === true, text: text(b.bannerText, 160) },
+    bar: text(b.barText, 160),
     delivery: { colombo, other, freeOver }, codes, cod: b.cod !== false, bank: b.bank !== false, card: b.card === true, koko: b.koko === true, mintpay: b.mintpay === true, payzy: b.payzy === true
   };
   /* contact and bank details are only changed from the owner safe (saveContact), so they are carried over untouched */

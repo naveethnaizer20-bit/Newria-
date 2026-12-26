@@ -506,7 +506,7 @@ function cleanMessages(list) {
 
 function catalogText(shop) {
   return (Array.isArray(shop) ? shop : []).slice(0, 800).map(p =>
-    '#' + (p.id | 0) + ' | ' + str(p.brand, 40) + ' | ' + str(p.name, 120) + ' | Rs ' + (Number(p.price) || 0) +
+    '#' + (p.id | 0) + ' | ' + str(p.brand, 40) + ' | ' + str(p.name, 120) + ' | LKR ' + (Number(p.price) || 0) +
     (p.skin ? ' | skin: ' + str(p.skin, 60) : '') + (p.about ? ' | ' + str(p.about, 180) : '')
   ).join('\n');
 }
