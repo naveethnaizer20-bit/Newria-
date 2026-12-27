@@ -136,10 +136,10 @@
     var ORDER = {
         skin: [[/spf|sunscreen|\bsun\b/i, 'Sunscreen', 13], [/sleeping/i, 'Sleeping mask', 12], [/\beye\b.*serum/i, 'Eye serum', 9], [/\beye\b/i, 'Eye cream', 9],
             [/cleansing (oil|balm)/i, 'Cleansing oil', 1], [/cleans|foam/i, 'Cleanser', 2], [/\bpad\b/i, 'Toner pad', 3], [/toner/i, 'Toner', 4], [/\bmist\b/i, 'Face mist', 5], [/essence/i, 'Essence', 6],
-            [/serum/i, 'Serum', 7], [/ampoule/i, 'Ampoule', 7], [/mask/i, 'Mask', 8], [/cream|lotion|moistur|balm/i, 'Moisturizer', 10]],
+            [/serum/i, 'Serum', 7], [/ampoule/i, 'Ampoule', 7], [/mask/i, 'Mask', 8], [/cream|lotion|moistur|balm/i, 'Moisturiser', 10]],
         lip: [[/scrub/i, 'Lip scrub', 1], [/serum|treatment/i, 'Lip treatment', 2], [/\boil\b/i, 'Lip oil', 3], [/mask/i, 'Lip mask', 6], [/tint/i, 'Tinted balm', 5], [/./, 'Lip balm', 4]],
         hair: [[/shampoo/i, 'Shampoo', 1], [/conditioner/i, 'Conditioner', 2], [/mask/i, 'Hair mask', 3], [/oil|serum|treatment/i, 'Hair treatment', 4], [/./, 'Styling', 5]],
-        body: [[/wash|soap|shower/i, 'Wash', 1], [/scrub/i, 'Scrub', 2], [/lotion|cream|milk|butter|oil/i, 'Moisturizer', 3], [/mouth|tooth|oral/i, 'Oral care', 4]],
+        body: [[/wash|soap|shower/i, 'Wash', 1], [/scrub/i, 'Scrub', 2], [/lotion|cream|milk|butter|oil/i, 'Moisturiser', 3], [/mouth|tooth|oral/i, 'Oral care', 4]],
         supp: [[/collagen/i, 'Collagen', 2], [/glutathione|gluta/i, 'Glutathione', 3], [/./, 'Vitamins', 1]]
     };
     var NAME = { skin: 'Skincare', lip: 'Lipcare', hair: 'Haircare', body: 'Body care', supp: 'Supplement' };

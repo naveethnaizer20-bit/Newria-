@@ -87,13 +87,13 @@
             const vol = card.dataset.vol || '';
             const shade = card.dataset.shade || '';
             const key = (vol ? id + '|' + vol : id) + (shade ? '|' + shade.replace(/[^a-z0-9]/gi, '') : '') + (pre ? '|pre' : '');
-            const fullName = (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre-order' : '');
+            const fullName = (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre order' : '');
             const existing = cart.find(item => item.id === key) || cart.find(item => item.brand === brand && item.name === fullName);
             if (existing) {
                 existing.qty += 1;
             } else {
                 const frontImg = card.querySelector('.product-photo');
-                cart.push({ id: key, name: (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre-order' : ''), brand, price, qty: 1, img: frontImg ? (frontImg.getAttribute('src') || '') : '' });
+                cart.push({ id: key, name: (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre order' : ''), brand, price, qty: 1, img: frontImg ? (frontImg.getAttribute('src') || '') : '' });
             }
 
             sparkFrom(sparkEl === undefined ? btn : sparkEl, 'add');
@@ -102,7 +102,7 @@
             btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Added';
             setTimeout(() => {
                 btn.classList.remove('added');
-                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>' + (card.dataset.avail === 'o' ? 'Out of stock' : card.dataset.avail === 'p' ? 'Pre-order' : 'Add');
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>' + (card.dataset.avail === 'o' ? 'Out of stock' : card.dataset.avail === 'p' ? 'Pre order' : 'Add');
             }, 1200);
 
             updateCartBadge();
@@ -157,7 +157,7 @@
                     <span>LKR ${total.toLocaleString()}</span>
                 </div>
                 <button class="checkout-btn" onclick="checkout()">Proceed to Checkout</button>
-                <p class="billing-note">A Delivery Fee is added at checkout. Delivery is free on orders over LKR 15,000.<br>Payment methods: Cash On Delivery, Bank Transfer.</p>
+                <p class="billing-note">A Delivery Fee is added at checkout. Delivery is free on orders over LKR ${Number(CHECKOUT_CONFIG.freeDeliveryOver).toLocaleString('en-US')}.<br>Payment methods: Cash On Delivery, Bank Transfer.</p>
             `;
         }
 
@@ -184,7 +184,7 @@
         const CHECKOUT_CONFIG = {
             discountCodes: { 'NN10%': 10 },               // Discount codes and the percentage taken off the items subtotal. Add more like 'CODE': 15.
             deliveryFees: { colombo: 300, other: 400 },   // LKR. Colombo district orders pay 'colombo', every other district pays 'other'.
-            freeDeliveryOver: 15000,      // LKR. Free delivery when the items (after any discount code) come to more than this.
+            freeDeliveryOver: 10000,      // LKR. Free delivery when the items (after any discount code) come to more than this.
             maxPointsPerOrder: 200,       // most points one order can use (the server checks this too: orders.js)
             orderWhatsApp: '',            // Your WhatsApp number with country code, e.g. '94771234567'. When set, customers can send their order to you on WhatsApp.
             bank: { bank: '', accountName: '', accountNumber: '', branch: '' }   // Fill in to show your bank details on the bank transfer option.
@@ -199,8 +199,8 @@
             function apply() {
                 var over = 'LKR ' + Number(CHECKOUT_CONFIG.freeDeliveryOver).toLocaleString('en-US');
                 if (s.delivery) document.querySelectorAll('p').forEach(function (p) {
-                    if (p.textContent.indexOf('15,000') < 0 || !/free/i.test(p.textContent)) return;
-                    [].forEach.call(p.childNodes, function (n) { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace('LKR 15,000', over); });
+                    if (p.textContent.indexOf('10,000') < 0 || !/free/i.test(p.textContent)) return;
+                    [].forEach.call(p.childNodes, function (n) { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace('LKR 10,000', over); });
                 });
                 var text = s.pause || s.banner, home = document.getElementById('home');
                 if (window.nwBar) window.nwBar(s.bar, text);
@@ -246,13 +246,16 @@
             const delivery = (subtotal === 0 || pending || free) ? 0 : (district === 'Colombo' ? CHECKOUT_CONFIG.deliveryFees.colombo : CHECKOUT_CONFIG.deliveryFees.other);
             const points = (!d && coState.points) ? Math.min(coState.points, subtotal, CHECKOUT_CONFIG.maxPointsPerOrder) : 0;   // loyalty points: 1 point = LKR 1 off (not with a discount code)
             if (w) discount = Math.round((subtotal - points + delivery) * 10 / 100);   // first order: 10% off the whole bill
-            return { subtotal, delivery, free, pending, district, discount, discountCode: w ? 'FIRST ORDER' : d ? d.code : '', points, total: subtotal - discount - points + delivery };
+            const giftFee = window.nwGiftFee ? window.nwGiftFee() : 0;   // gift wrap (js/nw-extras.js)
+            const before = subtotal - discount - points + delivery + giftFee;
+            const voucher = window.nwVoucherPay ? window.nwVoucherPay(before) : 0;   // gift voucher (js/nw-extras.js); the server checks it again
+            return { subtotal, delivery, free, pending, district, discount, discountCode: w ? 'FIRST ORDER' : d ? d.code : '', points, giftFee, voucher, voucherCode: voucher && window.nwVoucherCode ? window.nwVoucherCode() : '', total: before - voucher };
         }
         function coSummaryHTML(items, t, hideDelivery) {
             const lines = items.map(i => `<div class="co-line-item co-prod">${i.img ? `<img class="co-thumb" src="${coEsc(i.img)}" alt="${coEsc(i.name)}" width="44" height="44" loading="lazy" decoding="async">` : ''}<span class="co-prod-name">${coEsc(i.name)} &times; ${i.qty}</span><span>${coMoney(i.price * i.qty)}</span></div>`).join('') +
                 `<div class="co-line-item"><span>Subtotal</span><span>${coMoney(t.subtotal)}</span></div>`;
             if (hideDelivery) return lines;
-            return lines + (t.discount ? `<div class="co-line-item co-disc"><span>${t.discountCode === 'FIRST ORDER' ? 'First order discount (10%)' : 'Discount (' + coEsc(t.discountCode) + ')'}</span><span>&minus; ${coMoney(t.discount)}</span></div>` : '') + (t.points ? `<div class="co-line-item co-disc"><span>Points used (${t.points})</span><span>&minus; ${coMoney(t.points)}</span></div>` : '') + `<div class="co-line-item"><span>Delivery Fee</span><span>${!t.delivery && t.subtotal && (t.free || !t.pending) ? 'Free' : coMoney(t.delivery)}</span></div>` +
+            return lines + (t.discount ? `<div class="co-line-item co-disc"><span>${t.discountCode === 'FIRST ORDER' ? 'First order discount (10%)' : 'Discount (' + coEsc(t.discountCode) + ')'}</span><span>&minus; ${coMoney(t.discount)}</span></div>` : '') + (t.points ? `<div class="co-line-item co-disc"><span>Points used (${t.points})</span><span>&minus; ${coMoney(t.points)}</span></div>` : '') + `<div class="co-line-item"><span>Delivery Fee</span><span>${!t.delivery && t.subtotal && (t.free || !t.pending) ? 'Free' : coMoney(t.delivery)}</span></div>` + (t.giftFee ? `<div class="co-line-item"><span>Gift wrap</span><span>${coMoney(t.giftFee)}</span></div>` : '') + (t.voucher ? `<div class="co-line-item co-disc"><span>Gift voucher</span><span>&minus; ${coMoney(t.voucher)}</span></div>` : '') +
                 `<div class="co-line-item total"><span>Total</span><span>${coMoney(t.total)}</span></div>`;
         }
 
@@ -523,7 +526,7 @@
         // asks the server whether this account is placing its first order
         async function checkWelcome() {
             let ok = false;
-            if (currentUser) { try { const r = await acctApi('orders', { action: 'welcome' }); ok = !!(r && r.eligible); } catch (e) { ok = false; } }
+            if (currentUser) { try { const sh = coState.shipping || {}; const r = await acctApi('orders', { action: 'welcome', shipping: { phone: sh.phone || '', email: sh.email || '', address1: sh.address1 || '', city: sh.city || '' } }); ok = !!(r && r.eligible); } catch (e) { ok = false; } }
             if (ok === !!coState.welcome) return;
             coState.welcome = ok;
             const p = document.querySelector('.page.active');
@@ -545,7 +548,7 @@
             renderDiscount(t);
             coEl('payFee').innerHTML = '<span>Delivery Fee</span><b>' + (t.free ? 'Free' : coMoney(t.delivery)) + '</b>';
             coEl('payShipMini').innerHTML = s ? 'Deliver to <b>' + coEsc(s.name) + '</b><br>' + coEsc(s.address1) + ', ' + coEsc(s.city) : '';
-            coEl('coSummaryPayItems').textContent = cart.reduce((n, i) => n + i.qty, 0) + ' items';
+            coEl('coSummaryPayItems').textContent = (function (n) { return n + (n === 1 ? ' item' : ' items'); })(cart.reduce((n, i) => n + i.qty, 0));
             coEl('coSummaryPayBody').innerHTML = coSummaryHTML(cart, t);
             const b = CHECKOUT_CONFIG.bank;
             coEl('bankInfo').innerHTML = (b.accountNumber)
@@ -561,6 +564,7 @@
             }
             const bankLines = b.accountNumber ? '<dl><dt>Bank</dt><dd>' + coEsc(b.bank) + '</dd><dt>Account name</dt><dd>' + coEsc(b.accountName) + '</dd><dt>Account no.</dt><dd>' + coEsc(b.accountNumber) + '</dd><dt>Branch</dt><dd>' + coEsc(b.branch) + '</dd></dl>' : '';
             coEl('codInfo').innerHTML = '<b>Pay when it arrives.</b><p>No payment is needed now. Please keep ' + coMoney(t.total) + ' (including delivery) ready for the delivery rider. We will confirm your order by phone.</p>';
+            if (t.voucher && t.total === 0) { const all = '<b>Your gift voucher pays for the whole order.</b><p>There is nothing more to pay. Place your order and the Newria team will confirm it.</p>'; coEl('bankInfo').innerHTML = all; coEl('codInfo').innerHTML = all; }
             setPayMethod(coState.method);
         }
         (function () { const st = document.createElement('style'); st.textContent = '.co-slip{border:2px solid #25d366}.co-slip h4{margin-bottom:6px}.co-slip p{font-size:14px;line-height:1.5;margin:0 0 12px}.co-slip .co-btn{margin-top:8px;width:100%}.co-slip-no{display:inline-block;background:#f3f3f3;border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}.co-slip-note{font-size:12.5px!important;color:#6e6e73;margin:12px 0 0!important}'; document.head.append(st); })();
@@ -585,7 +589,7 @@
         }
         function buildOrder(method, ref) {
             const t = coTotals(), d = new Date();
-            return { no: '', date: d, items: cart.map(i => ({ ...i })), subtotal: t.subtotal, discount: t.discount, discountCode: t.discountCode, points: t.points, delivery: t.delivery, total: t.total, shipping: { ...coState.shipping }, method, ref: ref || '' };
+            return { no: '', date: d, items: cart.map(i => ({ ...i })), subtotal: t.subtotal, discount: t.discount, discountCode: t.discountCode, points: t.points, delivery: t.delivery, giftFee: t.giftFee || 0, gift: window.nwGiftChoice ? window.nwGiftChoice() : null, voucher: t.voucher || 0, voucherCode: t.voucherCode || '', total: t.total, shipping: { ...coState.shipping }, method, ref: ref || '' };
         }
         function submitOffline(method) {
             if (method === 'cod' && coTotals().total >= COD_LIMIT) { setPayMethod('bank'); return; }   // cash on delivery only under LKR 20000
@@ -696,8 +700,8 @@
         window.NewriaSlipLink = function (o) {
             const s = o.shipping || {}, wa = String(CHECKOUT_CONFIG.orderWhatsApp || '').replace(/\D/g, '').replace(/^0/, '94');
             const text = 'Hi Newria! Here is my payment slip for order ' + o.no + ' (' + coMoney(o.total) + ').' + (s.name ? '\nName: ' + s.name : '') + (s.phone ? '\nPhone: ' + s.phone : '') + '\n(The slip photo is attached)';
-            if (wa) return { href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(text), label: '💬 Send my payment slip on WhatsApp', text: text };
-            return { href: 'https://ig.me/m/newria.lk', label: '📸 Send my payment slip on Instagram', text: text, copy: true };
+            if (wa) return { href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(text), label: 'Send my payment slip on WhatsApp', text: text };
+            return { href: 'https://ig.me/m/newria.lk', label: 'Send my payment slip on Instagram', text: text, copy: true };
         };
         /* Upload a payment slip: Newria AI reads it and checks it against the order (see slips.js) */
         function slipShrink(file) {
@@ -719,7 +723,7 @@
             opt = opt || {};
             const box = document.createElement('div'); box.className = 'slip-box';
             const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true;
-            const b = document.createElement('button'); b.type = 'button'; b.className = 'co-btn' + (opt.secondary ? ' secondary' : ''); b.textContent = opt.label || '📤 Upload my payment slip';
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'co-btn' + (opt.secondary ? ' secondary' : ''); b.textContent = opt.label || 'Upload my payment slip';
             const msg = document.createElement('p'); msg.className = 'slip-msg'; msg.setAttribute('role', 'status');
             b.onclick = function () { inp.value = ''; inp.click(); };
             inp.onchange = async function () {
@@ -731,7 +735,7 @@
                     b.disabled = false;
                     if (!r.ok) { msg.className = 'slip-msg bad'; msg.textContent = r.error || 'Please try again.'; return; }
                     msg.className = 'slip-msg ' + (r.state === 'retry' ? 'bad' : 'ok'); msg.textContent = r.message;
-                    if (r.state === 'retry') b.textContent = '📤 Upload another photo'; else b.style.display = 'none';
+                    if (r.state === 'retry') b.textContent = 'Upload another photo'; else b.style.display = 'none';
                     if (opt.onDone) opt.onDone(r);
                 } catch (e) { b.disabled = false; msg.className = 'slip-msg bad'; msg.textContent = e.message || 'Please try again.'; }
             };
@@ -762,19 +766,20 @@
                 wa = '<a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + CHECKOUT_CONFIG.orderWhatsApp.replace(/\D/g, '') + '?text=' + encodeURIComponent(text) + '">Send this order on WhatsApp</a>';
             }
             const slip = window.NewriaSlipLink ? NewriaSlipLink(o) : null;
-            const slipCard = !slip || later ? ''
+            const byVoucher = !!(o.voucher && o.total === 0);   // a gift voucher paid for everything
+            const slipCard = !slip || later || byVoucher ? ''
                 : o.method === 'bank'
                     ? '<div class="co-card co-slip"><h4>Next step: upload your payment slip</h4><p>Please transfer <b>' + coMoney(o.total) + '</b> and add your order number <b class="co-slip-no">' + coEsc(o.no) + '</b> to the transfer remarks. Then upload a photo or screenshot of the slip here.</p><div id="coSlipUp"></div><p class="co-slip-or">or send it to us</p><a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + coEsc(slip.href) + '">' + coEsc(slip.label) + '</a>' + (slip.copy ? '<button type="button" class="co-btn secondary" onclick="NewriaSlipCopy(this)">Copy the message</button>' : '') + '<p class="co-slip-note">Your order will be confirmed once the Newria team has verified your transfer.</p></div>'
                     : '<div class="co-card co-slip"><h4>Nothing to pay now</h4><p>Pay ' + coMoney(o.total) + ' in cash when your order arrives. If you already paid by bank transfer, upload the slip for order <b class="co-slip-no">' + coEsc(o.no) + '</b> so the rider does not collect cash.</p><div id="coSlipUp"></div></div>';
             coEl('orderConfirmBody').innerHTML =
-                '<div class="co-done"><div class="co-check"></div><h2>Thank you, ' + coEsc(first) + '!</h2><p>' + coEsc(msg) + '</p><span class="co-orderno">Order ' + coEsc(o.no) + '</span><p style="font-size:11.5px">' + coEsc(when) + '</p></div>' +
+                '<div class="co-done"><div class="co-check"></div><h2>Thank you, ' + coEsc(first) + '!</h2><p>' + coEsc(byVoucher ? 'Your gift voucher paid for the whole order. The Newria team will confirm it soon.' : msg) + '</p><span class="co-orderno">Order ' + coEsc(o.no) + '</span><p style="font-size:11.5px">' + coEsc(when) + '</p></div>' +
                 slipCard +
                 '<div class="co-card"><h4>Order summary</h4>' + coSummaryHTML(o.items, o) + '</div>' +
                 '<div class="co-card"><h4>Shipping details</h4><div class="co-addr"><b>' + coEsc(s.name) + '</b><br>' + coEsc(s.phone) + '<br>' + coEsc(s.email) + '<br>' + addrLines + (s.notes ? '<br><span style="color:var(--text-gray)">Note: ' + coEsc(s.notes) + '</span>' : '') + '</div></div>' +
-                '<div class="co-card"><h4>Payment</h4><div class="co-addr">' + coEsc(methodLabel) + ' &nbsp;' + status + (o.ref ? '<br><span style="color:var(--text-gray);font-size:12px">Reference ' + coEsc(o.ref) + (o.ref.startsWith('DEMO') ? ' (demo payment)' : '') + '</span>' : '') + '</div></div>' +
+                '<div class="co-card"><h4>Payment</h4><div class="co-addr">' + (byVoucher ? 'Gift voucher' : coEsc(methodLabel) + ' &nbsp;' + status) + (o.ref ? '<br><span style="color:var(--text-gray);font-size:12px">Reference ' + coEsc(o.ref) + (o.ref.startsWith('DEMO') ? ' (demo payment)' : '') + '</span>' : '') + '</div></div>' +
                 '<div class="co-actions"><button type="button" class="co-btn" onclick="resetToHome()">Continue shopping</button>' + wa + '<button type="button" class="co-btn secondary" onclick="NewriaOrders.track(' + coEsc(JSON.stringify(o.no)) + ')">Track this order</button></div>';
             const up = coEl('coSlipUp');
-            if (up && window.NewriaSlipBox) up.append(NewriaSlipBox(o, s.phone || s.email, o.method === 'cod' ? { secondary: true, label: '📤 I already paid: upload my slip' } : {}));
+            if (up && window.NewriaSlipBox) up.append(NewriaSlipBox(o, s.phone || s.email, o.method === 'cod' ? { secondary: true, label: 'I already paid: upload my slip' } : {}));
         }
         (function wireCheckoutFields() {
             Object.keys(CO_RULES).forEach(id => {
@@ -1533,6 +1538,8 @@
 
         // Removes any half-finished swipe movement from every page (a page can never stay shifted / faded)
         function clearSwipeStyles() {
+            if (window.__nwClearPeek) window.__nwClearPeek();
+            document.querySelectorAll('.page.nw-peek').forEach(p => { p.classList.remove('nw-peek'); p.style.top = ''; });
             document.querySelectorAll('.page').forEach(p => {
                 if (p.classList.contains('swiping') || p.style.transform || p.style.opacity || p.style.transition || p.style.animation) {
                     p.classList.remove('swiping');
@@ -1825,7 +1832,7 @@
                 b.disabled = a === 'o';
                 if (window.NewriaStockLine) window.NewriaStockLine(card);
                 b.classList.remove('added');
-                b.innerHTML = CART_SVG + (a === 'o' ? 'Out of stock' : a === 'p' ? 'Pre-order' : 'Add');
+                b.innerHTML = CART_SVG + (a === 'o' ? 'Out of stock' : a === 'p' ? 'Pre order' : 'Add');
             }
             function shadeRow(card, oi) {
                 const old = card.querySelector('.shade-item'); if (old) old.remove();
@@ -1915,16 +1922,16 @@
                 st('Cleanse', 'Gentle cleanse', 'Massage a coin size amount on damp skin for 30 to 60 seconds, then rinse with lukewarm water.', { any: 'A gentle low pH gel or foam.', oily: 'Gel or foam cleanser to remove excess oil.', dry: 'Creamy or milky cleanser.', sensitive: 'Fragrance free gentle cleanser.' }, [['cleanser', 'cleansers']]),
                 st('Tone', 'Prep & hydrate', 'Pat 1 to 2 layers into damp skin with clean hands or a cotton pad.', { any: 'A hydrating, soothing toner.', oily: 'Light watery or BHA toner.', dry: 'Milky or hydrating toner, layer twice.', sensitive: 'Calming toner with no exfoliating acids.' }, [['toner', 'toners']]),
                 st('Serum', 'Brighten', 'Press 2 to 3 drops into skin. Vitamin C or niacinamide suit the morning. Wait about a minute.', { any: 'Niacinamide, propolis or hyaluronic acid.', oily: 'Niacinamide or centella.', dry: 'Hyaluronic acid or ceramide.', sensitive: 'Soothing centella.' }, [['serum', 'serums']]),
-                st('Moisturize', 'Lock in', 'Smooth a pea to almond size over face and neck to seal everything in.', { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides.' }, [['moisturizer', 'moisturizers']]),
+                st('Moisturise', 'Lock in', 'Smooth a pea to almond size over face and neck to seal everything in.', { any: 'Light gel cream or cream.', oily: 'Gel or water cream.', dry: 'Rich cream or barrier cream.', sensitive: 'Barrier cream with ceramides.' }, [['moisturizer', 'moisturizers']]),
                 st('Sunscreen', 'Final step · SPF', 'Last step of the morning. Use about two finger lengths and reapply every 2 to 3 hours in the sun.', { any: 'SPF 50+ PA++++.', oily: 'Watery or fresh finish sunscreen.', dry: 'Hydrating, creamy sunscreen.', sensitive: 'Gentle formula, patch test first.' }, [['sunscreen', 'sunscreens']])
             ] },
             pm: { cat: 'skin', when: 'PM', label: 'Skincare PM', rule: 'Night: cleanse well, apply your serum and lock in moisture. No sunscreen needed.', steps: [
                 st('Oil cleanse', 'First cleanse', 'Massage a cleansing oil or balm on dry skin to melt sunscreen, add water, then rinse.', 'A light cleansing oil or balm.', [['cleansing-oil', 'cleansing oils']]),
                 st('Cleanse', 'Second cleanse', 'Follow with your gel or foam cleanser on wet skin.', { any: 'A gentle gel or foam.', oily: 'Foam cleanser.', dry: 'Creamy cleanser.', sensitive: 'Fragrance free cleanser.' }, [['cleanser', 'cleansers']]),
-                st('Tone', 'Exfoliate 2–3x/week', 'Hydrating toner on most nights. Use an AHA or BHA toner 2 to 3 nights a week and not with other strong actives.', { any: 'A hydrating toner.', oily: 'BHA toner.', dry: 'Hydrating toner.', sensitive: 'Calming toner.' }, [['toner', 'toners']]),
+                st('Tone', 'Exfoliate 2 to 3 times a week', 'Hydrating toner on most nights. Use an AHA or BHA toner 2 to 3 nights a week and not with other strong actives.', { any: 'A hydrating toner.', oily: 'BHA toner.', dry: 'Hydrating toner.', sensitive: 'Calming toner.' }, [['toner', 'toners']]),
                 st('Serum', 'Treatment', 'Apply your treatment serum. If you use two, go thinnest to thickest.', { any: 'A serum for your main concern.', oily: 'Pore or niacinamide serum.', dry: 'Hydrating or propolis serum.', sensitive: 'Soothing centella serum.' }, [['serum', 'serums']]),
-                st('Mask', '1–2x/week', 'After serum on mask nights. Sheet masks stay 10 to 15 minutes, then pat in the rest.', { any: 'A hydrating mask.', oily: 'Clarifying mask.', dry: 'Collagen or gel mask.', sensitive: 'Calming mask.' }, [['mask', 'masks']]),
-                st('Moisturize', 'Last step', 'Cream seals in all the layers. A sleeping mask can replace it on dry nights.', { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream.', sensitive: 'Barrier repair cream.' }, [['moisturizer', 'moisturizers']])
+                st('Mask', '1 to 2 times a week', 'After serum on mask nights. Sheet masks stay 10 to 15 minutes, then pat in the rest.', { any: 'A hydrating mask.', oily: 'Clarifying mask.', dry: 'Collagen or gel mask.', sensitive: 'Calming mask.' }, [['mask', 'masks']]),
+                st('Moisturise', 'Last step', 'Cream seals in all the layers. A sleeping mask can replace it on dry nights.', { any: 'Cream or sleeping mask.', oily: 'Gel cream.', dry: 'Rich cream.', sensitive: 'Barrier repair cream.' }, [['moisturizer', 'moisturizers']])
             ] },
             lam: { cat: 'lip', when: 'AM', label: 'Lipcare AM', rule: 'Morning: soften, protect from the sun, then add tint if you like.', steps: [
                 st('Soften', 'Balm first', 'Apply a thin layer of balm while you do your skincare so it has time to soak in.', 'A comforting everyday balm.', [['lip-balm', 'lip balms']]),
@@ -1932,7 +1939,7 @@
                 st('Tint', 'Optional colour', 'Add a tinted balm for a soft wash of colour.', 'A tinted or glossy balm.', [['lip-tinted', 'tinted balms']])
             ] },
             lpm: { cat: 'lip', when: 'PM', label: 'Lipcare PM', rule: 'Night: smooth, treat and seal with a lip mask.', steps: [
-                st('Scrub', '1–2x/week', 'Massage gently for a few seconds and wipe off. Skip it if your lips are cracked.', 'A gentle sugar scrub.', [['lip-scrub', 'lip scrubs']]),
+                st('Scrub', '1 to 2 times a week', 'Massage gently for a few seconds and wipe off. Skip it if your lips are cracked.', 'A gentle sugar scrub.', [['lip-scrub', 'lip scrubs']]),
                 st('Treat', 'Serum or treatment', 'Apply a lip serum, oil or treatment on clean lips.', 'Peptides, ceramides or panthenol.', [['lip-treatment', 'treatments'], ['lip-serum', 'lip serums'], ['lip-oil', 'lip oils']]),
                 st('Mask', 'Overnight', 'Finish with a thick layer of lip mask and leave it on while you sleep.', 'An overnight lip mask.', [['lip-mask', 'lip masks']])
             ] },
@@ -1943,18 +1950,18 @@
             hpm: { cat: 'hair', when: 'PM', label: 'Haircare PM', rule: 'Night or wash day: shampoo, condition, then treat.', steps: [
                 st('Shampoo', 'Scalp first', 'Massage into the scalp, let the lather run through the lengths and rinse well.', 'A shampoo for your scalp type.', [['shampoo', 'shampoos']]),
                 st('Condition', 'Lengths & ends', 'Apply from the ears down, leave for a minute or two and rinse.', 'A conditioner for your hair type.', [['conditioner', 'conditioners']]),
-                st('Mask', '1x/week', 'On one wash a week use a hair mask in place of conditioner and leave it for the time on the pack.', 'A repair or moisture mask.', [['hair-mask', 'hair masks']]),
+                st('Mask', 'Once a week', 'On one wash a week use a hair mask in place of conditioner and leave it for the time on the pack.', 'A repair or moisture mask.', [['hair-mask', 'hair masks']]),
                 st('Oil', 'Overnight care', 'Smooth a little oil or serum on dry ends before bed.', 'A hair oil or serum.', [['hair-oil', 'hair serums and oils']])
             ] },
-            bam: { cat: 'body', when: 'AM', label: 'Body care AM', rule: 'Morning: wash, moisturize and freshen up.', steps: [
+            bam: { cat: 'body', when: 'AM', label: 'Body care AM', rule: 'Morning: wash, moisturise and freshen up.', steps: [
                 st('Wash', 'Shower', 'Lather over wet skin and rinse well.', 'A gentle body wash or soap.', [['bodywash', 'body washes'], ['soap', 'soaps']]),
-                st('Moisturize', 'Damp skin', 'Massage lotion in while skin is still slightly damp. Use sunscreen on skin that sees the sun.', 'A body lotion or cream.', [['lotion', 'body lotions']]),
+                st('Moisturise', 'Damp skin', 'Massage lotion in while skin is still slightly damp. Use sunscreen on skin that sees the sun.', 'A body lotion or cream.', [['lotion', 'body lotions']]),
                 st('Mouth care', 'Fresh breath', 'Use as the label directs and do not swallow.', 'A mouthwash or oral care product.', [['oral', 'oral care']])
             ] },
-            bpm: { cat: 'body', when: 'PM', label: 'Body care PM', rule: 'Night: wash off the day, scrub now and then, and moisturize.', steps: [
+            bpm: { cat: 'body', when: 'PM', label: 'Body care PM', rule: 'Night: wash off the day, scrub now and then and moisturise.', steps: [
                 st('Wash', 'Shower', 'Wash away sweat and dust with a gentle cleanser.', 'A body wash or soap.', [['bodywash', 'body washes'], ['soap', 'soaps']]),
-                st('Scrub', '1–2x/week', 'Massage gently on damp skin and rinse. Avoid broken skin.', 'A body scrub.', [['scrub', 'body scrubs']]),
-                st('Moisturize', 'Overnight', 'Apply lotion, paying attention to elbows, knees and heels.', 'A richer lotion or body oil.', [['lotion', 'body lotions']])
+                st('Scrub', '1 to 2 times a week', 'Massage gently on damp skin and rinse. Avoid broken skin.', 'A body scrub.', [['scrub', 'body scrubs']]),
+                st('Moisturise', 'Overnight', 'Apply lotion, paying attention to elbows, knees and heels.', 'A richer lotion or body oil.', [['lotion', 'body lotions']])
             ] },
             sup: { cat: 'supp', when: '', label: 'Supplements', rule: 'Take only as the label says. Ask a doctor or pharmacist first, especially if pregnant, breastfeeding or on medicine.', steps: [
                 st('Vitamins', 'With food', 'Take with a meal as the label directs. Do not double up on the same vitamin from two products.', 'A vitamin or mineral supplement.', [['vitamins', 'vitamins']]),
@@ -1964,10 +1971,10 @@
         };
         const CATS = [['skin', 'Skincare'], ['lip', 'Lipcare'], ['hair', 'Haircare'], ['body', 'Body care'], ['supp', 'Supplements']];
         const TEXTURES = {
-            skin: [['Foam, gel or oil you rinse off', 'Cleanser', 'Step 1'], ['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturizer', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']],
+            skin: [['Foam, gel or oil you rinse off', 'Cleanser', 'Step 1'], ['Watery, thin liquid', 'Toner', 'Step 2'], ['Light gel or serum', 'Serum', 'Step 3'], ['Thick cream or gel cream', 'Moisturiser', 'Second to last'], ['Says SPF on the label', 'Sunscreen', 'Last in the morning']],
             lip: [['Grainy', 'Lip scrub', 'Before balm'], ['Thin or glossy liquid', 'Lip oil or serum', 'First layer'], ['Stick or soft balm', 'Lip balm', 'Daytime'], ['Thick, rich balm', 'Lip mask', 'Last at night']],
             hair: [['Lathers', 'Shampoo', 'Step 1'], ['Creamy, rinsed out', 'Conditioner or mask', 'Step 2'], ['Light oil or serum', 'Leave in', 'Step 3'], ['Gel, wax or spray', 'Styling', 'Last']],
-            body: [['Lathers', 'Body wash or soap', 'Step 1'], ['Grainy', 'Scrub', '1–2x a week'], ['Lotion or cream', 'Moisturizer', 'Last']],
+            body: [['Lathers', 'Body wash or soap', 'Step 1'], ['Grainy', 'Scrub', '1 to 2 times a week'], ['Lotion or cream', 'Moisturiser', 'Last']],
             supp: [['Tablet or capsule', 'Swallow with water', 'As labelled'], ['Effervescent', 'Dissolve in water', 'As labelled']]
         };
         const ALL_PAGE = { skin: 'products-skincare-allproducts', lip: 'products-lipcare-all', hair: 'products-haircare-all', body: 'products-bodycare-all', supp: 'products-supp-all' };
@@ -2123,7 +2130,7 @@
         }
         function renderRoutine() {
             const box = document.getElementById('learnRoutine');
-            const name = GUIDE[learnTab].label.toLowerCase();
+            const name = GUIDE[learnTab].label.toLowerCase().replace(/\b(am|pm)\b/g, function (x) { return x.toUpperCase(); });
             const spark = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>';
             let html = '<button class="rt-btn' + (routineOpen ? ' on' : '') + '" onclick="routineOpen=!routineOpen;renderRoutine()">' + spark + (routineOpen ? 'Hide my ' : 'Build my ') + name + ' routine</button>';
             if (routineOpen) {
@@ -2170,7 +2177,7 @@
         // ========== SEARCH ==========
         // Built straight from the product cards on the page, so every product and brand is searchable.
         const BRAND_ALIASES = { 'rom&nd': 'romand', 'e.l.f. cosmetics': 'elf', 'dr. jart+': 'drjart jart', 'beauty of joseon': 'boj', 'haruharu wonder': 'haruharu' };
-        const norm = t => String(t).replace(/&amp;/g, '&').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+        const norm = t => String(t).replace(/&amp;/g, '&').toLowerCase().replace(/moisturis/g, 'moisturiz').replace(/colour/g, 'color').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
         const squash = t => norm(t).replace(/ /g, '');
         const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -2219,7 +2226,81 @@
             if (e.nameNorm.split(' ').some(w => w.startsWith(q.tokens[0] || ''))) return 2;
             return 3;
         }
+        /* typing a product type on its own (sunscreen, toner, lip balm, shampoo ...) goes straight to that category page */
+        const TYPE_PAGES = [
+            ['products-type-cleansing-oil', 'Cleansing Oil', 'cleansing oil|cleansing oils|oil cleanser|cleansing balm|cleansing balms'],
+            ['products-type-cleanser', 'Cleansers', 'cleanser|cleansers|face wash|facial wash|foam cleanser|cleansing foam|facial cleanser'],
+            ['products-type-toner', 'Toners', 'toner|toners'],
+            ['products-type-serum', 'Serums', 'serum|serums|ampoule|ampoules'],
+            ['products-type-moisturizer', 'Moisturisers', 'moisturizer|moisturizers|moisturiser|moisturisers|face cream|moisturizing cream'],
+            ['products-type-sunscreen', 'Sunscreens', 'sunscreen|sunscreens|sunblock|sun block|sun cream|sun screen|spf'],
+            ['products-type-mask', 'Masks', 'face mask|face masks|sheet mask|sheet masks|masks'],
+            ['products-type-pads', 'Toner Pads', 'toner pad|toner pads'],
+            ['products-type-eye', 'Eye & Neck Care', 'eye cream|eye creams|eye care|neck cream|eye patch|eye patches'],
+            ['products-type-mist', 'Face Mist', 'face mist|facial mist|mist'],
+            ['products-type-oil', 'Face Oil', 'face oil|facial oil'],
+            ['products-type-exfoliator', 'Exfoliators', 'exfoliator|exfoliators|exfoliant|face scrub'],
+            ['products-type-treatment', 'Treatments', 'spot treatment|pimple patch|pimple patches|acne patch'],
+            ['products-type-kit', 'Facial Kits', 'facial kit|facial kits'],
+            ['products-lip-balm', 'Lip Balm', 'lip balm|lip balms'],
+            ['products-lip-tinted', 'Tinted Lip Balm', 'tinted lip balm|tinted balm'],
+            ['products-lip-mask', 'Lip Mask', 'lip mask|lip masks'],
+            ['products-lip-oil', 'Lip Oil', 'lip oil|lip oils'],
+            ['products-lip-serum', 'Lip Serum', 'lip serum|lip serums'],
+            ['products-lip-treatment', 'Lip Treatment', 'lip treatment|lip treatments'],
+            ['products-lip-scrub', 'Lip Scrub', 'lip scrub|lip scrubs'],
+            ['products-lip-set', 'Lip Sets', 'lip set|lip sets'],
+            ['products-hair-shampoo', 'Shampoo', 'shampoo|shampoos'],
+            ['products-hair-treatment', 'Conditioners & Treatments', 'conditioner|conditioners|hair mask|hair treatment|hair serum|hair oil'],
+            ['products-hair-colour', 'Hair Colour', 'hair colour|hair color|hair dye'],
+            ['products-hair-styling', 'Styling & Straightening', 'hair styling|styling|straightener|hair straightener'],
+            ['products-hair-removal', 'Hair Removal & Shaving', 'hair removal|shaving|razor|razors'],
+            ['products-body-baby', 'Baby Care', 'baby care|baby products'],
+            ['products-body-intimate', 'Intimate Care', 'intimate care|intimate wash|feminine wash'],
+            ['products-body-oral', 'Oral Care', 'oral care|toothpaste|tooth paste'],
+            ['products-body-soap', 'Soap', 'soap|soaps'],
+            ['products-supp-vitamins', 'Vitamins & Minerals', 'vitamins|vitamin supplements|minerals']
+        ].map(t => ({ page: t[0], label: t[1], words: t[2].split('|').map(w => squash(w)) }))
+         .filter(t => document.getElementById(t.page));
+        function typePage(q) { return TYPE_PAGES.find(t => t.words.includes(q.sq)); }
+
+        /* small spelling mistakes (cosrx snial → snail) are corrected from the words in our own product and brand names */
+        const VOCAB = new Set();
+        searchProducts.forEach(e => e.hay.split(' ').forEach(w => { if (w.length > 2) VOCAB.add(w); }));
+        function near(a, b, max) {   /* edit distance with swapped letters counted as one mistake, stops early */
+            if (Math.abs(a.length - b.length) > max) return false;
+            let pp = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+            for (let i = 1; i <= a.length; i++) {
+                const cur = [i]; let best = i;
+                for (let j = 1; j <= b.length; j++) {
+                    let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, pp[j - 2] + 1);
+                    cur[j] = v; if (v < best) best = v;
+                }
+                if (best > max) return false;
+                pp = prev; prev = cur;
+            }
+            return prev[b.length] <= max;
+        }
+        function fixTypos(query) {
+            const words = norm(query).split(' ').filter(Boolean); let changed = false;
+            const out = words.map(w => {
+                if (w.length < 4 || VOCAB.has(w) || [...VOCAB].some(v => v.startsWith(w))) return w;
+                const max = w.length >= 7 ? 2 : 1; let pick = '';
+                for (const v of VOCAB) if (v[0] === w[0] && near(w, v, max) && (!pick || Math.abs(v.length - w.length) < Math.abs(pick.length - w.length))) pick = v;
+                if (pick) { changed = true; return pick; }
+                return w;
+            });
+            return changed ? out.join(' ') : '';
+        }
         function runSearch(query) {
+            const first = searchOnce(query);
+            if (first.products.length || first.brands.length || first.type) return first;
+            const fixed = fixTypos(query);
+            if (fixed) { const r = searchOnce(fixed); if (r.products.length || r.brands.length || r.type) { r.fixedFrom = query; r.fixedTo = fixed; return r; } }
+            return first;
+        }
+        function searchOnce(query) {
             const q = parseQuery(query);
             const brands = [...searchBrands.values()].filter(b => textMatches(b.hay, b.haySq, q))
                 .sort((a, b) => (b.haySq === q.sq) - (a.haySq === q.sq) || a.name.localeCompare(b.name));
@@ -2227,7 +2308,8 @@
                 .sort((a, b) => rankProduct(a, q) - rankProduct(b, q) || a.name.localeCompare(b.name));
             const exactBrand = brands.find(b => b.haySq === q.sq || squash(b.name) === q.sq || (b.alias && squash(b.alias) === q.sq));
             const exactProduct = products.find(e => e.nameSq === q.sq);
-            return { q, brands, products, exactBrand, exactProduct };
+            const type = exactBrand ? null : typePage(q);
+            return { q, brands, products, exactBrand, exactProduct: type ? null : exactProduct, type };
         }
 
         const SUGGEST = [['products-skincare-allproducts', /relief sun/], ['products-lipcare-all', /sleeping mask/], ['products-haircare-all', /shampoo/], ['products-bodycare-all', /lotion/], ['products-supp-all', /gluta|collagen/]];
@@ -2252,6 +2334,7 @@
             if (r.exactProduct) {
                 rows.push({ kind: 'product', e: r.exactProduct });      // exact product first
             }
+            if (r.type) rows.push({ kind: 'page', t: r.type });
             r.brands.slice(0, 3).forEach(b => rows.push({ kind: 'brand', b }));
             r.products.forEach(e => { if (e !== r.exactProduct) rows.push({ kind: 'product', e }); });
             const shown = rows.slice(0, 8);
@@ -2260,8 +2343,10 @@
                 box.classList.add('show');
                 return;
             }
-            shown.forEach(row => preloadCards(row.kind === 'brand' ? row.b.products.slice(0, 4).map(p => p.card) : [row.e.card]));
-            box.innerHTML = shown.map((row, i) => row.kind === 'brand'
+            shown.forEach(row => { if (row.kind !== 'page') preloadCards(row.kind === 'brand' ? row.b.products.slice(0, 4).map(p => p.card) : [row.e.card]); });
+            box.innerHTML = (r.fixedTo ? '<div class="search-suggest-title">Showing results for “' + escHtml(r.fixedTo) + '”</div>' : '') + shown.map((row, i) => row.kind === 'page'
+                ? `<div class="search-result-item" data-kind="page" data-page="${escHtml(row.t.page)}"><span class="result-name">${escHtml(row.t.label)}</span><span class="result-brand">Product type · see all</span></div>`
+                : row.kind === 'brand'
                 ? `<div class="search-result-item" data-kind="brand" data-key="${escHtml(row.b.key)}"><span class="result-name">${escHtml(row.b.name)}</span><span class="result-brand">Brand · ${row.b.products.length} ${row.b.products.length === 1 ? 'product' : 'products'}</span></div>`
                 : `<div class="search-result-item" data-kind="product" data-idx="${searchProducts.indexOf(row.e)}"><span class="result-name">${escHtml(row.e.name)}</span><span class="result-brand">${escHtml(row.e.brand)}</span></div>`
             ).join('');
@@ -2346,12 +2431,13 @@
             const r = runSearch(query);
             if (r.exactProduct) return openProductResult(searchProducts.indexOf(r.exactProduct));
             if (r.exactBrand) return openBrandResults(r.exactBrand.key);
+            if (r.type) { const input = document.getElementById('searchInput'); if (input) { input.value = ''; input.blur(); } const bx = document.getElementById('searchResults'); bx.classList.remove('show'); bx.innerHTML = ''; return showPage(r.type.page); }
             if (r.brands.length === 1 && r.products.every(e => r.brands[0].products.includes(e))) return openBrandResults(r.brands[0].key);
             if (!r.products.length) {
                 showSearchPage('No results', 'We could not find "' + query.trim() + '". Try a product name or brand.', [], null);
                 return;
             }
-            showSearchPage('Results', 'For "' + query.trim() + '"', r.products, null);
+            showSearchPage('Results', r.fixedTo ? 'Showing results for "' + r.fixedTo + '"' : 'For "' + query.trim() + '"', r.products, null);
         }
 
         (function wireSearch() {
@@ -2361,7 +2447,8 @@
             box.addEventListener('click', e => {
                 const item = e.target.closest('.search-result-item');
                 if (!item) return;
-                if (item.dataset.kind === 'brand') openBrandResults(item.dataset.key);
+                if (item.dataset.kind === 'page') { const input = document.getElementById('searchInput'); if (input) { input.value = ''; input.blur(); } box.classList.remove('show'); box.innerHTML = ''; showPage(item.dataset.page); }
+                else if (item.dataset.kind === 'brand') openBrandResults(item.dataset.key);
                 else openProductResult(parseInt(item.dataset.idx, 10));
             });
             document.addEventListener('click', e => {

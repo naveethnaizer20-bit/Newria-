@@ -71,7 +71,15 @@
                 load(e.target, function () { warmInside(e.target); });
             });
         }, { rootMargin: '200px 0px' });
-        all.forEach(function (c) { io.observe(c); });
+        /* only the tiles on the page being looked at are watched, so scrolling never checks tiles on hidden pages */
+        function watch() {
+            io.disconnect();
+            var pg = document.querySelector('.page.active'); if (!pg) return;
+            pg.querySelectorAll('.filter-grid > .filter-card').forEach(function (c) { if (!c.__ph && target(c)) io.observe(c); });
+        }
+        watch();
+        var wt = 0, mo = new MutationObserver(function () { clearTimeout(wt); wt = setTimeout(watch, 30); });
+        document.querySelectorAll('.page').forEach(function (p) { mo.observe(p, { attributes: true, attributeFilter: ['class'] }); });
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

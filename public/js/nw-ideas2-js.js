@@ -114,7 +114,7 @@
         if (!me()) { var o = document.getElementById('nwCatName'); if (o) o.remove(); return; }
         var sec = profileCard('nwCatName', ['nwPoints', 'nwStaff']); if (!sec) return;
         head(sec, 'Your Newria AI', catName() ? 'Your Newria AI is called ' + catName() + ' 💕' : 'Give your Newria AI a name. It will greet you by it.', 'shy');
-        var f = el('input', 'nwx-field'); f.type = 'text'; f.maxLength = 20; f.placeholder = 'Cat’s name'; f.value = catName(); f.setAttribute('aria-label', 'Cat’s name'); f.style.marginTop = '12px';
+        var f = el('input', 'nwx-field'); f.type = 'text'; f.maxLength = 20; f.placeholder = 'Newria AI’s name'; f.value = catName(); f.setAttribute('aria-label', 'Newria AI’s name'); f.style.marginTop = '12px';
         var msg = el('p', 'nwx-sub'); msg.style.marginTop = '8px';
         var save = btn('Save name', function () {
             var v = f.value.replace(/[<>]/g, '').trim().slice(0, 20);
@@ -481,9 +481,9 @@
         steps = steps.slice(0, 7);
         var theme = 0, about = '';
         if (!steps.length) {
-            b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your bag. Add something to your bag and come back! 🛍️');
+            b.textContent = ''; talk(b, 'sad', 'Your routine card fills itself from your orders and your cart. Add something to your cart and come back! 🛍️');
             var go = el('div', 'nwx-btns'); go.style.justifyContent = 'center';
-            go.append(btn('Shop skincare', function () { close(); if (typeof showPage === 'function') { showPage('skincare-category'); window.scrollTo(0, 0); } }), btn('Shop makeup', function () { close(); if (typeof showPage === 'function') { showPage('makeup-category'); window.scrollTo(0, 0); } }, 'alt'));
+            go.append(btn('Shop skincare', function () { close(); if (typeof showPage === 'function') { showPage('skincare-category'); window.scrollTo(0, 0); } }), btn('Shop lipcare', function () { close(); if (typeof showPage === 'function') { showPage('lipcare-category'); window.scrollTo(0, 0); } }, 'alt'));
             b.append(go); return;
         }
         draw();
@@ -512,7 +512,7 @@
             b.append(list);
             var row = el('div', 'nwx-btns'); row.style.justifyContent = 'center'; row.style.marginTop = '16px';
             var canShare = !!(navigator.canShare && window.File);
-            row.append(btn('📲 Share', function () {
+            row.append(btn('Share', function () {
                 if (window.NewriaShare) return window.NewriaShare({ title: 'My Newria routine', files: function () { return new Promise(function (res) { canvas.toBlob(function (bl) { res(bl ? [new File([bl], 'my-newria-routine.png', { type: 'image/png' })] : null); }, 'image/png'); }); } });
                 canvas.toBlob(async function (blob) {
                     var file = new File([blob], 'my-newria-routine.png', { type: 'image/png' });
@@ -521,7 +521,7 @@
                 }, 'image/png');
             }));
             if (window.NewriaCalendar) {
-                var calB = btn('📅 Add to my calendar', function () {
+                var calB = btn('Add to my calendar', function () {
                     var keep = steps.filter(function (s) { return !s.off; }), to = function (sl) { return keep.filter(function (s) { return s.slot === sl; }).map(function (s) { return { b: s.brand, n: s.name }; }); };
                     var ask = el('div', 'x-card'); ask.append(el('p', '', 'Add this routine to your skincare calendar? Newria AI will remind you of your morning and night steps when you visit.'));
                     var ar = el('div', 'nwx-btns'); ar.append(btn('Yes, add and remind me', function () { NewriaCalendar.addRoutine(to('am'), to('pm'), undefined, true); ask.textContent = ''; ask.append(el('p', '', 'Added to your skincare calendar 📅')); }), btn('No thanks', function () { ask.remove(); }, 'alt'));

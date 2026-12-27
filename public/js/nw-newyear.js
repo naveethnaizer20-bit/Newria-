@@ -1,7 +1,8 @@
-/* New Year's Eve: rocket fireworks and a little confetti over the normal light theme. Delete this file's script tag to turn it off. */
+/* New Year's Eve: rocket fireworks and a little confetti over the normal light theme. They stop by themselves on 2 January 2027 (Sri Lanka time). */
 (function () {
     'use strict';
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (Date.now() >= Date.UTC(2027, 0, 1, 18, 30)) return;   /* off from 2 January 2027, Sri Lanka time */
     function make(id) { var c = document.createElement('canvas'); c.id = id; c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); return c; }
     var cf = make('nwConf'), c = make('nwFire'), x = c.getContext('2d'), y = cf.getContext('2d');
     var W = 0, H = 0, dpr = 1, small = false;
@@ -87,7 +88,7 @@
     }
     function tick(now) {
         requestAnimationFrame(tick);
-        if (document.hidden || document.body.classList.contains('checkout-mode')) { last = 0; return; }
+        if (document.hidden || window.__nwScrolling || document.body.classList.contains('checkout-mode')) { last = 0; return; }
         if (last && now - last < 30) return;
         var dt = last ? Math.min((now - last) / 16.7, 3) : 1; last = now;
         if (now > next) { launch(); if (Math.random() < 0.25) launch(); next = now + rnd(1100, 2300); }

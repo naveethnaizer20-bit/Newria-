@@ -22,7 +22,7 @@
         try {
             var s = o.shipping || {};
             var payload = { no: o.no, items: (o.items || []).map(function (i) { return { id: i.id, name: i.name, brand: i.brand, price: i.price, qty: i.qty, img: i.img }; }),
-                subtotal: o.subtotal, discount: o.discount, discountCode: o.discountCode, points: o.points || 0, delivery: o.delivery, total: o.total, method: o.method, shipping: s, reorder: !!o.reorder };
+                subtotal: o.subtotal, discount: o.discount, discountCode: o.discountCode, points: o.points || 0, delivery: o.delivery, total: o.total, method: o.method, shipping: s, reorder: !!o.reorder, gift: o.gift || null, voucher: o.voucherCode || '', hold: window.nwHoldId ? window.nwHoldId() : '' };
             var sent = api('orders', { action: 'create', order: payload }).then(function (r) { var ok = !!(r && r.ok && r._json); window.NewriaOrderWhy = ok ? '' : (r && r.error) || ''; return ok; }, function () { return false; });
             var l = localOrders().filter(function (x) { return x.no !== o.no; });
             l.push({ no: o.no, contact: s.phone || s.email || '', at: Date.now() });
@@ -87,9 +87,10 @@
     function orderCard(o, opt) {
         opt = opt || {};
         var c = el('div', 'ord-card' + (opt.admin && urgent(o) ? ' urgent' : '')), top = el('div', 'ord-top'), t = el('div');
-        t.append(el('b', '', 'Order ' + o.no), el('small', '', fmt(o.at, true) + ' · ' + money(o.total)));
+        var when = el('small'); when.append(el('span', '', fmt(o.at, true)), document.createTextNode(' · '), el('span', '', money(o.total)));
+        t.append(el('b', '', 'Order ' + o.no), when);
         top.append(t, el('span', 'ord-badge ' + o.status, LABEL[o.status] || o.status));
-        c.append(top, steps(o));
+        c.append(top); if (o.kind !== 'voucher') c.append(steps(o));   /* a gift voucher is not posted, so no delivery steps */
         if (opt.admin && urgent(o)) {
             var hasSlip = !!(o.slips && o.slips.length), lastAt = hasSlip ? o.slips[o.slips.length - 1].at : o.at;
             c.append(el('div', 'ord-urgent', hasSlip ? '🔴 URGENT: slip uploaded ' + waited(lastAt) + ' ago. Check your bank and confirm the transfer'
@@ -101,21 +102,38 @@
             if (o.reorder) tags.append(el('span', 'ord-tag re', '🫙 Reorder'));
             if (o.reorder && o.status !== 'delivered' && o.status !== 'cancelled') tags.append(el('span', 'ord-tag pts', '+100 points on delivery'));
             if (o.test) tags.append(el('span', 'ord-tag test', 'Test order'));
+            if (o.firstCod && o.status !== 'cancelled' && o.status !== 'delivered') tags.append(el('span', 'ord-tag warn', '📞 First cash on delivery order: call the customer to confirm before sending'));
+            if (o.shared && o.shared.length) tags.append(el('span', 'ord-tag warn', '👥 Same phone number or address as ' + o.shared.length + ' other account' + (o.shared.length === 1 ? '' : 's') + ': ' + o.shared.join(', ')));
+            if (o.gift) tags.append(el('span', 'ord-tag re', '🎁 Gift' + (o.gift.wrap ? ' · wrap it (LKR ' + (o.gift.fee || 0) + ')' : '') + (o.gift.hide ? ' · no prices on the slip' : '') + (o.gift.note ? ' · note: “' + o.gift.note + '”' : '')));
+            if (o.kind === 'voucher') { var gv = o.giftVoucher || {}; tags.append(el('span', 'ord-tag re', '🎟️ Gift voucher order: ' + (gv.state === 'active' ? 'code switched on · ' + money(gv.balance) + ' left' : gv.state === 'pending' ? 'the code switches on when you mark this order as paid' : gv.state === 'paused' ? 'code paused' : 'code cancelled') + (gv.to ? ' · for ' + gv.to : ''))); }
+            if (o.voucherPaid) tags.append(el('span', 'ord-tag paid', '🎟️ ' + money(o.voucherPaid) + ' paid with gift voucher ' + (o.voucherCode || '') + (o.total === 0 ? ' · nothing more to pay, mark as paid' : '')));
             if (o.paid) tags.append(el('span', 'ord-tag paid', o.method === 'cod' ? '💰 Paid by transfer. Do not collect cash' : '💰 Payment received'));
             else if (o.method === 'bank' && o.status !== 'cancelled' && !(o.slips && o.slips.length)) tags.append(el('span', 'ord-tag wait', '⏳ Waiting for payment slip'));
             if (o.changed && o.changed.length) tags.append(el('span', 'ord-tag warn', '⚠️ New ' + o.changed.join(' and ') + ' since the last order. Please check before shipping'));
             if (tags.childNodes.length) c.append(tags);
             if (o.slips && o.slips.length) c.append(slipCheck(o.slips[o.slips.length - 1], o.slips.length));
         }
-        if (!opt.admin && window.NewriaTrackCat) { try { var tcat = NewriaTrackCat(o); if (tcat) c.append(tcat); } catch (e) {} }
+        if (!opt.admin && o.kind !== 'voucher' && window.NewriaTrackCat) { try { var tcat = NewriaTrackCat(o); if (tcat) c.append(tcat); } catch (e) {} }
         if (o.note && o.status !== 'cancelled') c.append(el('p', 'ord-note', o.note));
+        if (!opt.admin && o.giftVoucher) {   /* the buyer's gift voucher code, once Newria has confirmed the payment */
+            var g = o.giftVoucher, vb = el('div', 'ord-voucher');
+            if (g.code && g.state === 'active') {
+                var code = el('b', 'ord-vcode', g.code), cp = el('button', 'ord-btn small alt', 'Copy code'); cp.type = 'button';
+                cp.onclick = function () { try { navigator.clipboard.writeText(g.code); cp.textContent = 'Copied ✓'; } catch (e) { } };
+                vb.append(el('span', '', '🎟️ Your gift voucher' + (g.to ? ' for ' + g.to : '')), code,
+                    el('small', '', money(g.balance) + ' left of ' + money(g.amount) + (g.expires ? ' · use by ' + fmt(g.expires) : '')), cp,
+                    el('small', '', 'Share this code with the person you are giving it to. Anyone with the code can use it, so keep it private.'));
+            } else if (g.state === 'pending') vb.append(el('span', '', '🎟️ Gift voucher of ' + money(g.amount)), el('small', '', 'Your code appears here once the Newria team confirms your payment.'));
+            else vb.append(el('span', '', '🎟️ Gift voucher of ' + money(g.amount)), el('small', '', g.state === 'paused' ? 'This voucher is on hold. Please contact Newria.' : 'This voucher has been cancelled.'));
+            c.append(vb);
+        }
         if (!opt.admin && o.status !== 'cancelled' && (o.method === 'bank' || (o.method === 'cod' && (o.paid || o.slip)))) {
             var sst = o.slip && !o.paid ? o.slip.state : '';
             var pay = el('div', 'ord-pay' + (o.paid || sst === 'checking' ? ' ok' : ''));
             pay.append(el('span', '', o.paid ? 'Payment received ✓' + (o.method === 'cod' ? ' Nothing to pay on delivery.' : '') : sst === 'checking' ? o.slip.message : sst === 'retry' ? o.slip.message : 'Waiting for your payment slip'));
             if (!o.paid && sst !== 'checking' && window.NewriaSlipBox) {
                 var cont = opt.contact || ''; if (!cont) { var lo = localOrders().find(function (x) { return x.no === o.no; }); cont = lo ? lo.contact : ''; }
-                var sb = NewriaSlipBox(o, cont, { label: sst === 'retry' ? '📤 Upload another photo' : '📤 Upload my payment slip', onDone: function (r) { if (r.state === 'checking') { pay.className = 'ord-pay ok'; pay.firstChild.textContent = r.message; sb.remove(); } } });
+                var sb = NewriaSlipBox(o, cont, { label: sst === 'retry' ? 'Upload another photo' : 'Upload my payment slip', onDone: function (r) { if (r.state === 'checking') { pay.className = 'ord-pay ok'; pay.firstChild.textContent = r.message; sb.remove(); } } });
                 pay.append(sb);
                 if (window.NewriaSlipLink) { var sl = NewriaSlipLink(o), sa = el('a', 'ord-slip-alt', sl.label.replace('Send my payment slip', 'Or send it')); sa.href = sl.href; sa.target = '_blank'; sa.rel = 'noopener'; pay.append(sa); }
             }
@@ -149,9 +167,9 @@
         c.append(items);
         var more = btn(opt.open ? 'Hide items' : 'Show items (' + (o.items || []).length + ')', function () { items.hidden = !items.hidden; more.textContent = items.hidden ? 'Show items (' + (o.items || []).length + ')' : 'Hide items'; }, 'ord-more');
         var foot = el('div', 'ord-foot'); foot.append(more);
-        if (opt.mine && window.NewriaInbox) foot.append(btn('🧾 E-receipt', function () { NewriaInbox.receipt(o.no, o); }, 'ord-btn small alt'));
+        if (opt.mine && window.NewriaInbox) foot.append(btn('Receipt', function () { NewriaInbox.receipt(o.no, o); }, 'ord-btn small alt'));
         if (!opt.admin && o.request && o.request.state === 'declined' && o.request.answer) c.append(el('p', 'ord-note', 'Reason: ' + o.request.answer));
-        if (opt.mine && o.status !== 'cancelled') foot.append(btn('Buy again', function () { buyAgain(o); }, 'ord-btn small'));
+        if (opt.mine && o.status !== 'cancelled' && o.kind !== 'voucher') foot.append(btn('Buy again', function () { buyAgain(o); }, 'ord-btn small'));
         c.append(foot);
         if (opt.admin) {
             var row = el('div', 'ord-admin'), sel = el('select'), note = el('input'), msg = el('small'), track2;
@@ -303,9 +321,81 @@
             if (d && /^[\d,.\s]*(rs|lkr)?[\d,.\s]*$/i.test(q) && Math.round(Number(d.replace(/^0+/, ''))) === Math.round(o.total)) return true;
             return false;
         }
+        /* date range: From and To (either can be left empty) */
+        var dFrom = el('input', 'ord-date'), dTo = el('input', 'ord-date');
+        dFrom.type = dTo.type = 'date'; dFrom.setAttribute('aria-label', 'Orders from'); dTo.setAttribute('aria-label', 'Orders to');
+        dFrom.onchange = dTo.onchange = function () { draw(); };
+        var drow = el('div', 'ord-dates'), dl1 = el('label'), dl2 = el('label');
+        dl1.append(el('span', '', 'From'), dFrom); dl2.append(el('span', '', 'To'), dTo);
+        drow.append(dl1, dl2, btn('Clear', function () { dFrom.value = dTo.value = ''; draw(); }, 'ord-btn small alt'));
+        function dayOf(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+        function inDates(o) { var k = dayOf(o.at); return (!dFrom.value || k >= dFrom.value) && (!dTo.value || k <= dTo.value); }
+
+        /* select orders: print packing slips for them or mark them all as on the way */
+        var picking = false, picked = {}, shownNow = [];
+        var pickBtn = btn('Packing slips and sending', function () { picking = !picking; pickBtn.classList.toggle('on', picking); pbar.hidden = !picking; draw(); }, 'ord-btn alt ord-pick-btn');
+        var pbar = el('div', 'ord-pbar'); pbar.hidden = true;
+        var pcount = el('b', '', '0 selected');
+        var pall = btn('Select all shown', function () {
+            var every = shownNow.length && shownNow.every(function (o) { return picked[o.no]; });
+            shownNow.forEach(function (o) { if (every) delete picked[o.no]; else picked[o.no] = true; });
+            draw();
+        }, 'ord-btn small alt');
+        var pprint = btn('Print packing slips', function () { printSlips(chosen()); }, 'ord-btn small');
+        var psend = btn('Mark as on the way', async function () {
+            var list2 = chosen().filter(function (o) { return o.kind !== 'voucher' && o.status !== 'shipped' && o.status !== 'delivered' && o.status !== 'cancelled'; });
+            if (!list2.length) { pmsg.textContent = 'None of the selected orders can be marked as on the way.'; return; }
+            if (!confirm('Mark ' + list2.length + (list2.length === 1 ? ' order' : ' orders') + ' as on the way? Each customer sees the change in My orders.')) return;
+            psend.disabled = true; var done = 0, bad = [];
+            for (var i = 0; i < list2.length; i++) {
+                pmsg.textContent = 'Updating ' + (i + 1) + ' of ' + list2.length + '…';
+                var r = await api('orders', { action: 'status', no: list2[i].no, status: 'shipped' });
+                if (r && r.ok) done++; else bad.push(list2[i].no);
+            }
+            psend.disabled = false; picked = {};
+            pmsg.textContent = done + (done === 1 ? ' order' : ' orders') + ' marked as on the way ✓' + (bad.length ? ' Could not update: ' + bad.join(', ') : '');
+            load();
+        }, 'ord-btn small');
+        var pmsg = el('p', 'ord-sub ord-pmsg');
+        var pbtns = el('div', 'ord-pbtns'); pbtns.append(pall, pprint, psend);
+        pbar.append(pcount, pbtns, pmsg);
+        function chosen() { return all.filter(function (o) { return picked[o.no]; }); }
+        function countPicked() { var n = chosen().length; pcount.textContent = n + ' selected'; pprint.disabled = psend.disabled = !n; }
+        function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function printSlips(orders) {
+            orders = orders.filter(function (o) { return o.kind !== 'voucher'; });   /* gift vouchers have nothing to pack */
+            if (!orders.length) { pmsg.textContent = 'Gift voucher orders have nothing to pack.'; return; }
+            var css = '@page{size:A5;margin:12mm}*{box-sizing:border-box}body{margin:0;font:13px/1.45 Inter,Arial,sans-serif;color:#1d1d1f}' +
+                '.slip{max-width:640px;margin:0 auto;page-break-after:always;break-after:page;padding:4px 2px}.slip:last-child{page-break-after:auto;break-after:auto}' +
+                '.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px solid #1d1d1f;padding-bottom:10px;margin-bottom:12px}' +
+                '.logo{font:italic 400 30px/1 "Playfair Display",Georgia,serif}.no{text-align:right}.no b{display:block;font-size:16px}' +
+                'h3{margin:12px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b6661}.to{font-size:14px}' +
+                'table{width:100%;border-collapse:collapse;margin-top:4px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #ddd;vertical-align:top}th{font-size:11px;color:#6b6661}' +
+                '.q{width:44px;font-weight:700}.r{text-align:right;white-space:nowrap}.box{margin-top:12px;padding:10px 12px;border:1.5px solid #1d1d1f;border-radius:8px;font-size:15px;font-weight:700}' +
+                '.note{margin-top:10px;padding:8px 10px;background:#f6f3ef;border-radius:8px}.thanks{margin-top:16px;text-align:center;color:#6b6661;font-size:12px}';
+            var html = orders.map(function (o) {
+                var s = o.shipping || {}, g = o.gift || null, hide = !!(g && g.hide);
+                var rows = (o.items || []).map(function (i) { return '<tr><td class="q">' + esc(i.qty) + ' ×</td><td>' + esc((i.brand ? i.brand + ' ' : '') + i.name) + '</td>' + (hide ? '' : '<td class="r">' + esc(money(i.price * i.qty)) + '</td>') + '</tr>'; }).join('');
+                var pay = o.method === 'cod' && !o.paid ? 'Cash on delivery: collect ' + money(o.total) : (o.paid ? 'Paid ✓' : 'Bank transfer');
+                return '<section class="slip"><div class="top"><div class="logo">Newria</div><div class="no"><b>' + esc(o.no) + '</b>' + esc(new Date(o.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</div></div>' +
+                    '<h3>Deliver to</h3><div class="to"><b>' + esc(s.name) + '</b><br>' + esc(s.phone) + '<br>' + [s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).map(esc).join(', ') + '</div>' +
+                    (s.notes ? '<div class="note"><b>Delivery notes:</b> ' + esc(s.notes) + '</div>' : '') +
+                    '<h3>Items</h3><table><tr><th>Qty</th><th>Product</th>' + (hide ? '' : '<th class="r">Price</th>') + '</tr>' + rows + '</table>' +
+                    (g ? '<div class="note">🎁 Gift' + (g.wrap ? ', please gift wrap' : '') + (hide ? ', prices hidden' : '') + (g.note ? '<br><b>Message:</b> ' + esc(g.note) : '') + '</div>' : '') +
+                    '<div class="box">' + esc(hide && o.method !== 'cod' ? (o.paid ? 'Paid ✓' : 'Bank transfer') : pay) + '</div>' +
+                    '<p class="thanks">Thank you for shopping with Newria ♡ newria.com.lk</p></section>';
+            }).join('');
+            var doc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"><title>Newria packing slips</title><style>' + css + '</style></head><body>' + html + '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>';
+            var w = window.open('', '_blank');
+            if (w) { w.document.open(); w.document.write(doc); w.document.close(); return; }
+            var fr = el('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.append(fr);
+            fr.contentDocument.open(); fr.contentDocument.write(doc.replace(/<script[\s\S]*<\/script>/, '')); fr.contentDocument.close();
+            setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(function () { fr.remove(); }, 2000); }, 400);
+        }
+
         function draw() {
             list.textContent = '';
-            var q = find.value.trim(), shown = all.filter(function (o) { return pass(o) && hit(o, q); });
+            var q = find.value.trim(), shown = all.filter(function (o) { return pass(o) && hit(o, q) && inDates(o); });
             /* urgent bank transfers first: slips ready to verify, then the longest waiting */
             shown.sort(function (a, b) {
                 var ua = urgent(a), ub = urgent(b); if (ua !== ub) return ua ? -1 : 1;
@@ -315,7 +405,17 @@
             var nu = all.filter(urgent).length;
             ubar.hidden = !nu || qf === 'bankwait'; ubar.textContent = '🔴 ' + nu + (nu === 1 ? ' bank transfer' : ' bank transfers') + ' to confirm. Tap to show only these';
             if (!shown.length) list.append(el('p', 'ord-sub', q ? 'No order matches \u201c' + q + '\u201d.' : 'No orders here yet.'));
-            shown.forEach(function (o) { list.append(orderCard(o, { admin: true })); });
+            shownNow = shown;
+            shown.forEach(function (o) {
+                var card = orderCard(o, { admin: true });
+                if (!picking) { list.append(card); return; }
+                var w = el('div', 'ord-pickw' + (picked[o.no] ? ' on' : '')), lab = el('label', 'ord-pick'), cb = el('input');
+                cb.type = 'checkbox'; cb.checked = !!picked[o.no];
+                cb.onchange = function () { if (cb.checked) picked[o.no] = true; else delete picked[o.no]; w.classList.toggle('on', cb.checked); countPicked(); };
+                lab.append(cb, el('span', '', 'Select ' + o.no));
+                w.append(lab, card); list.append(w);
+            });
+            countPicked();
         }
         async function load() {
             list.textContent = 'Loading…';
@@ -330,7 +430,7 @@
         /* a slip that came on WhatsApp or Instagram: Newria AI reads it and finds the order */
         var fin = el('input'); fin.type = 'file'; fin.accept = 'image/*'; fin.hidden = true;
         var fres = el('div', 'slip-find');
-        var fb = btn('🧾 Match a slip from WhatsApp', function () { fin.value = ''; fin.click(); }, 'ord-btn slip-find-btn');
+        var fb = btn('Match a slip from WhatsApp', function () { fin.value = ''; fin.click(); }, 'ord-btn slip-find-btn');
         fin.onchange = async function () {
             var file = fin.files && fin.files[0]; if (!file) return;
             fres.textContent = ''; fres.append(el('p', 'slip-msg busy', 'Newria AI is reading the slip and looking for the order…')); fb.disabled = true;
@@ -357,7 +457,7 @@
             } catch (e) { fb.disabled = false; fres.textContent = ''; fres.append(el('p', 'ord-err', e.message || 'Please try again.')); }
         };
         var fph = el('input', 'ord-find'); fph.type = 'tel'; fph.placeholder = 'Customer\u2019s WhatsApp number (optional)'; fph.setAttribute('aria-label', 'Customer WhatsApp number');
-        box.append(ubar, fb, fph, fin, fres, find, f, chips, list, btn('Close', close, 'ord-btn alt'));
+        box.append(ubar, fb, fph, fin, fres, find, f, drow, chips, pickBtn, pbar, list, btn('Close', close, 'ord-btn alt'));
         load();
     }
 
@@ -388,9 +488,11 @@
     function decorate(card) {
         if (!card || !card.dataset || !card.dataset.name) return;
         var s = summary[keyOf(card)], line = card.querySelector('.rv-line');
-        if (!s || !s.c) { if (line) line.remove(); return; }
         if (!line) { line = el('button', 'rv-line'); line.type = 'button'; var nm = card.querySelector('.product-name'); if (!nm) return; nm.after(line); }
-        line.textContent = ''; line.append(starsEl(s.a), el('b', '', String(s.a.toFixed ? s.a.toFixed(1) : s.a)), document.createTextNode('(' + s.c + ')'));
+        line.textContent = '';
+        /* no reviews yet: grey stars, so every card shows a rating line */
+        if (!s || !s.c) { line.classList.add('rv-zero'); line.append(starsEl(0)); line.title = 'No reviews yet'; line.setAttribute('aria-label', 'No reviews yet. Show reviews'); return; }
+        line.classList.remove('rv-zero'); line.append(starsEl(s.a), el('b', '', String(s.a.toFixed ? s.a.toFixed(1) : s.a)), document.createTextNode('(' + s.c + ')'));
         line.setAttribute('aria-label', 'Rated ' + s.a + ' out of 5 from ' + s.c + (s.c === 1 ? ' review' : ' reviews') + '. Show reviews');
     }
     function decorateAll(key) { document.querySelectorAll('.product-display-card').forEach(function (c) { if (!key || keyOf(c) === key) decorate(c); }); }

@@ -41,7 +41,7 @@
         var st = card.querySelector('.mk-status'), row = card.querySelector('.price-row'), b = card.querySelector('.add-to-cart-btn');
         if (a === 'o' || a === 'p') { if (!st && row) { st = el('div'); row.before(st); } if (st) { st.className = 'mk-status mk-' + a; st.textContent = a === 'o' ? 'Out of stock' : 'Pre order'; } }
         else if (st) st.remove();
-        if (b) { b.disabled = a === 'o'; b.innerHTML = CART_ICON + (a === 'o' ? 'Out of stock' : a === 'p' ? 'Pre-order' : 'Add'); }
+        if (b) { b.disabled = a === 'o'; b.innerHTML = CART_ICON + (a === 'o' ? 'Out of stock' : a === 'p' ? 'Pre order' : 'Add'); }
     }
     function stockLine(card) {
         var old = card.querySelector('.st-line'); if (old) old.remove();
@@ -73,7 +73,7 @@
                 var k = keyOf(card), q = stock[k];
                 if (typeof q === 'number' && card.dataset.avail !== 'p') {
                     if (q <= 0) { notifyMe(card); return; }
-                    if (inBag(k) >= q) { toast('Only ' + q + ' left and they are all in your bag already.'); return; }
+                    if (inBag(k) >= q) { toast('Only ' + q + ' left and they are all in your cart already.'); return; }
                 }
             }
             return addOrig.apply(this, arguments);
@@ -89,7 +89,7 @@
             return qtyOrig.apply(this, arguments);
         };
     }
-    /* checked again just before an order is sent: something in the bag may have been marked out of stock since */
+    /* checked again just before an order is sent: something in the cart may have been marked out of stock since */
     window.NewriaUnavailable = async function (items) {
         await loadStock();
         var hit = (items || []).find(function (i) {

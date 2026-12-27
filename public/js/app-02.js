@@ -10,7 +10,8 @@
     const activePage = () => document.querySelector('.page.active');
     // Ignore a swipe that starts inside the field being typed in (moving the cursor / selecting text); other fields still swipe.
     const typing = t => { const f = t.closest('input, textarea, select, [contenteditable="true"]'); return !!f && f === document.activeElement; };
-    const blocked = t => true || !!(typing(t) || (t.closest && t.closest('.nw-swipe .product-visuals, .nw-dots, #nwin, #nwReceipt')) ||
+    const photos = t => { const v = t.closest && t.closest('.nw-swipe .product-visuals'); return !!v && v.scrollWidth > v.clientWidth + 2; };   /* a product with several photos: the finger flicks through them */
+    const blocked = t => !!(typing(t) || photos(t) || (t.closest && t.closest('.nw-dots, #nwin, #nwReceipt')) ||
         document.querySelector('.pc-overlay.open, .photo-zoom, .contact-sheet:not([hidden]), .order-toast, .co-processing:not([hidden])'));
 
     const canBack = () => navIdx > 0 && activePage() && activePage().id !== 'home';
@@ -22,14 +23,59 @@
     }
     const canGo = d => d > 0 ? canBack() : canForward();           // d > 0: finger moved right
 
-    const tall = n => !!n && n.offsetHeight > window.innerHeight * 4;
+    const tall = n => false;   /* every page follows the finger (the next or previous page is shown beside it) */
     function clear(n) { if (!n) return; n.classList.remove('swiping'); n.style.transition = n.style.transform = n.style.opacity = n.style.animation = ''; }
+
+    /* ----- the page you are swiping to is shown beside the current one, where it was when you left it ----- */
+    let peekEl = null, peekDir = 0;
+    function peekCss() {   /* product grids and other page layouts look the same while peeking */
+        if (peekCss.done) return; peekCss.done = true;
+        const add = (list, owner) => {
+            for (let k = 0; k < list.length; k++) {
+                const r = list[k];
+                if (r.cssRules && r.media) { add(r.cssRules, r); continue; }
+                if (!r.selectorText || r.selectorText.indexOf('.page.active') < 0 && r.selectorText.indexOf('#search-results-page.active') < 0) continue;
+                const sel = r.selectorText.replace(/\.page\.active/g, '.page.nw-peek').replace(/#search-results-page\.active/g, '#search-results-page.nw-peek');
+                try { owner.insertRule(sel + '{' + r.style.cssText + '}', owner.cssRules.length); } catch (e) {}
+            }
+        };
+        [].forEach.call(document.styleSheets, sh => { try { add(sh.cssRules, sh); } catch (e) {} });
+    }
+    function peekTarget(d) {
+        if (d > 0) {
+            if (!canBack()) return null;
+            const id = navPages[navIdx - 1];
+            return id && !pageBlocked(id) ? { id, i: navIdx - 1 } : null;
+        }
+        const p = activePage();
+        if (!p || p.id === 'checkout-details') return null;
+        const t = forwardTarget();
+        return t ? { id: t, i: navIdx + 1 } : null;
+    }
+    function clearPeek() {
+        if (peekEl) { peekEl.classList.remove('nw-peek'); peekEl.style.top = peekEl.style.transform = peekEl.style.transition = ''; }
+        peekEl = null; peekDir = 0;
+    }
+    function setPeek(d) {
+        if (peekDir === d) return;
+        clearPeek(); peekDir = d;
+        const t = peekTarget(d), n = t && document.getElementById(t.id);
+        if (!n || n === el) return;
+        peekCss();
+        const docTop = el.getBoundingClientRect().top + window.scrollY, y = (typeof scrollAt === 'object' && scrollAt[t.i]) || 0;
+        n.classList.add('nw-peek');
+        n.style.top = (docTop - y) + 'px';
+        n.style.transform = 'translate3d(' + (-d * window.innerWidth) + 'px,0,0)';
+        peekEl = n;
+    }
     function snapBack() {
         if (!el) return;
-        const n = el;
-        n.style.transition = 'transform 0.3s cubic-bezier(.2,.8,.2,1), opacity 0.3s ease';
+        const n = el, pk = peekEl, d = peekDir;
+        const ease = 'transform 0.3s cubic-bezier(.2,.8,.2,1)';
+        n.style.transition = ease + ', opacity 0.3s ease';
         n.style.transform = 'translate3d(0,0,0)'; n.style.opacity = '1';
-        setTimeout(() => clear(n), 320);
+        if (pk) { pk.style.transition = ease; pk.style.transform = 'translate3d(' + (-d * window.innerWidth) + 'px,0,0)'; }
+        setTimeout(() => { clear(n); if (peekEl === pk) clearPeek(); }, 320);
     }
     function slideInto(n, from) {
         if (!n || tall(n)) { busy = false; return; }
@@ -44,6 +90,18 @@
     function commit(d, navigate) {
         const out = el, w = window.innerWidth;
         busy = true;
+        if (!reduce) setPeek(d);
+        if (peekEl && peekDir === d) {   /* both pages slide together, then the page beside becomes the page */
+            const pk = peekEl, ease = 'transform 0.24s cubic-bezier(.25,.8,.3,1)';
+            out.style.transition = ease; out.style.transform = 'translate3d(' + (d * w) + 'px,0,0)'; out.style.opacity = '1';
+            pk.style.transition = ease; pk.style.transform = 'translate3d(0,0,0)';
+            setTimeout(() => {
+                navCb = null;
+                navigate();
+                clear(out); clearPeek(); busy = false;
+            }, 240);
+            return;
+        }
         if (reduce || tall(out)) { clear(out); navCb = () => { slideInto(activePage(), -d * w * 0.3); }; navigate(); if (!histPending) { const cb = navCb; navCb = null; if (cb) cb(); } return; }
         out.style.transition = 'transform 0.2s cubic-bezier(.4,0,1,1), opacity 0.2s ease';
         out.style.transform = 'translate3d(' + (d * w) + 'px,0,0)'; out.style.opacity = '0';
@@ -88,9 +146,11 @@
         if (mode !== 'h') return;
         dx = mx;
         if (tall(el)) return;
-        const shown = canGo(dx) ? dx * 0.85 : dx * 0.18;           // rubber band when there is nowhere to go
+        const go = canGo(dx), shown = go ? dx : dx * 0.18;           // rubber band when there is nowhere to go
+        if (go) setPeek(dx > 0 ? 1 : -1); else clearPeek();
         el.style.transform = 'translate3d(' + shown + 'px,0,0)';
-        el.style.opacity = String(Math.max(0.35, 1 - Math.abs(shown) / 460));
+        el.style.opacity = '1';
+        if (peekEl) peekEl.style.transform = 'translate3d(' + (shown - peekDir * window.innerWidth) + 'px,0,0)';
     }, { passive: true });
 
     function end() {
@@ -108,7 +168,7 @@
     // ----- Laptop / desktop: mouse drag and trackpad two-finger swipe -----
     let md = false, dragged = false;
     document.addEventListener('mousedown', e => {
-        if (e.button !== 0 || busy || blocked(e.target)) return;
+        if (true || e.button !== 0 || busy || blocked(e.target)) return;   /* dragging with the mouse does not change pages */
         if (e.target.closest('input, textarea, select, [contenteditable="true"], .size-chip')) return;
         if (e.clientX > window.innerWidth - 18) return;               // page scrollbar
         sx = e.clientX; sy = e.clientY; t0 = Date.now(); dx = 0; mode = ''; el = activePage(); md = true; dragged = false;
@@ -164,6 +224,7 @@
     }, { passive: true });   // passive = the page scrolls on the compositor thread (smooth). The browser's own swipe-back is switched off in CSS (overscroll-behavior-x).
 
     document.addEventListener('touchcancel', () => { if (mode === 'h') { mode = ''; snapBack(); } else mode = ''; }, { passive: true });
+    window.__nwClearPeek = clearPeek;
 
     // ----- Safety net: a page can never stay shifted, faded or half way through a swipe -----
     // (a stuck page widened the document and made the phone zoom out). If nothing has been touched for a moment

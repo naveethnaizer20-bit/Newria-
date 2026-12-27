@@ -52,7 +52,7 @@
         }
         box.querySelector('.nwin-count').textContent = unread ? unread + ' new' : '';
         list.textContent = '';
-        if (!items.length) list.append(el('p', 'nwin-empty', 'No notifications yet. Order updates, e-receipts, friend requests and challenges will show here.'));
+        if (!items.length) list.append(el('p', 'nwin-empty', 'No notifications yet. Order updates, receipts, friend requests and challenges will show here.'));
         items.forEach(function (n) {
             var b = el('button', 'nwin-item' + (n.unread ? ' new' : '') + (n.kind === 'rejected' ? ' bad' : '')); b.type = 'button';
             var t = el('span', 'nwin-text'); t.append(el('b', '', n.title), el('span', '', n.text), el('small', '', day(n.at)));
@@ -74,12 +74,12 @@
         if (!o) { var r = await api('orders', { action: 'mine' }); o = r.ok && (r.orders || []).find(function (x) { return x.no === no; }); }
         var old = document.getElementById('nwReceipt'); if (old) old.remove();
         var ov = el('div'); ov.id = 'nwReceipt';
-        var card = el('div', 'nwin-rc'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'E-receipt');
+        var card = el('div', 'nwin-rc'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'Receipt');
         var shut = function () { ov.remove(); };
         ov.onclick = function (e) { if (e.target === ov) shut(); };
         if (!o) card.append(el('p', '', 'We could not load this receipt. Please try again.'));
         else {
-            card.append(el('h3', '', 'Newria'), el('p', 'nwin-sub', 'E-receipt · Order ' + o.no + ' · ' + day(o.at)));
+            card.append(el('h3', '', 'Newria'), el('p', 'nwin-sub', 'Receipt · Order ' + o.no + ' · ' + day(o.at)));
             var tb = el('div', 'nwin-lines');
             var line = function (a, b, c) { var d = el('div', c || ''); d.append(el('span', '', a), el('span', '', b)); tb.append(d); };
             (o.items || []).forEach(function (i) { line(i.qty + ' × ' + (i.brand ? i.brand + ' ' : '') + i.name, money(i.price * i.qty)); });
@@ -87,6 +87,8 @@
             if (o.discount) line('Discount', '− ' + money(o.discount));
             if (o.points) line('Points used', '− ' + money(o.points));
             line('Delivery', o.delivery ? money(o.delivery) : 'Free');
+            if (o.giftFee) line('Gift wrap', money(o.giftFee));
+            if (o.voucherPaid) line('Gift voucher', '− ' + money(o.voucherPaid));
             line('Total', money(o.total), 'total');
             line('Payment', PAY[o.method] || o.method);
             line('Payment status', o.paid ? 'Paid' : o.status === 'cancelled' ? 'Cancelled' : 'Not yet confirmed');

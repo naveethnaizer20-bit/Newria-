@@ -174,7 +174,7 @@
             var c = el('div', 'x-card'); c.append(el('b', '', x[0]), el('br'), el('small', '', x[1])); b.append(c);
         });
         var msg = el('p', 'nw-stk-note'), r = el('div', 'nwx-btns'); r.style.justifyContent = 'center';
-        r.append(btn('📲 Share my stickers', function () { shareStickers(STICKERS.map(function (s, i) { return [s, i]; }), msg); }), btn('Back', stickerPack, 'alt'));
+        r.append(btn('Share my stickers', function () { shareStickers(STICKERS.map(function (s, i) { return [s, i]; }), msg); }), btn('Back', stickerPack, 'alt'));
         b.append(r, msg);
     }
     function whatsappHelp() {
@@ -191,7 +191,7 @@
         var s = STICKERS[i], b = open(s[1], 'Save it and send it to your friends.'), im = el('img', 'x-stk-big'); im.alt = s[1]; b.append(im);
         stickerCanvas(s).then(function (c) { im.src = c.toDataURL('image/png'); });
         var msg = el('p', 'nw-stk-note'), r = el('div', 'nwx-btns'); r.style.justifyContent = 'center';
-        r.append(btn('📲 Share', function () { shareStickers([[s, i]], msg); }), btn('⬇ Save this sticker', function () { saveStickers([[s, i]], msg); }, 'alt'), btn('All stickers', stickerPack, 'alt'));
+        r.append(btn('Share', function () { shareStickers([[s, i]], msg); }), btn('⬇ Save this sticker', function () { saveStickers([[s, i]], msg); }, 'alt'), btn('All stickers', stickerPack, 'alt'));
         b.append(r, msg);
     }
     function packBody(where, tap) {
@@ -428,14 +428,14 @@
         tt.append(stepList(night, 'Cleanse · Toner · Serum · Cream')); tn.append(tt); sec.append(tn);
         /* my routines */
         sec.append(el('div', 'nwx-lbl', 'My routines'));
-        [['am', '☀️ Morning', 'Add the products you use in the morning.'], ['pm', '🌙 Night', 'Add the products you use at night.'], ['mu', '💋 Lips & more', 'Add the makeup you wear.']].forEach(function (g) {
+        [['am', '☀️ Morning', 'Add the products you use in the morning.'], ['pm', '🌙 Night', 'Add the products you use at night.'], ['mu', '💋 Lips & more', 'Add the lip and body care you use.']].forEach(function (g) {
             var box = el('div', 'cal-rt'), hd = el('div', 'cal-rth'); hd.append(el('b', '', g[1]), el('small', '', R[g[0]].length + ' product' + (R[g[0]].length === 1 ? '' : 's')));
             box.append(hd);
             if (R[g[0]].length) box.append(thumbs(R[g[0]]), stepList(R[g[0]], '')); else box.append(el('p', 'cal-note', g[2]));
             sec.append(box);
         });
         if (!R.saved && list.length) sec.append(el('p', 'nwx-sub', 'Suggested from your orders. Tap “Edit my routine” to make it yours.'));
-        if (!list.length && !R.saved) { var sh = el('div', 'nwx-btns'); sh.append(btn('Shop skincare', function () { if (typeof showPage === 'function') showPage('skincare-page'); window.scrollTo(0, 0); }, 'alt'), btn('Shop makeup', function () { if (typeof showPage === 'function') showPage('makeup-page'); window.scrollTo(0, 0); }, 'alt')); sec.append(sh); }
+        if (!list.length && !R.saved) { var sh = el('div', 'nwx-btns'); sh.append(btn('Shop skincare', function () { if (typeof showPage === 'function') showPage('skincare-category'); window.scrollTo(0, 0); }, 'alt'), btn('Shop lipcare', function () { if (typeof showPage === 'function') showPage('lipcare-category'); window.scrollTo(0, 0); }, 'alt')); sec.append(sh); }
         /* coming up */
         var nx = el('div', 'cal-next'); nx.append(el('div', 'nwx-lbl', 'Coming up')); nx.firstChild.style.margin = '0 0 2px';
         ['ex', 'mask'].forEach(function (k) {
@@ -896,7 +896,7 @@
         async function share() { msg.textContent = 'Making your sticker…'; try { var fs = await blobs(); if (navigator.canShare && navigator.canShare({ files: fs })) { try { await navigator.share({ files: fs, title: 'Newria limited sticker' }); msg.textContent = ''; return; } catch (e) { if (e && e.name === 'AbortError') { msg.textContent = ''; return; } } } download(fs[0], file); msg.textContent = 'Saved! Now add it from your photos on WhatsApp, Instagram, TikTok or any other app 💕'; } catch (e) { msg.textContent = 'The sticker could not be shared on this device. Please try again.'; } }
         async function save() { msg.textContent = 'Making your sticker…'; try { var fs = await blobs(); download(fs[0], file); msg.textContent = 'Sticker saved 💕'; } catch (e) { msg.textContent = 'The sticker could not be saved on this device. Please try again.'; } }
         if (justFound) r.append(btn('Add to my sticker pack', function () { stickerPack(); }));
-        var sh = btn('📲 Share', function () { api('admin', { action: 'event', ev: 'stk_share', id: s.id }); shareSheet({ title: s.cap, files: blobs }); }); sh.style.background = 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)';
+        var sh = btn('Share', function () { api('admin', { action: 'event', ev: 'stk_share', id: s.id }); shareSheet({ title: s.cap, files: blobs }); }); sh.style.background = 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)';
         r.append(sh, btn('⬇ Save this sticker', save, 'alt'));
         if (!justFound) r.append(btn('All stickers', stickerPack, 'alt'));
         b.append(r, msg);
@@ -1035,7 +1035,7 @@
             if (inp.value.trim() !== v) return;
             msg.textContent = '';
             if (x && x.found) card(x.found.name, v);
-            else if (x && x.found === null) msg.textContent = 'No Newria account found. Check it, or share your buddy code below.';
+            else if (x && x.found === null) msg.textContent = 'No Newria account found. Check it or share your buddy code below.';
             else { shown = ''; msg.textContent = (x && x.error) || 'Could not search. Please try again.'; }
         }
         inp.oninput = function () { clearTimeout(timer); if (inp.value.trim() === shown) return; shown = ''; clear(); timer = setTimeout(look, 900); };
@@ -1045,7 +1045,7 @@
         var code = await api('buddy', { action: 'invite' });
         if (code && code.code && b.isConnected) {
             b.append(el('p', 'nw-hid-note', 'Or give your friend your buddy code: ' + code.code + '. They can type it under “I have a code”.'));
-            var sr = el('div', 'nwx-btns'); sr.style.justifyContent = 'center'; sr.append(btn('📲 Share a link instead', buddyInvite, 'alt')); b.append(sr);
+            var sr = el('div', 'nwx-btns'); sr.style.justifyContent = 'center'; sr.append(btn('Share a link instead', buddyInvite, 'alt')); b.append(sr);
         }
         setTimeout(function () { inp.focus(); }, 60);
     }
@@ -1164,7 +1164,7 @@
             pk.append(dressedPic('mask', 'sleep', 44), pt); pk.onclick = function () { c.remove(); if (C()) C().view(mp.i); }; c.append(pk);
         }
         var bt = el('div', 'nt-btns');
-        var done = el('button', 'nt-done', '✓ Done for tonight'); done.type = 'button';
+        var done = el('button', 'nt-done', 'Done for tonight'); done.type = 'button';
         done.onclick = function () { store('nw_night_card', { k: k, done: 1 }); c.remove(); if (me()) api('buddy', { action: 'tick', slot: 'pm', done: true }).then(function () { var s = document.getElementById('nwBuddy'); if (s) renderBuddy(); }); if (C()) C().say('Sweet dreams 💤 Your skin will thank you.', 'love', 6000); };
         var later = el('button', 'nt-later', 'Remind me in 30 min'); later.type = 'button';
         later.onclick = function () { store('nw_night_card', { k: k, again: Date.now() + 30 * 60e3 }); c.remove(); };
@@ -1331,7 +1331,7 @@
         }
         c.append(dots); b.append(c);
         var r = el('div', 'nwx-btns'); r.style.flexDirection = 'column';
-        r.append(btn('📲 Share my recap', function () { api('admin', { action: 'event', ev: 'recap_share' }); shareSheet({ title: 'My Newria recap ' + d.year, text: 'My ' + d.year + ' with Newria: ' + d.routines + ' routines completed, a ' + d.streak + ' day streak and my word of the year is ' + d.word, url: location.origin }); }));
+        r.append(btn('Share my recap', function () { api('admin', { action: 'event', ev: 'recap_share' }); shareSheet({ title: 'My Newria recap ' + d.year, text: 'My ' + d.year + ' with Newria: ' + d.routines + ' routines completed, a ' + d.streak + ' day streak and my word of the year is ' + d.word, url: location.origin }); }));
         r.append(btn(slide < 3 ? 'Next ›' : 'Start again', function () { openRecap(slide < 3 ? slide + 1 : 0); }, 'alt'));
         b.append(r);
     }
@@ -1409,7 +1409,7 @@
         if (info.pending) { holder.append(talk('bd-talk', 'happy', 'Your new ' + what + ' is on its way 🚚 Newria AI will put a fresh bottle on your shelf when it arrives.', 56)); return; }
         if (info.out) {
             holder.append(talk('bd-talk', 'love', 'Your ' + what + ' is ' + (x.low ? 'almost finished' : 'running out soon') + ' 🫙 It is out of stock right now. Tap Notify me and we will tell you when it is back.', 56));
-            var rn = el('div', 'nwx-btns'); rn.append(btn('🔔 Notify me', function () { C().view(dp.i); })); holder.append(rn); return;
+            var rn = el('div', 'nwx-btns'); rn.append(btn('Notify me', function () { C().view(dp.i); })); holder.append(rn); return;
         }
         if (info.none) {
             holder.append(talk('bd-talk', 'excited', x.low ? 'Your ' + what + ' is almost finished 🫙 Reorder now so you don’t miss a day.' : 'Your ' + what + ' should be used up soon ⏳', 56));
@@ -1558,7 +1558,7 @@
        ========================================================= */
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     var PAGES = [['home', 'Home'], ['skincare', 'Skincare'], ['makeup', 'Lipcare'], ['brand', 'Brand pages'], ['learn', 'Learn'], ['profile', 'Profile']];
-    var BADGE_NAMES = { first_order: 'First order', reviewer: 'Reviewer', routine_pro: 'Routine pro', storyteller: 'Storyteller', glow_streak: 'Glow streak', community_pal: 'Community pal', sun_smart: 'Sun smart', glow_tracker: 'Glow tracker', never_run_out: 'Never run out', glow_queen: 'Glow queen', buddy_up: 'Buddy up', week_glow: '7 day glow', shelf_star: 'Shelfie', safety_first: 'Safety first', sticker_hunter: 'Sticker hunter', link_visit: 'Spread the word', link_visit3: 'Buzz maker', friend_join: 'Friend finder', friend_join3: 'Glow squad', friend_order: 'Brand ambassador', share_wa: 'WhatsApp shout-out', share_ig: 'Insta shout-out', share_tt: 'TikTok shout-out', share_fb: 'Facebook shout-out', share_story: 'Story sharer', big_basket: 'Big basket', brand_explorer: 'Brand explorer', loyal_glow: 'Loyal glow', fortnight_glow: '14 day glow', cat_parent: 'Cat parent', sun_catcher: 'Sun catcher (old)' };
+    var BADGE_NAMES = { first_order: 'First order', reviewer: 'Reviewer', routine_pro: 'Routine pro', storyteller: 'Storyteller', glow_streak: 'Glow streak', community_pal: 'Community pal', sun_smart: 'Sun smart', glow_tracker: 'Glow tracker', never_run_out: 'Never run out', glow_queen: 'Glow queen', buddy_up: 'Buddy up', week_glow: '7 day glow', shelf_star: 'Shelfie', safety_first: 'Safety first', sticker_hunter: 'Sticker hunter', link_visit: 'Spread the word', link_visit3: 'Buzz maker', friend_join: 'Friend finder', friend_join3: 'Glow squad', friend_order: 'Brand ambassador', share_wa: 'WhatsApp shout out', share_ig: 'Insta shout out', share_tt: 'TikTok shout out', share_fb: 'Facebook shout out', share_story: 'Story sharer', big_basket: 'Big basket', brand_explorer: 'Brand explorer', loyal_glow: 'Loyal glow', fortnight_glow: '14 day glow', cat_parent: 'Newria AI friend', sun_catcher: 'Sun catcher (old)' };
     var PT_NAMES = { challenge: 'Challenge points', earned: 'Earned on orders', reorder: 'Reorder points', adjust_add: 'Added by Newria', adjust_remove: 'Removed by Newria', used: 'Used at checkout', returned: 'Given back (cancelled orders)', reversed: 'Taken back (cancelled orders)', game: 'Game rewards' };
     function owner() { var u = me(); return !!(u && u.role === 'owner'); }
     function rsA(n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); }
@@ -1574,15 +1574,17 @@
             ['📦', 'Orders', 'Status, reorders and filters', function () { if (window.NewriaOrders) NewriaOrders.admin(); }],
             ['📊', 'Stock', 'Stock levels and Notify me lists', function () { if (window.NewriaStockScreen) NewriaStockScreen(); }],
             ['📈', 'Insights', 'This month at a glance', adInsights],
+            ['👀', 'Visitors', 'Who visits and where they come from', adVisitors],
             ['🫙', 'Running out soon', 'What customers will need next', adDemand],
             ['🛡️', 'Moderation', 'Reported Community messages', adModeration],
             ['🎀', 'Limited stickers', 'Months, pages and stats', adStickers]
         ];
         T.splice(1, 0, ['🧾', 'Supplier list', 'Daily order list to copy and send', function () { if (window.NewriaSupplierList) NewriaSupplierList(); }]);
         if (owner()) T.push(['✏️', 'Edit products', 'Add, remove and edit', function () { if (window.NewriaProductEditor) NewriaProductEditor(); }]);
+        if (owner()) T.push(['🔐', 'Owner safe', 'WhatsApp number, email, Instagram and bank details', function () { if (window.NewriaSafe) NewriaSafe(); }]);
         if (owner()) T.push(['🖼️', 'Home banner', 'Upload photos', adBanner]);
         if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
-        if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
+        if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['✨', 'Website extras', 'Offers, kits, home rows, gifts, expiry, email list', adExtras], ['📊', 'Sales report', 'Daily sales and profit chart, best sellers, cost prices', adSales], ['🎟️', 'Gift vouchers', 'Codes, balances and where they were used', adVouchers], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
         T.forEach(function (t) { var b = el('button', 'ad-tile'); b.type = 'button'; b.append(el('span', 'ic', t[0]), el('b', '', t[1]), el('small', '', t[2])); b.onclick = t[3]; g.append(b); });
         var urg = el('button', 'ad-urgent'); urg.type = 'button'; urg.hidden = true;
@@ -1611,7 +1613,7 @@
         var b = open('Insights', 'This month. Test orders from admin accounts are not counted.');
         var r = await api('admin', { action: 'insights' }); if (!r || !r.ok) return aErr(b, r);
         var g = el('div', 'ad-stats');
-        [[r.orders, 'orders'], [rsA(r.sales), 'sales'], [r.reorders, 'one tap reorders'], [r.repeat + ' of ' + r.customers, 'repeat customers'], [r.buddies, 'routine buddy pairs'], [r.finds, 'hidden stickers found'], [r.stickerShares, 'sticker shares'], [r.recapShares, 'recap shares'], [r.pointsGiven, 'points given']]
+        [[r.orders, 'orders']].concat(r.sales === null ? [] : [[rsA(r.sales), 'sales']]).concat([ [r.reorders, 'one tap reorders'], [r.repeat + ' of ' + r.customers, 'repeat customers'], [r.buddies, 'routine buddy pairs'], [r.finds, 'hidden stickers found'], [r.stickerShares, 'sticker shares'], [r.recapShares, 'recap shares'], [r.pointsGiven, 'points given']])
             .forEach(function (x) { var t = el('div', 'ad-stat'); t.append(el('b', '', String(x[0])), el('small', '', x[1])); g.append(t); });
         b.append(g);
         var c1 = el('div', 'x-card'); c1.append(el('b', '', 'Most used products'), el('small', '', 'From customers’ morning and night routines'));
@@ -1621,6 +1623,41 @@
         var bk = Object.keys(r.badges || {}); if (!bk.length) c2.append(el('p', 'ad-sub', 'No badges earned yet.'));
         bk.sort(function (a, z) { return r.badges[z] - r.badges[a]; }).forEach(function (k) { c2.append(aRow(BADGE_NAMES[k] || k, r.badges[k])); });
         b.append(c1, c2);
+    }
+    /* cookie free visitor counts (see visits.js) */
+    var VSRC = { instagram: 'Instagram', google: 'Google', tiktok: 'TikTok', facebook: 'Facebook', whatsapp: 'WhatsApp', direct: 'Typed the address or a saved link', other: 'Other websites' };
+    async function adVisitors(days) {
+        days = days === 30 ? 30 : 7;
+        var b = open('Visitors', 'Counted without cookies. The Newria team\u2019s own visits are not counted.');
+        var sw = el('div', 'nwx-btns');
+        [7, 30].forEach(function (n) { var x = btn('Last ' + n + ' days', function () { adVisitors(n); }, n === days ? '' : 'alt'); sw.append(x); });
+        b.append(sw);
+        var r = await api('admin', { action: 'visitors', days: days }); if (!r || !r.ok) return aErr(b, r);
+        var g = el('div', 'ad-stats');
+        [[r.visitors.toLocaleString('en-US'), 'visitors'], [r.views.toLocaleString('en-US'), 'page views'], [r.visitors ? (Math.round(r.orders / r.visitors * 1000) / 10) + '%' : '0%', 'placed an order']]
+            .forEach(function (x) { var t = el('div', 'ad-stat'); t.append(el('b', '', String(x[0])), el('small', '', x[1])); g.append(t); });
+        b.append(g);
+        var c0 = el('div', 'x-card'); c0.append(el('b', '', 'Visitors each day'));
+        var max = Math.max.apply(null, r.days.map(function (d) { return d.v; }).concat([1]));
+        var bars = el('div', 'ad-vbars' + (days === 30 ? ' many' : ''));
+        r.days.forEach(function (d) {
+            var col = el('div', 'ad-vbar'), dt = new Date(d.day + 'T00:00:00');
+            col.title = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' + d.v;
+            var bar = el('i'); bar.style.height = 'calc((100% - 20px) * ' + Math.max(0.02, d.v / max).toFixed(3) + ')';
+            col.append(bar, el('small', '', days === 30 ? (dt.getDate() % 5 === 1 ? String(dt.getDate()) : '') : dt.toLocaleDateString('en-GB', { weekday: 'short' })));
+            bars.append(col);
+        });
+        c0.append(bars);
+        var c1 = el('div', 'x-card'); c1.append(el('b', '', 'Where they came from'));
+        var tot = r.sources.reduce(function (t, x) { return t + x[1]; }, 0);
+        if (!tot) c1.append(el('p', 'ad-sub', 'Nothing yet. This fills up as people visit.'));
+        r.sources.forEach(function (x) { c1.append(aRow(VSRC[x[0]] || x[0], Math.round(x[1] / tot * 100) + '%')); });
+        var c2 = el('div', 'x-card'); c2.append(el('b', '', 'Most opened products'), el('small', '', 'Times View details was opened'));
+        if (!r.products.length) c2.append(el('p', 'ad-sub', 'Nothing yet.'));
+        r.products.forEach(function (x, i) { c2.append(aRow((i + 1) + '. ' + x[0], x[1])); });
+        var c3 = el('div', 'x-card'), dv = r.devices.phone + r.devices.laptop; c3.append(el('b', '', 'Device'));
+        c3.append(aRow('Phone', dv ? Math.round(r.devices.phone / dv * 100) + '%' : '0%'), aRow('Laptop or tablet', dv ? Math.round(r.devices.laptop / dv * 100) + '%' : '0%'));
+        b.append(c0, c1, c2, c3);
     }
     async function adDemand() {
         var b = open('Running out soon', 'Products customers marked almost finished or that expire within a month, on My shelf. Restock these first.');
@@ -1683,7 +1720,7 @@
     }
     async function adCustomers() {
         var b = open('Customers', 'Tap a customer to manage their account. Search by name, email or phone.');
-        var rep = btn('📊 This month’s points report', adPointsReport, 'alt'); b.append(rep);
+        var rep = btn('This month’s points report', adPointsReport, 'alt'); b.append(rep);
         var q = el('input', 'bd-find'); q.type = 'search'; q.placeholder = 'Name, email or phone'; q.setAttribute('aria-label', 'Search customers');
         var count = el('p', 'ad-sub'), out = el('div'), from = 0;
         var more = btn('Show more', function () { load(false); }, 'alt'); more.style.display = 'none';
@@ -1716,7 +1753,7 @@
         }
         var note = field('Private note (the customer never sees it)', u.note, 500);
         var rw = el('div', 'nwx-btns'); rw.style.flexDirection = 'column';
-        rw.append(btn('✉️ Send password reset email', function () { act({ action: 'sendReset' }, 'Reset email sent ✓'); }, 'alt'),
+        rw.append(btn('Send password reset email', function () { act({ action: 'sendReset' }, 'Reset email sent ✓'); }, 'alt'),
             btn('Sign out on all devices' + (u.devices ? ' (' + u.devices + ')' : ''), function () { act({ action: 'signout' }, 'Signed out ✓'); }, 'alt'));
         c.append(el('b', '', 'Account' + (u.suspended ? ' · paused' : '')), note,
             btn('Save note', function () { act({ action: 'note', note: note.value }, 'Note saved ✓'); }, 'alt'), rw, msg);
@@ -1854,6 +1891,308 @@
         });
         b.append(sv, msg);
     }
+    /* Monthly sales report (server: admin.js salesReport). Test and cancelled orders are not counted. */
+    async function adSales(monthWanted) {
+        var b = open('Sales report', 'Test and cancelled orders are not counted.');
+        var r = await api('admin', { action: 'salesReport', month: typeof monthWanted === 'string' ? monthWanted : '' }); if (!r || !r.ok) return aErr(b, r);
+        var lkr = function (n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); };
+        var label = function (m) { var p = m.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+        if (r.months.length) {
+            var w = el('label', 'ad-field'), sel = el('select', 'bd-find');
+            r.months.forEach(function (m) { var o = el('option', '', label(m)); o.value = m; o.selected = m === r.month; sel.append(o); });
+            sel.onchange = function () { adSales(sel.value); };
+            w.append(el('small', '', 'Month'), sel); b.append(w);
+        }
+        function card(title, sub) { var c = el('div', 'x-card'); c.append(el('b', '', title)); if (sub) c.append(el('small', 'ad-sub', sub)); b.append(c); return c; }
+        function line(c, a, z) { var row = el('div', 'ad-log'); row.append(el('span', '', a), el('small', '', z)); c.append(row); }
+        /* daily chart: number of sales, amount of sales and profit */
+        var ch = card('Sales each day', 'Tap a day to see its numbers. Profit is what customers paid for products after discounts and points, minus your cost prices. Delivery and gift wrap are left out.');
+        chart(ch);
+        var cp = card('Cost prices', 'Add what each product costs you so profit can be worked out. Enter the cost for the size shown; other sizes follow the price difference.');
+        cp.append(btn('Edit cost prices', function () { adCosts(); }, 'alt'));
+        var t = card(label(r.month));
+        line(t, 'Orders', String(r.orders)); line(t, 'Sales', lkr(r.sales)); line(t, 'Items sold', String(r.items)); line(t, 'Average order', lkr(r.orders ? Math.round(r.sales / r.orders) : 0));
+        var bs = card('Best Sellers', 'By number sold this month.');
+        if (!r.best.length) bs.append(el('p', 'ad-sub', 'No sales this month yet.'));
+        r.best.forEach(function (p, n) { line(bs, (n + 1) + '. ' + p.name, p.qty + ' sold · ' + lkr(p.sales)); });
+        var sl = card('Slow movers', 'Products with stock but no sales in the last 60 days. Only products you track stock for are listed.');
+        if (!r.slow.length) sl.append(el('p', 'ad-sub', 'None right now.'));
+        r.slow.forEach(function (p) { line(sl, p.name, p.stock + ' in stock'); });
+        var rc = card('Repeat customers', 'Customers with 2 or more orders who ordered this month.');
+        if (!r.repeat.length) rc.append(el('p', 'ad-sub', 'None this month yet.'));
+        r.repeat.forEach(function (c) { line(rc, (c.name || c.email || c.phone) + (c.email && c.name ? ' · ' + c.email : ''), c.orders + ' orders · ' + lkr(c.spent)); });
+        var sh = card('Accounts sharing a phone number or address', 'Can mean one person using several accounts to collect points or first order discounts. Check before giving rewards.');
+        if (!r.shared.length) sh.append(el('p', 'ad-sub', 'None found.'));
+        r.shared.forEach(function (g) { line(sh, g.what, g.accounts.join(', ')); });
+    }
+    /* the daily sales chart in the Sales report: bars for the number of sales, lines for sales and profit (LKR) */
+    function chart(box) {
+        var lkr = function (n) { return 'LKR ' + Math.round(Number(n || 0)).toLocaleString('en-US'); };
+        var ranges = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 3 months'], [180, 'Last 6 months'], [365, 'Last year']], days = 30;
+        var seg = el('div', 'nwc-seg'), tot = el('div', 'nwc-tot'), area = el('div', 'nwc-area'), pick = el('div', 'nwc-pick'), note = el('p', 'ad-sub nwc-note');
+        ranges.forEach(function (r) { var b = el('button', 'nwc-r' + (r[0] === days ? ' on' : ''), r[1]); b.type = 'button'; b.onclick = function () { days = r[0]; [].forEach.call(seg.children, function (x) { x.classList.toggle('on', x === b); }); load(); }; seg.append(b); });
+        box.append(seg, tot, area, pick, note);
+        var NS = 'http://www.w3.org/2000/svg';
+        function svg(tag, at) { var e = document.createElementNS(NS, tag); Object.keys(at || {}).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
+        function nice(max) { if (max <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(max))), m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+        function short(n) { n = Math.round(n); return Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1000 ? (n / 1000).toFixed(Math.abs(n) >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n); }
+        function dayLabel(d, long) { var x = new Date(d + 'T12:00:00'); return x.toLocaleDateString('en-GB', long ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }); }
+        function draw(list) {
+            area.textContent = ''; pick.textContent = '';
+            var W = Math.max(300, Math.round(area.clientWidth || 600)), n = list.length;
+            function one(title, h, series, bars) {
+                var top = 16, bot = 22, left = 44, right = 8, ih = h - top - bot, iw = W - left - right;
+                var max = 0, min = 0; series.forEach(function (s) { s.vals.forEach(function (v) { max = Math.max(max, v); min = Math.min(min, v); }); });
+                var step = nice((max - min) / 3 || 1), hi = Math.ceil(max / step) * step || step, lo = Math.floor(min / step) * step;
+                var y = function (v) { return top + ih - (v - lo) / (hi - lo) * ih; }, x = function (i) { return left + (i + 0.5) * iw / n; };
+                var g = svg('svg', { viewBox: '0 0 ' + W + ' ' + h, width: '100%', height: h, role: 'img', 'aria-label': title });
+                for (var v = lo; v <= hi + 1e-9; v += step) { g.append(svg('line', { x1: left, x2: W - right, y1: y(v), y2: y(v), stroke: v === 0 ? '#c9c2b8' : '#eee', 'stroke-width': 1 })); var t = svg('text', { x: left - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#8a847d' }); t.textContent = short(v); g.append(t); }
+                var every = Math.max(1, Math.ceil(n / (W < 500 ? 5 : 8)));
+                list.forEach(function (d, i) { if (i !== n - 1 && (i % every || n - 1 - i < every)) return; var t = svg('text', { x: x(i), y: h - 6, 'text-anchor': i === n - 1 ? 'end' : 'middle', 'font-size': 10, fill: '#8a847d' }); t.textContent = dayLabel(d.d); g.append(t); });
+                series.forEach(function (s) {
+                    if (bars) { var bw = Math.max(1, iw / n * 0.7); s.vals.forEach(function (v, i) { if (v) g.append(svg('rect', { x: x(i) - bw / 2, y: y(v), width: bw, height: Math.max(1, y(0) - y(v)), rx: Math.min(3, bw / 3), fill: s.color })); }); }
+                    else { var dpath = s.vals.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' '); g.append(svg('path', { d: dpath, fill: 'none', stroke: s.color, 'stroke-width': n > 120 ? 1.5 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })); }
+                });
+                var hl = svg('line', { y1: top, y2: top + ih, stroke: '#1d1d1f', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0 }); g.append(hl);
+                var hit = svg('rect', { x: left, y: top, width: iw, height: ih, fill: 'transparent' });
+                function at(ev) { var r = g.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * W / r.width; var i = Math.max(0, Math.min(n - 1, Math.floor((px - left) / iw * n))); show(i); }
+                hit.addEventListener('click', at); hit.addEventListener('mousemove', at); hit.addEventListener('touchstart', at, { passive: true });
+                g.append(hit);
+                var wrapc = el('div', 'nwc-chart'), head = el('div', 'nwc-head'); head.append(el('b', '', title));
+                var leg = el('div', 'nwc-leg'); series.forEach(function (s) { var k = el('span'); var dot = el('i'); dot.style.background = s.color; k.append(dot, document.createTextNode(s.name)); leg.append(k); });
+                head.append(leg); wrapc.append(head, g); area.append(wrapc);
+                lines.push(function (i) { hl.setAttribute('x1', x(i)); hl.setAttribute('x2', x(i)); hl.setAttribute('opacity', 1); });
+            }
+            var lines = [];
+            one('Number of sales', 150, [{ name: 'Orders', color: '#1d1d1f', vals: list.map(function (d) { return d.n; }) }], true);
+            one('Amount of sales and profit (LKR)', 190, [{ name: 'Sales', color: '#c79a5b', vals: list.map(function (d) { return d.sales; }) }, { name: 'Profit', color: '#3f8f5a', vals: list.map(function (d) { return d.profit; }) }], false);
+            function show(i) {
+                var d = list[i]; lines.forEach(function (f) { f(i); });
+                pick.textContent = '';
+                pick.append(el('b', '', dayLabel(d.d, true)), el('span', '', d.n + (d.n === 1 ? ' sale' : ' sales')), el('span', '', lkr(d.sales) + ' sales'), el('span', 'nwc-p', lkr(d.profit) + ' profit' + (d.nocost ? ' (' + lkr(d.nocost) + ' of products have no cost price)' : '')));
+            }
+            show(n - 1);
+        }
+        var last = null;
+        async function load() {
+            tot.textContent = 'Loading…'; area.textContent = ''; pick.textContent = ''; note.textContent = '';
+            var r = await api('admin', { action: 'salesDaily', days: days });
+            if (!r || !r.ok) { tot.textContent = (r && r.error) || 'Could not load the chart.'; return; }
+            last = r.list;
+            var n = 0, sales = 0, profit = 0, nocost = 0; r.list.forEach(function (d) { n += d.n; sales += d.sales; profit += d.profit; nocost += d.nocost; });
+            tot.textContent = '';
+            [[String(n), n === 1 ? 'sale' : 'sales'], [lkr(sales), 'sales amount'], [lkr(profit), 'profit']].forEach(function (x) { var t = el('div', 'ad-stat'); t.append(el('b', '', x[0]), el('small', '', x[1])); tot.append(t); });
+            if (nocost) note.textContent = lkr(nocost) + ' of products sold in this time have no cost price yet, so their profit is not counted. Add cost prices below to complete it.';
+            else if (!r.costs) note.textContent = 'Add cost prices below to see your profit.';
+            draw(r.list);
+        }
+        var rs = 0; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { if (last && area.isConnected) draw(last); }, 200); });
+        load();
+    }
+    /* cost prices for the profit chart */
+    async function adCosts() {
+        var b = open('Cost prices', 'What each product costs you, for its usual size. Leave empty if you do not know it yet.');
+        var r = await api('admin', { action: 'costs' }); if (!r || !r.ok) return aErr(b, r);
+        var lkr = function (n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); };
+        var changed = {}, find = el('input', 'bd-find'); find.placeholder = 'Search products'; find.type = 'search';
+        var onlyMissing = el('label', 'pb-sw'), om = el('input'); om.type = 'checkbox'; om.className = 'pb-tg'; om.setAttribute('role', 'switch'); onlyMissing.append(el('span', '', 'Only products with no cost price'), om, el('i'));
+        var list = el('div', 'nwc-costs'), msg = el('p', 'ad-sub'), more = el('p', 'ad-sub');
+        var sv = btn('Save cost prices', async function () {
+            sv.disabled = true; msg.textContent = 'Saving…';
+            var q = await api('admin', { action: 'costsSave', costs: changed });
+            sv.disabled = false; msg.textContent = q && q.ok ? 'Saved ✓' : (q && q.error) || 'Could not save.';
+            if (q && q.ok) { r.list = q.list; changed = {}; draw(); }
+        });
+        b.append(find, onlyMissing, list, more, sv, msg, btn('Back to Sales report', function () { adSales(); }, 'alt'));
+        function draw() {
+            list.textContent = '';
+            var q = find.value.trim().toLowerCase(), rows = r.list.filter(function (p) { return (!q || p.name.toLowerCase().indexOf(q) > -1) && (!om.checked || !(changed[p.key] != null ? changed[p.key] : p.cost)); });
+            rows.slice(0, 60).forEach(function (p) {
+                var w = el('div', 'nwc-cost'), info = el('div'), i = el('input', 'bd-find'); i.type = 'number'; i.inputMode = 'numeric'; i.min = 0; i.placeholder = 'Cost';
+                var v = changed[p.key] != null ? changed[p.key] : p.cost; i.value = v || '';
+                i.oninput = function () { changed[p.key] = i.value === '' ? '' : Number(i.value); msg.textContent = 'Not saved yet'; };
+                info.append(el('b', '', p.name), el('small', '', 'Price ' + lkr(p.price) + (p.sold ? ' · ' + p.sold + ' sold this year' : '')));
+                w.append(info, i); list.append(w);
+            });
+            more.textContent = rows.length > 60 ? 'Showing 60 of ' + rows.length + '. Search to find others.' : '';
+        }
+        find.oninput = draw; om.onchange = draw; draw();
+    }
+    /* Gift vouchers: every code, its balance and where it was used (server: vouchers.js) */
+    async function adVouchers() {
+        var b = open('Gift vouchers', 'A voucher switches on only when you mark its order as paid. Anyone with a code can use it, so never share codes in public.');
+        var r = await api('vouchers', { action: 'list' }); if (!r || !r.ok) return aErr(b, r);
+        var lkr = function (n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); };
+        var when = function (t) { return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+        var stateName = { pending: 'Waiting for payment', active: 'Active', paused: 'Paused', void: 'Cancelled' };
+        var find = el('input', 'bd-find'); find.type = 'search'; find.placeholder = 'Search a code, order number or name';
+        var list = el('div'), sum = el('div', 'nwc-tot');
+        var live = r.list.filter(function (v) { return v.state === 'active' && (!v.expires || v.expires > Date.now()); });
+        [[String(r.list.length), 'vouchers'], [String(live.length), 'active'], [lkr(live.reduce(function (t, v) { return t + v.balance; }, 0)), 'still to be spent']].forEach(function (x) { var t = el('div', 'ad-stat'); t.append(el('b', '', x[0]), el('small', '', x[1])); sum.append(t); });
+        b.append(sum, find, list);
+        function draw() {
+            list.textContent = '';
+            var q = find.value.trim().toUpperCase().replace(/[^A-Z0-9#]/g, '');
+            var rows = r.list.filter(function (v) { return !q || (v.code.replace(/-/g, '') + v.order + (v.to || '') + (v.from || '')).toUpperCase().replace(/[^A-Z0-9#]/g, '').indexOf(q) > -1; });
+            if (!rows.length) list.append(el('p', 'ad-sub', r.list.length ? 'No voucher matches.' : 'No gift vouchers yet.'));
+            rows.forEach(function (v) {
+                var c = el('div', 'x-card nwc-v'), top = el('div', 'nwc-vtop');
+                top.append(el('b', 'nwc-vcode', v.code), el('span', 'ord-badge ' + (v.state === 'active' ? 'delivered' : v.state === 'pending' ? 'placed' : 'cancelled'), stateName[v.state] || v.state));
+                c.append(top, el('small', 'ad-sub', lkr(v.balance) + ' left of ' + lkr(v.amount) + ' · order ' + v.order + (v.to ? ' · for ' + v.to : '') + (v.from ? ' from ' + v.from : '') + (v.expires ? ' · use by ' + when(v.expires) : '')));
+                (v.uses || []).forEach(function (u) { c.append(el('small', 'ad-sub', (u.back ? '↩️ Given back: ' : '🛍️ Used: ') + lkr(u.amount) + ' on order ' + u.no + ' · ' + when(u.at))); });
+                if (v.state !== 'void') c.append(btn('Cancel this voucher', async function () {
+                    if (!confirm('Cancel ' + v.code + '? The ' + lkr(v.balance) + ' left on it can no longer be used. This cannot be undone.')) return;
+                    var q2 = await api('vouchers', { action: 'void', id: v.id });
+                    if (q2 && q2.ok) { Object.assign(v, q2.voucher); draw(); } else alert((q2 && q2.error) || 'Could not cancel.');
+                }, 'alt'));
+                list.append(c);
+            });
+        }
+        find.oninput = draw; draw();
+    }
+    /* Website extras (server: extras.js). Each part shows on the website only when it has something to show. */
+    async function adExtras() {
+        var b = open('Website extras', 'Changes show on the website when a page is next loaded.');
+        var r = await api('admin', { action: 'extras' }); if (!r || !r.ok) return aErr(b, r);
+        var x = r.extras, msg = el('p', 'ad-sub');
+        var prods = (typeof searchProducts !== 'undefined' ? searchProducts : []).filter(function (p) { return p.card && p.card.dataset.id && !(window.NW_MK && NW_MK[p.card.dataset.id]); });
+        var byId = {}; prods.forEach(function (p) { if (!byId[p.card.dataset.id]) byId[p.card.dataset.id] = p; });
+        var nameOf = function (id) { var p = byId[id]; return p ? p.brand + ' · ' + p.name : 'A product no longer in the shop'; };
+        function card(title, sub) { var c = el('div', 'x-card'); c.append(el('b', '', title)); if (sub) c.append(el('small', 'ad-sub', sub)); b.append(c); return c; }
+        function input(c, label, value, type) { var w = el('label', 'ad-field'), i = el('input', 'bd-find'); i.type = type || 'text'; i.value = value == null ? '' : value; w.append(el('small', '', label), i); c.append(w); return i; }
+        function toggle(c, label, on) { var w = el('label', 'pb-sw'), i = el('input'); i.type = 'checkbox'; i.className = 'pb-tg'; i.setAttribute('role', 'switch'); i.checked = !!on; w.append(el('span', '', label), i, el('i')); c.append(w); return i; }
+        function small(label, fn) { var q = el('button', 'ord-btn small alt', label); q.type = 'button'; q.onclick = fn; return q; }
+        function picker(c, pick) {   /* type a name, tap a product */
+            var f = el('input', 'bd-find'); f.type = 'search'; f.placeholder = 'Type a product or brand name';
+            var hits = el('div', 'nwb-hits');
+            f.oninput = function () {
+                hits.textContent = '';
+                var words = f.value.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return;
+                prods.filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); })
+                    .slice(0, 6).forEach(function (p) { hits.append(small(p.brand + ' · ' + p.name, function () { f.value = ''; hits.textContent = ''; pick(p.card.dataset.id); })); });
+            };
+            c.append(f, hits);
+        }
+        var changed = function () { msg.textContent = 'Press Save to keep your changes.'; };
+
+        var bc = card('Moving message bar (top of the home page)', 'Each message scrolls past in turn. Write {free} to show the free delivery amount. Leave empty to show the usual free delivery and first order messages.'), brows = el('div');
+        bc.append(brows);
+        function barRow(t) { var w = el('div', 'ad-code'), i = el('input', 'bd-find b-text'); i.value = t || ''; i.maxLength = 140; i.placeholder = 'Message'; w.append(i, small('Remove', function () { w.remove(); changed(); })); brows.append(w); }
+        (x.bar && x.bar.length ? x.bar : ['Free islandwide delivery on orders over {free}', 'Enjoy 10% off your first order when you shop with a Newria account']).forEach(barRow);
+        bc.append(small('Add a message', function () { if (brows.children.length < 8) { barRow(''); changed(); } }));
+
+        var h = card('Home page rows', 'A row is removed from the home page when it has no products to show.');
+        var hBest = toggle(h, 'Best Sellers', x.home.best), hNew = toggle(h, 'New Arrivals', x.home.newArr),
+            hOff = toggle(h, 'Offers', x.home.offers), hKit = toggle(h, 'Routine Kits', x.home.kits);
+        /* products added to or kept out of the Best Sellers and New Arrivals rows */
+        function idList(c, title, start) {
+            var ids = (start || []).slice(), box = el('div', 'ad-ids');
+            function draw() { box.textContent = ''; ids.forEach(function (id, n) { var row = el('div', 'ad-log'); row.append(el('span', '', nameOf(id)), small('Remove', function () { ids.splice(n, 1); draw(); changed(); })); box.append(row); }); }
+            c.append(el('small', '', title), box); picker(c, function (id) { if (ids.indexOf(id) < 0 && ids.length < 40) { ids.push(id); draw(); changed(); } }); draw();
+            return function () { return ids.slice(); };
+        }
+        var bs = card('Best Sellers row', 'Filled by itself from your sales once 4 or more products have sold. You can also add products or keep some out.');
+        var bestAdd = idList(bs, 'Always show these products first:', x.home.bestAdd), bestHide = idList(bs, 'Never show these products:', x.home.bestHide);
+        var na = card('New Arrivals row', 'Filled by itself with products that have a New badge. You can also add products or keep some out.');
+        var newAdd = idList(na, 'Also show these products:', x.home.newAdd), newHide = idList(na, 'Never show these products:', x.home.newHide);
+
+        var oc = card('Offers', 'The lower price shows on the product and is charged at checkout. An offer ends by itself after its end date.'), orows = el('div');
+        oc.append(orows);
+        function offerRow(o) {
+            var w = el('div', 'x-card'); w.dataset.id = o.id;
+            w.append(el('b', '', nameOf(o.id)));
+            var pct = input(w, '% off', o.pct || 10, 'number'), until = input(w, 'Ends on (leave empty for no end date)', o.until || '', 'date');
+            pct.className += ' o-pct'; until.className += ' o-until';
+            w.append(small('Remove offer', function () { w.remove(); changed(); }));
+            orows.append(w);
+        }
+        x.offers.forEach(offerRow);
+        oc.append(el('small', '', 'Add an offer:')); picker(oc, function (id) { if (orows.querySelector('[data-id="' + id + '"]')) return; offerRow({ id: id, pct: 10 }); changed(); });
+
+        var kc = card('Routine Kits', 'Products sold together at a saving. Add 2 to 6 products to each kit.'), krows = el('div');
+        kc.append(krows);
+        function kitRow(k) {
+            var w = el('div', 'x-card'); w.dataset.kit = k.id || '';
+            var name = input(w, 'Kit name', k.name || ''), pct = input(w, 'Saving % (0 to 50)', k.pct == null ? 5 : k.pct, 'number'), on = toggle(w, 'Show this kit', k.on !== false);
+            name.className += ' k-name'; pct.className += ' k-pct'; on.className += ' k-on'; name.maxLength = 60;
+            var list = el('div', 'k-list'), ids = (k.ids || []).slice();
+            function draw() { list.textContent = ''; ids.forEach(function (id, n) { var row = el('div', 'ad-log'); row.dataset.id = id; row.append(el('span', '', nameOf(id)), small('Remove', function () { ids.splice(n, 1); draw(); changed(); })); list.append(row); }); }
+            draw();
+            w.append(el('small', '', 'Products in this kit:'), list);
+            picker(w, function (id) { if (ids.indexOf(id) < 0 && ids.length < 6) { ids.push(id); draw(); changed(); } });
+            w.append(small('Remove kit', function () { w.remove(); changed(); }));
+            krows.append(w);
+        }
+        x.kits.forEach(kitRow);
+        kc.append(small('Add a kit', function () { kitRow({ pct: 5 }); changed(); }));
+
+        var gc = card('Gift options at checkout');
+        var gOn = toggle(gc, 'Show gift options', x.gift.on), gWrap = input(gc, 'Gift wrap price in LKR (0 = no gift wrap)', x.gift.wrap || 0, 'number'),
+            gHide = toggle(gc, 'Customers can hide prices on the packing slip', x.gift.hide), gNote = toggle(gc, 'Customers can add a gift note', x.gift.note);
+
+        var ec = card('Expiry dates', 'Shown in product details. A product\'s own date wins over the general one.'), erows = el('div');
+        var eDef = input(ec, 'General expiry for all products (for example "2027 or later"; leave empty to show none)', x.expiry.def); eDef.maxLength = 40;
+        ec.append(erows);
+        function expRow(id, t) {
+            var w = el('div', 'ad-code'); w.dataset.id = id;
+            var i = el('input', 'bd-find e-text'); i.value = t || ''; i.maxLength = 40; i.placeholder = 'Expiry, for example March 2028';
+            w.append(el('small', '', nameOf(id)), i, small('Remove', function () { w.remove(); changed(); }));
+            erows.append(w);
+        }
+        Object.keys(x.expiry.per || {}).forEach(function (id) { expRow(id, x.expiry.per[id]); });
+        ec.append(el('small', '', 'Set a date for one product:')); picker(ec, function (id) { if (!erows.querySelector('[data-id="' + id + '"]')) expRow(id, ''); changed(); });
+
+        var sc = card('Email sign up', (r.subscribers || 0) + ' email' + (r.subscribers === 1 ? '' : 's') + ' signed up so far. This list holds customer details: keep it private.');
+        var sOn = toggle(sc, 'Show the email sign up in the footer', x.signup.on);
+        sc.append(small('Download the list', async function () {
+            var q = await api('admin', { action: 'subscribersCsv' }); if (q && q.csv) download(new Blob([q.csv], { type: 'text/csv' }), 'newria-email-signups.csv');
+        }));
+
+        var vcd = card('Gift vouchers', 'Customers buy vouchers by bank transfer. Each code switches on only when you mark that order as paid. See every code in Admin › Gift vouchers.');
+        var vOn = toggle(vcd, 'Sell gift vouchers on the website', !(x.vouchers && x.vouchers.on === false));
+
+        /* Read our story: the drop down above Discover at the bottom of every page */
+        var D = window.NW_STORY_DEFAULT || { lede: '', intro: '', sections: [], close: '' }, SX = x.story || {};
+        var stc = card('Read our story', 'The drop down above Discover at the bottom of every page. Leave a box empty to use the website\'s own text.');
+        function area(c, label, value, max, rows) { var w = el('label', 'ad-field'), t = el('textarea', 'bd-find'); t.rows = rows || 3; t.maxLength = max; t.value = value || ''; t.style.width = '100%'; t.style.resize = 'vertical'; w.append(el('small', '', label), t); c.append(w); return t; }
+        var stLede = input(stc, 'Short line in bold', SX.lede || D.lede); stLede.maxLength = 140;
+        var stIntro = area(stc, 'Opening paragraph', SX.intro || D.intro, 900, 5);
+        var srows = el('div'); stc.append(el('small', '', 'Sections (a title and a few lines each):'), srows);
+        function secRow(t, x2) {
+            var w = el('div', 'ad-code st-sec'); w.style.display = 'grid'; w.style.gap = '6px';
+            var ti = el('input', 'bd-find st-t'); ti.maxLength = 80; ti.placeholder = 'Section title'; ti.value = t || '';
+            var tx = el('textarea', 'bd-find st-x'); tx.rows = 3; tx.maxLength = 700; tx.placeholder = 'Section text'; tx.value = x2 || ''; tx.style.width = '100%'; tx.style.resize = 'vertical';
+            w.append(ti, tx, small('Remove this section', function () { w.remove(); changed(); })); srows.append(w);
+        }
+        ((SX.sections && SX.sections.length) ? SX.sections : D.sections).forEach(function (q) { secRow(q.title, q.text); });
+        stc.append(small('Add a section', function () { if (srows.children.length < 6) secRow('', ''); }));
+        var stClose = area(stc, 'Closing paragraph', SX.close || D.close, 600, 3);
+        stc.append(small('Use the website\'s own text again', function () {
+            stLede.value = D.lede; stIntro.value = D.intro; stClose.value = D.close;
+            srows.textContent = ''; D.sections.forEach(function (q) { secRow(q.title, q.text); });
+        }));
+        function storyOut() {
+            return { lede: stLede.value.trim(), intro: stIntro.value.trim(), close: stClose.value.trim(),
+                sections: [].map.call(srows.querySelectorAll('.st-sec'), function (w) { return { title: w.querySelector('.st-t').value.trim(), text: w.querySelector('.st-x').value.trim() }; }).filter(function (q) { return q.title || q.text; }) };
+        }
+
+        var sv = btn('Save', async function () {
+            sv.disabled = true; msg.textContent = 'Saving…';
+            var per = {}; [].forEach.call(erows.children, function (w) { var t = w.querySelector('.e-text').value.trim(); if (t) per[w.dataset.id] = t; });
+            var out = {
+                home: { best: hBest.checked, newArr: hNew.checked, offers: hOff.checked, kits: hKit.checked, bestAdd: bestAdd(), bestHide: bestHide(), newAdd: newAdd(), newHide: newHide() },
+                bar: [].map.call(brows.querySelectorAll('.b-text'), function (i) { return i.value.trim(); }).filter(Boolean),
+                offers: [].map.call(orows.children, function (w) { return { id: w.dataset.id, pct: w.querySelector('.o-pct').value, until: w.querySelector('.o-until').value }; }),
+                kits: [].map.call(krows.children, function (w) { return { id: w.dataset.kit, name: w.querySelector('.k-name').value, pct: w.querySelector('.k-pct').value, on: w.querySelector('.k-on').checked,
+                    ids: [].map.call(w.querySelectorAll('.k-list [data-id]'), function (n) { return n.dataset.id; }) }; }),
+                gift: { on: gOn.checked, wrap: gWrap.value || 0, hide: gHide.checked, note: gNote.checked },
+                expiry: { def: eDef.value, per: per }, signup: { on: sOn.checked }, vouchers: { on: vOn.checked }, story: storyOut()
+            };
+            var q = await api('admin', { action: 'saveExtras', extras: out });
+            sv.disabled = false; msg.textContent = q && q.ok ? 'Saved ✓ It shows on the website when a page is next loaded.' : (q && q.error) || 'Could not save.';
+        });
+        b.append(sv, msg);
+    }
     function adDownloads() {
         var b = open('Downloads', 'These files hold customer details. Keep them somewhere private.');
         var c = el('div', 'x-card'), msg = el('p', 'ad-sub'), w = el('div', 'nwx-btns'); w.style.flexDirection = 'column';
@@ -1868,6 +2207,35 @@
         file('Customer spreadsheet', 'customersCsv', 'newria-customers.csv');
         w.append(btn('Full backup of the shop', function () { window.location.href = (window.NEWRIA_API || '') + '/api/backup'; }, 'alt'));
         c.append(w, msg); b.append(c);
+        /* the automatic daily backups kept on the server (the last 14 days) */
+        var dc = el('div', 'x-card'); dc.append(el('h3', '', 'Daily backups'), el('p', 'ad-sub', 'A private backup is saved on the server every day and the last 14 days are kept. Download one each week and keep it somewhere private, like your own Google Drive. Restore puts the whole shop back to that day.'));
+        var dl = el('div', 'nwx-days'), rmsg = el('p', 'ad-sub nwx-rmsg'); dc.append(dl, rmsg); b.append(dc);
+        function loadDays() {
+            dl.textContent = '';
+            fetch((window.NEWRIA_API || '') + '/api/backup?list=1', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (r) {
+                var days = (r && r.days) || [];
+                if (!days.length) { dl.append(el('p', 'ad-sub', 'The first daily backup is saved a minute after the server starts.')); return; }
+                days.forEach(function (d) {
+                    var day = d.day.slice(0, 10), t = d.before ? d.day.slice(-6) : '';
+                    var nice = new Date(day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + (t ? ' · before restore ' + t.slice(0, 2) + ':' + t.slice(2, 4) : '');
+                    var row = el('div', 'nwx-day'), info = el('div', 'nwx-dinfo');
+                    info.append(el('b', '', nice), el('small', '', Math.max(1, Math.round(d.size / 1024)) + ' KB'));
+                    row.append(info,
+                        btn('Download', function () { window.location.href = (window.NEWRIA_API || '') + '/api/backup?day=' + encodeURIComponent(d.day); }, 'alt small'),
+                        btn('Restore', async function () {
+                            if (!confirm('Restore the whole shop to ' + nice + '?\n\nOrders, accounts, points, stock, reviews and settings go back to how they were then. Anything newer, like orders placed since, is replaced. The shop as it is now is saved first, so you can undo this.')) return;
+                            var typed = prompt('To confirm, type RESTORE in capitals.');
+                            if (typed !== 'RESTORE') { rmsg.textContent = 'Restore cancelled.'; return; }
+                            rmsg.textContent = 'Restoring…';
+                            var q = await api('backup', { action: 'restore', id: d.day, confirm: 'RESTORE' });
+                            rmsg.textContent = q && q.ok ? 'Restored ✓ ' + q.files + ' data files are back to ' + nice + '. The shop as it was a moment ago is saved in this list as “before restore”, so you can undo it. Please refresh the page.' : (q && q.error) || 'Could not restore.';
+                            loadDays();
+                        }, 'small nwx-restore'));
+                    dl.append(row);
+                });
+            }).catch(function () { dl.append(el('p', 'ad-sub', 'Could not load the list.')); });
+        }
+        loadDays();
     }
     async function adActivity() {
         var b = open('Activity', 'The last 100 changes made by the owner and staff.');
@@ -1934,7 +2302,7 @@
         }
     }
     async function adStaff() {
-        var b = open('Staff', 'Staff can manage orders, stock, stickers and moderation and see insights. Only the owner can change points, remove customer content and handle customer data.');
+        var b = open('Staff', 'Staff can manage orders, stock, stickers and moderation and see insights without the sales totals. Only the owner can see sales, change settings and points, remove customer content and handle customer data.');
         var r = await api('admin', { action: 'staff' }); if (!r || !r.ok) return aErr(b, r);
         var c = el('div', 'x-card'); c.append(el('b', '', 'Owner'));
         r.owners.forEach(function (e) { c.append(aRow(e, 'Owner')); });

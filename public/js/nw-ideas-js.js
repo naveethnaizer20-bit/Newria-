@@ -1,6 +1,6 @@
 
 /* Newria extras:
-   1. The cat reacts while shopping (added to bag, order placed, items waiting in the bag)
+   1. The cat reacts while shopping (added to bag, order placed, items waiting in the cart)
    2. "Ask Newria AI": a daily tip on the home page based on today's weather in Colombo (server: weather.js)
    3. Cat badges on the profile (server: badges.js)
    4. Shelf scan: a photo of the products someone already uses, checked by Newria AI (server: newria-ai.js, mode "shelf")
@@ -90,7 +90,7 @@
         t.append(el('small', '', p.brand), el('br'), el('b', '', p.name), el('br'), el('small', '', money(p.price)));
         r.append(im, t); c.append(r); if (extra) c.append(extra);
         var b = el('div', 'nwx-btns');
-        b.append(btn('Add to bag', function (e) {
+        b.append(btn('Add to cart', function (e) {
             var a = p.card && p.card.querySelector('.add-to-cart-btn'); if (!a) return;
             a.click(); e.target.textContent = 'Added ✓'; e.target.disabled = true;
         }), btn('View', function () { close(); if (C()) C().view(p.i); }, 'alt'));
@@ -114,7 +114,7 @@
        1. The cat reacts while shopping
        ========================================================= */
     var lastAdd = 0, nudged = false, nudgeT;
-    var ADD_LINES = ['Purr! Great pick, your skin will love this 💕', 'Ooh, good choice! 🛍️', 'Into the bag it goes! ✨', 'Purr… that one is a favourite 💕'];
+    var ADD_LINES = ['Purr! Great pick, your skin will love this 💕', 'Ooh, good choice! 🛍️', 'Into the cart it goes! ✨', 'Purr… that one is a favourite 💕'];
     if (typeof window.addToCart === 'function') {
         var addPrev = window.addToCart;
         window.addToCart = function (b) {
@@ -122,7 +122,7 @@
             if (bagCount() > before) {
                 var card = b && b.closest && b.closest('.product-display-card');
                 var name = card ? (card.dataset.name || '') : '';
-                if (C()) C().say(ADD_LINES[Math.floor(Math.random() * ADD_LINES.length)] + (name ? '\n' + name + ' is in your bag.' : ''), 'excited', 4500);
+                if (C()) C().say(ADD_LINES[Math.floor(Math.random() * ADD_LINES.length)] + (name ? '\n' + name + ' is in your cart.' : ''), 'excited', 4500);
                 lastAdd = Date.now(); scheduleNudge();
             }
             return out;
@@ -134,7 +134,7 @@
         var a = document.querySelector('main.page.active'), id = a ? a.id : '';
         if (/^checkout|cart-page|order-confirmation/.test(id)) return scheduleNudge();
         var n = waitingName();
-        if (C() && C().say('Don’t forget me… ' + (n ? 'your ' + n + ' is' : 'your picks are') + ' still waiting in the bag 🥺', 'sad', 7000)) nudged = true;
+        if (C() && C().say('Don’t forget me… ' + (n ? 'your ' + n + ' is' : 'your picks are') + ' still waiting in the cart 🥺', 'sad', 7000)) nudged = true;
     }
     function scheduleNudge() { clearTimeout(nudgeT); if (!nudged) nudgeT = setTimeout(nudge, 3 * 60e3); }
     var hiddenAt = 0;
@@ -160,17 +160,17 @@
              ['High UV alert!', 'Sunscreen is the step that keeps dark spots away, even on a short ride outside. ☀️']],
         rain: [['Rainy day in Colombo.', 'Clouds still let UV through, so keep your sunscreen on. A light gel cream is enough for humid rain. 🌧️'],
                ['Monsoon skin tip.', 'Damp weather can clog pores. Cleanse gently tonight and skip heavy creams. 🌧️']],
-        humid: [['Very humid today.', 'Layer light: a watery toner and a gel moisturizer feel fresh and won’t look oily. 💧'],
+        humid: [['Very humid today.', 'Layer light: a watery toner and a gel moisturiser feel fresh and won’t look oily. 💧'],
                 ['Sticky weather!', 'Blot with a clean tissue and keep your serum layer thin. 💧']],
-        calm: [['A gentle day for your skin.', 'Double cleanse tonight to lift sunscreen and city dust, then moisturize. 🌙'],
+        calm: [['A gentle day for your skin.', 'Double cleanse tonight to lift sunscreen and city dust, then moisturise. 🌙'],
                ['Hydration day.', 'Pat your toner in with your hands and follow with a serum while your skin is still damp. 💧']]
     };
-    TIPS.night = [['Good evening.', 'The sun is down, so cleanse off today’s sunscreen and moisturize before bed. 🌙'],
+    TIPS.night = [['Good evening.', 'The sun is down, so cleanse off today’s sunscreen and moisturise before bed. 🌙'],
         ['Night care time.', 'Cleanse gently, add your toner or serum and seal it in with a cream. 🌙']];
     TIPS.nightrain = [['Rainy night.', 'Cleanse gently and use a light gel cream while the air is humid. 🌧️']];
     var TIP_SHOP = { night: ['products-type-cleansing-oil', 'Shop cleansing oils', 'Picked for tonight', 'Gentle oils for a proper double cleanse', '🌙'],
-        nightrain: ['products-type-moisturizer', 'Shop moisturizers', 'Picked for tonight', 'Light gel creams for damp weather', '🌧️'], uv: ['products-type-sunscreen', 'Shop sunscreens', 'Picked for today', 'Light, non sticky sunscreens for humid days', '☀️'],
-        rain: ['products-type-moisturizer', 'Shop moisturizers', 'Picked for today', 'Light gel creams for damp weather', '🌧️'],
+        nightrain: ['products-type-moisturizer', 'Shop moisturisers', 'Picked for tonight', 'Light gel creams for damp weather', '🌧️'], uv: ['products-type-sunscreen', 'Shop sunscreens', 'Picked for today', 'Light, non sticky sunscreens for humid days', '☀️'],
+        rain: ['products-type-moisturizer', 'Shop moisturisers', 'Picked for today', 'Light gel creams for damp weather', '🌧️'],
         humid: ['products-type-toner', 'Shop toners', 'Picked for today', 'Watery toners that feel fresh', '💧'],
         calm: ['products-type-cleansing-oil', 'Shop cleansing oils', 'Picked for today', 'Gentle oils for a proper double cleanse', '🌙'] };
     /* Which district to show: the delivery district of the customer's latest order, else Colombo */
@@ -202,7 +202,7 @@
         var day = Math.floor((Date.now() + 5.5 * 3600e3) / 864e5), list = TIPS[kind], tip = kind === 'uv' ? list[uv >= 11 ? 0 : uv >= 8 ? 1 : 2] : list[day % list.length], s = TIP_SHOP[kind];
         /* the button follows the advice in this exact tip, in the same order as TIPS above */
         var WANT = { uv: ['sunscreen', 'sunscreen', 'sunscreen'], rain: ['moisturizer', 'cleanser'], humid: ['toner', 'serum'], calm: ['cleansing-oil', 'toner'], night: ['cleansing-oil', 'toner'], nightrain: ['moisturizer'] }[kind][list.indexOf(tip)];
-        var LABEL = { sunscreen: 'Shop sunscreens', moisturizer: 'Shop moisturizers', cleanser: 'Shop cleansers', toner: 'Shop toners', serum: 'Shop serums', 'cleansing-oil': 'Shop cleansing oils' };
+        var LABEL = { sunscreen: 'Shop sunscreens', moisturizer: 'Shop moisturisers', cleanser: 'Shop cleansers', toner: 'Shop toners', serum: 'Shop serums', 'cleansing-oil': 'Shop cleansing oils' };
         sec.textContent = '';
         var box = el('div', 'tip-wrap'), wx = el('div', 'tip-wx');
         var left = el('div'); left.append(el('small', '', 'Today in ' + place), el('b', '', w ? Math.round(w.temp) + '°C ' + s[4] : s[4] + ' ' + place));
@@ -220,7 +220,7 @@
             ['Skincare', tip[0] + ' ' + tip[1], 'products-type-' + WANT, LABEL[WANT]],
             ['Lipcare', night ? 'Finish with a lip mask so lips stay soft overnight.' : uv >= 3 ? 'Use a lip balm with SPF and reapply after eating.' : 'Keep a lip balm handy and reapply through the day.', night ? 'products-lip-mask' : 'products-lip-balm', night ? 'Shop lip masks' : 'Shop lip balms'],
             ['Haircare', wet ? 'Wash rain off your scalp with a gentle shampoo and dry it well.' : night ? 'Smooth a little oil or serum on dry ends.' : 'Sweat and sun dry hair out. Condition after you shampoo.', wet ? 'products-hair-shampoo' : 'products-hair-treatment', wet ? 'Shop shampoos' : 'Shop conditioners & treatments'],
-            ['Bodycare & more', night ? 'Rinse off the day and moisturize before bed.' : 'Shower off sweat with a gentle wash and moisturize while damp.', 'products-body-care', 'Shop body care'],
+            ['Bodycare & more', night ? 'Rinse off the day and moisturise before bed.' : 'Shower off sweat with a gentle wash and moisturise while damp.', 'products-body-care', 'Shop body care'],
             ['Supplements', 'Take them as the label says. Ask a pharmacist before starting a new one.', 'supplements-category', 'Shop supplements']
         ];
         var stack = el('div', 'tip-stack'), dots = el('div', 'tip-dots'), at = 0;
@@ -247,10 +247,10 @@
         ['friend_join', '💌', 'Friend finder', '1 friend joins with your link', '#fde3e3', 110],
         ['friend_join3', '👯', 'Glow squad', '3 friends join with your link', '#f1e9ff', 200],
         ['friend_order', '💎', 'Brand ambassador', 'A friend gets their first order delivered', '#e3f1ff', 220],
-        ['share_wa', '🟢', 'WhatsApp shout-out', 'A friend opens your WhatsApp link', '#e3f5ea', 60],
-        ['share_ig', '🌸', 'Insta shout-out', 'A friend opens your Instagram link', '#ffe3d6', 60],
-        ['share_tt', '🎵', 'TikTok shout-out', 'A friend opens your TikTok link', '#e8f0ff', 60],
-        ['share_fb', '📘', 'Facebook shout-out', 'A friend opens your Facebook link', '#eaf4e4', 60],
+        ['share_wa', '🟢', 'WhatsApp shout out', 'A friend opens your WhatsApp link', '#e3f5ea', 60],
+        ['share_ig', '🌸', 'Insta shout out', 'A friend opens your Instagram link', '#ffe3d6', 60],
+        ['share_tt', '🎵', 'TikTok shout out', 'A friend opens your TikTok link', '#e8f0ff', 60],
+        ['share_fb', '📘', 'Facebook shout out', 'A friend opens your Facebook link', '#eaf4e4', 60],
         ['share_story', '🎬', 'Story sharer', 'A friend opens a story you shared', '#fdeede', 60],
         ['first_order', '🛍️', 'First order', 'First order delivered', '#ffe9f1', 40],
         ['reviewer', '⭐', 'Reviewer', 'Post 5 reviews', '#fff2dc', 40],
@@ -270,7 +270,7 @@
         ['brand_explorer', '🧭', 'Brand explorer', 'Products from 3 brands delivered', '#e8f0ff', 50],
         ['loyal_glow', '💖', 'Loyal glow', '5 orders delivered', '#fde3e3', 80],
         ['fortnight_glow', '🗓️', '14 day glow', 'Tick your routine 14 days in a row', '#ece9ff', 60],
-        ['cat_parent', '🐱', 'Cat parent', 'Name your Newria cat', '#fff2dc', 30],
+        ['cat_parent', '🐱', 'Newria AI friend', 'Give Newria AI a name', '#fff2dc', 30],
         ['glow_queen', '👑', 'Glow queen', 'Collect them all', '#f6e7c1', 150]
     ];
     var PT_WHY = { earned: 'Earned on order', used: 'Used on order', returned: 'Returned from cancelled order', reversed: 'Removed (order cancelled)', game: 'Game reward', reorder: 'Never run out reorder' };
@@ -472,7 +472,7 @@
             el('br'), el('small', '', 'Same light and the same spot works best. I’ll remind you when it’s time.'));
         r.append(tx); b.append(r);
         var err = el('p', 'x-err'), go = el('div', 'nwx-btns'); go.style.justifyContent = 'center';
-        go.append(btn('📷 Take today’s photo', function () { picker('user', add); }), btn('Choose from gallery', function () { picker('', add); }, 'alt'));
+        go.append(btn('Take today’s photo', function () { picker('user', add); }), btn('Choose from gallery', function () { picker('', add); }, 'alt'));
         b.append(go, err);
         if (list.length) {
             b.append(el('div', 'nwx-lbl', 'All photos (' + list.length + ')'));
@@ -488,7 +488,7 @@
         }
         if (list.length) {
             var keep = el('div', 'nwx-btns'); keep.style.justifyContent = 'center';
-            keep.append(btn('💾 Save a copy to my phone', function () { saveCopies(list); }, 'alt')); b.append(keep);
+            keep.append(btn('Save a copy to my phone', function () { saveCopies(list); }, 'alt')); b.append(keep);
         }
         b.append(el('p', 'x-note', '🔒 Photos are never uploaded. They stay in this browser only and iPhones can clear them if you don’t visit Newria for 7 days. Tap “Save a copy” to keep them in your Photos.'));
         async function add(file) {

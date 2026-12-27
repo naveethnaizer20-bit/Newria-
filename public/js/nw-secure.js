@@ -40,7 +40,7 @@
     window.NewriaCode = { send: send };
 
     /* ---------- product category, read from the five "All products" pages ---------- */
-    var CATS = [['skincare', 'Skincare', 'products-skincare-allproducts'], ['makeup', 'Lipcare (makeup)', 'products-lipcare-all'], ['haircare', 'Haircare', 'products-haircare-all'], ['bodycare', 'Body care & more', 'products-bodycare-all'], ['supp', 'Supplements', 'products-supp-all']];
+    var CATS = [['skincare', 'Skincare', 'products-skincare-allproducts'], ['makeup', 'Lipcare', 'products-lipcare-all'], ['haircare', 'Haircare', 'products-haircare-all'], ['bodycare', 'Body care & more', 'products-bodycare-all'], ['supp', 'Supplements', 'products-supp-all']];
     var sq = function (s) { return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, ''); };
     var map = null;
     function catOf(brand, name) {
@@ -65,6 +65,7 @@
         return os + ' · ' + br;
     }
     var when = function (t) { return t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+    window.NewriaSafe = function () { return safe(); };   /* also opened from the Owner safe tile in the admin dashboard */
     async function safe() {
         var st = await api('secure', { action: 'safeStatus' }); if (!st.ok) return;
         var b = box('🔐 Owner safe', 'Only the owner can open this.'), msg = el('p', 'nwin-sub'), body = el('div');

@@ -359,11 +359,17 @@ function drawRecent(){
     c.append(im,el('small','',p.brand),el('span','',p.name),el('b','','LKR '+Number(p.price).toLocaleString()));c.onclick=()=>goTo(p);box.append(c)});
 }
 drawRecent();
-const waits=new Map();
-if('IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>es.forEach(e=>{clearTimeout(waits.get(e.target));if(e.isIntersecting)waits.set(e.target,setTimeout(()=>remember(e.target.dataset.id),1500))}),{threshold:.6});
-  document.querySelectorAll('.page .product-display-card[data-id]').forEach(c=>io.observe(c));
+/* a product counts as viewed when it stays in the middle of the screen for 1.5 seconds. Checked only when scrolling stops,
+   so scrolling never pays for watching every product card */
+let seenT=0,stopT=0;
+function lookNow(){
+  clearTimeout(seenT);
+  const w=innerWidth,h=innerHeight,ids=new Set();
+  [[.5,.4],[.5,.62],[.25,.5],[.75,.5]].forEach(([x,y])=>{const n=document.elementFromPoint(w*x,h*y),c=n&&n.closest&&n.closest('.page.active .product-display-card[data-id]');if(c)ids.add(c.dataset.id)});
+  if(ids.size)seenT=setTimeout(()=>ids.forEach(id=>remember(id)),1500);
 }
+addEventListener('scroll',()=>{clearTimeout(seenT);clearTimeout(stopT);stopT=setTimeout(lookNow,200)},{passive:true});
+document.addEventListener('click',()=>{clearTimeout(stopT);stopT=setTimeout(lookNow,600)},true);
 
 /* latest news: swipeable posts */
 const news=$('#nwNews');let loaded=0;

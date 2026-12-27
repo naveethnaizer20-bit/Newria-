@@ -1,0 +1,754 @@
+/* Newria website extras, all controlled in Admin > Website extras (server: extras.js):
+   home page rows (Best Sellers, New Arrivals, Offers, Routine Kits), offer prices on product cards and in the cart,
+   routine kits, expiry dates in product details, the free delivery bar and delivery charge in the cart,
+   the email sign up box above the footer and gift options at checkout.
+   Every price here is checked again by the server when an order is placed (orders.js). */
+(function () {
+    'use strict';
+    var S = window.NEWRIA_SHOP || {}, X = S.extras || {};
+    var HOME = X.home || { best: true, newArr: true, offers: true, kits: true };
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, ''); };
+    /* one product can be on the page more than once with different ids, so offers and expiry dates follow brand + name */
+    var keyOf = function (brand, name) { return norm(brand) + '|' + norm(String(name || '').split(' · ')[0]); };
+    var OFFER_IDS = (X.offers || []).map(function (o) { return o.id; }), OFFERS = {}; (X.offers || []).forEach(function (o) { if (o.key) OFFERS[o.key] = o; });
+    var offerOf = function (card) { return card && card.dataset ? OFFERS[keyOf(card.dataset.brand, card.dataset.name)] : null; };
+    var KITS = X.kits || [], GIFT = X.gift || { on: true, wrap: 0, hide: true, note: true };
+    var EXP = X.expiry || { def: '', per: {} }, SIGNUP = X.signup || { on: true };
+    var money = function (n) { return 'LKR ' + Number(n).toLocaleString('en-US'); };
+    var sale = function (p, pct) { return Math.round(p * (100 - pct) / 1000) * 10; };   /* same sum as extras.js */
+    var esc = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function cardOf(id) { return document.querySelector('.product-display-card[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); }
+    function listPrice(card) { return parseInt(card.dataset.basePrice || card.dataset.price, 10) || 0; }
+    function photo(card) { var i = card && card.querySelector('img.product-photo'); return i ? (i.getAttribute('src') || '') : ''; }
+    function hasCart() { try { return Array.isArray(cart); } catch (e) { return false; } }
+    function refreshBag() { try { updateCartBadge(); renderCart(); } catch (e) { } }
+
+    /* ---------- offers on product cards ---------- */
+    function showOffer(card) {
+        var o = offerOf(card); if (!o) return;
+        var tag = card.querySelector('.price-tag'); if (!tag) return;
+        var list = parseInt(card.dataset.price, 10); if (!list) return;
+        var now = sale(list, o.pct).toLocaleString('en-US');
+        if (tag.textContent !== now) tag.textContent = now;
+        var was = card.querySelector('.nw-was');
+        if (!was) { was = el('s', 'nw-was'); tag.after(was); }
+        was.textContent = money(list);
+        if (!card.querySelector('.nw-off-tag')) { var b = el('span', 'nw-off-tag', 'Save ' + o.pct + '%'); var v = card.querySelector('.product-visuals') || card; v.prepend(b); }
+        card.classList.add('nw-off');
+    }
+    function offerCards(root) {
+        if (!Object.keys(OFFERS).length) return;
+        (root || document).querySelectorAll('.product-display-card[data-id]').forEach(function (c) { if (offerOf(c)) showOffer(c); });
+    }
+    /* sizes and shades change the price: show the offer price again straight after */
+    document.addEventListener('click', function (e) {
+        var c = e.target.closest && e.target.closest('.product-display-card');
+        if (c && offerOf(c)) requestAnimationFrame(function () { showOffer(c); });
+    }, true);
+
+    /* ---------- the cart: offer prices and kits ---------- */
+    function kitById(id) { for (var i = 0; i < KITS.length; i++) if (KITS[i].id === id) return KITS[i]; return null; }
+    function kitPrices(k) {
+        var full = 0, now = 0, ok = true;
+        k.ids.forEach(function (id) { var c = cardOf(id), p = c ? listPrice(c) : 0; if (!p) ok = false; full += p; now += sale(p, k.pct); });
+        return ok ? { full: full, now: now } : null;
+    }
+    function reprice() {
+        if (!hasCart()) return;
+        var before = JSON.stringify(cart);
+        cart = cart.filter(function (line) {
+            if (!line || typeof line !== 'object') return false;   /* a damaged saved cart line */
+            if (typeof line.id !== 'string') line.id = String(line.id == null ? (line.brand || '') + (line.name || '') : line.id);
+            if (/^kit-/.test(line.id)) {
+                var k = kitById(line.id.slice(4)), p = k && kitPrices(k);
+                if (!p) return false;   /* the kit is no longer offered */
+                line.price = p.now; line.name = k.name; return true;
+            }
+            var pid = line.id.split('|')[0], o = OFFERS[keyOf(line.brand, line.name)];
+            if (line.id.indexOf('|') < 0) { var c = cardOf(pid); if (c && +c.dataset.price) line.list = +c.dataset.price; }
+            if (o) { if (line.list == null) line.list = line.price; line.price = sale(line.list, o.pct); }
+            else if (line.list != null) { line.price = line.list; delete line.list; }
+            return true;
+        });
+        if (JSON.stringify(cart) !== before) refreshBag();
+    }
+    var addFn = window.addToCart;
+    if (typeof addFn === 'function') {
+        window.addToCart = function (btn) {
+            var r = addFn.apply(this, arguments);
+            var card = btn && btn.closest && btn.closest('.product-display-card');
+            if (card && offerOf(card)) {
+                var id = card.dataset.id, list = parseInt(card.dataset.price, 10);
+                cart.forEach(function (line) { if (line.id.split('|')[0] === id && line.list == null && line.price === list) line.list = list; });
+                reprice(); refreshBag();
+            }
+            return r;
+        };
+    }
+    function addKit(k, btn) {
+        var p = kitPrices(k); if (!p || !hasCart()) return;
+        var id = 'kit-' + k.id, line = cart.find(function (l) { return l.id === id; });
+        if (line) line.qty += 1;
+        else cart.push({ id: id, name: k.name, brand: 'Routine kit', price: p.now, qty: 1, img: photo(cardOf(k.ids[0])) });
+        refreshBag();
+        if (btn) { var t = btn.textContent; btn.textContent = 'Added ✓'; btn.disabled = true; setTimeout(function () { btn.textContent = t; btn.disabled = false; }, 1300); }
+    }
+
+    /* ---------- home page rows (same white card style as Recommended products) ---------- */
+    function openProduct(id) {
+        try { var ix = searchProducts.findIndex(function (e) { return e.card && e.card.dataset.id === id; }); if (ix > -1 && typeof openProductResult === 'function') return openProductResult(ix); } catch (e) { }
+        var c = cardOf(id), pg = c && c.closest('.page'); if (!pg) return;
+        showPage(pg.id);
+        setTimeout(function () { var x = pg.querySelector('.product-display-card[data-id="' + id + '"]'); if (x) { x.scrollIntoView({ block: 'center' }); x.classList.add('nw-flash'); setTimeout(function () { x.classList.remove('nw-flash'); }, 1600); } }, 120);
+    }
+    var RATE = {};   /* review stars: { brand+name: { a: average, c: count } } from /api/reviews */
+    function stars(brand, name) {
+        var r = RATE[norm(brand) + norm(name)]; if (!r || !r.c) return null;
+        var w = el('span', 'nwe-rate'), st = el('span', 'rv-stars', '★★★★★'); st.style.setProperty('--v', Math.max(0, Math.min(5, r.a))); st.setAttribute('aria-hidden', 'true');
+        w.append(st, el('b', '', Number(r.a).toFixed(1)), el('small', '', '(' + r.c + ')'));
+        w.setAttribute('aria-label', 'Rated ' + Number(r.a).toFixed(1) + ' out of 5 from ' + r.c + (r.c === 1 ? ' review' : ' reviews'));
+        return w;
+    }
+    function mini(id) {
+        var c = cardOf(id); if (!c) return null;
+        var o = offerOf(c), list = listPrice(c), d = el('div', 'nw-card nwe-card');
+        d.tabIndex = 0; d.setAttribute('role', 'link'); d.setAttribute('aria-label', c.dataset.brand + ' ' + c.dataset.name);
+        var box = el('div', 'nwe-im'), src = photo(c);
+        if (src) { var img = el('img'); img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.onerror = function () { img.style.visibility = 'hidden'; }; box.append(img); }
+        if (o) box.append(el('span', 'nw-off-tag', 'Save ' + o.pct + '%'));
+        d.append(box, el('small', '', c.dataset.brand), el('span', 'nwe-name', c.dataset.name));
+        var r = stars(c.dataset.brand, c.dataset.name); if (r) d.append(r);
+        var pr = el('div', 'nwe-price'); pr.append(el('b', '', money(o ? sale(list, o.pct) : list))); if (o) pr.append(el('s', '', money(list)));
+        var out = c.dataset.avail === 'o', add = el('button', 'nwe-add', out ? 'Out of stock' : c.dataset.avail === 'p' ? 'Pre order' : 'Add to cart'); add.type = 'button'; add.disabled = out;
+        add.onclick = function (e) {
+            e.stopPropagation();
+            var b = c.querySelector('.add-to-cart-btn'); if (!b) return;
+            window.addToCart(b, add);
+            var t = add.textContent; add.textContent = 'Added ✓'; setTimeout(function () { add.textContent = t; }, 1300);
+        };
+        d.append(pr, add);
+        d.onclick = function () { openProduct(id); };
+        d.onkeydown = function (e) { if (e.key === 'Enter') openProduct(id); };
+        return d;
+    }
+    function shell(id, title, sub, more) {
+        var s = el('section', 'nw-sec nwe-sec'); s.id = id;
+        var h = el('div', 'nw-head'), t = el('div', 'nwe-ht'); t.append(el('h2', '', title)); if (sub) t.append(el('p', 'nwe-sub', sub));
+        var side = el('span', 'nwe-side'); if (more) { var a = el('button', 'nwe-more', 'See all'); a.type = 'button'; a.onclick = more; side.append(a); }
+        h.append(t, side); s.append(h);
+        return { s: s, side: side };
+    }
+    function row(id, title, sub, ids, more) {
+        var cards = ids.map(mini).filter(Boolean); if (!cards.length) return null;   /* nothing to show: no section at all */
+        var x = shell(id, title, sub, more), r = el('div', 'nw-rail nwe-rail'); r.id = id + 'Rail';
+        var ar = el('span', 'nw-arrows');
+        [['‹', -1, 'Scroll left'], ['›', 1, 'Scroll right']].forEach(function (q) { var b = el('button', '', q[0]); b.type = 'button'; b.setAttribute('aria-label', q[2]); b.onclick = function () { r.scrollBy({ left: q[1] * r.clientWidth * 0.8, behavior: 'smooth' }); }; ar.append(b); });
+        x.side.append(ar);
+        cards.forEach(function (c) { r.append(c); });
+        x.s.append(r); return x.s;
+    }
+    function uniq(list) { var seen = {}; return list.filter(function (id) { var c = id && cardOf(id); if (!c) return false; var k = keyOf(c.dataset.brand, c.dataset.name); if (seen[k]) return false; seen[k] = 1; return true; }); }   /* one card per product, even when it is on the site twice */
+    function kitSection() {
+        var list = KITS.map(function (k) {
+            var p = kitPrices(k); if (!p) return null;
+            var d = el('div', 'nwe-kit'), ph = el('div', 'nwe-kit-ph');
+            k.ids.slice(0, 4).forEach(function (id) { var b = el('button', 'nwe-im'); b.type = 'button'; b.setAttribute('aria-label', cardOf(id).dataset.name); var src = photo(cardOf(id)); if (src) { var i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.onerror = function () { i.style.visibility = 'hidden'; }; b.append(i); } b.onclick = function () { openProduct(id); }; ph.append(b); });
+            var info = el('div', 'nwe-kit-info'), ol = el('ol');
+            k.ids.forEach(function (id) { var c = cardOf(id), li = el('li', 'nwe-kit-link', c.dataset.brand + ' ' + c.dataset.name); li.tabIndex = 0; li.setAttribute('role', 'link'); li.onclick = function () { openProduct(id); }; li.onkeydown = function (e) { if (e.key === 'Enter') openProduct(id); }; ol.append(li); });
+            var pr = el('div', 'nwe-price'); pr.append(el('b', '', money(p.now))); if (p.full > p.now) pr.append(el('s', '', money(p.full)));
+            info.append(el('h3', '', k.name), ol, pr);
+            if (p.full > p.now) info.append(el('span', 'nwe-save', 'You save ' + money(p.full - p.now)));
+            var add = el('button', 'nwe-add', 'Add kit to cart'); add.type = 'button'; add.onclick = function () { addKit(k, add); };
+            info.append(add); d.append(ph, info); return d;
+        }).filter(Boolean);
+        if (!list.length) return null;
+        var x = shell('nweKits', 'Routine Kits', 'Everything for one routine in one order, at a small saving');
+        var r = el('div', 'nwe-kits'); list.forEach(function (q) { r.append(q); });
+        x.s.append(r); return x.s;
+    }
+    var sold = null;
+    function homeRows() {
+        var home = document.getElementById('home'); if (!home) return;
+        ['nweBest', 'nweNew', 'nweOffers', 'nweKits'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
+        var hero = home.querySelector('[class*=hero]'); while (hero && hero.parentElement && hero.parentElement !== home) hero = hero.parentElement;
+        var at = hero || home.firstElementChild, put = function (s) { if (s) { at.after(s); at = s; } };
+        var hide = function (list) { var h = {}; (list || []).forEach(function (id) { h[id] = 1; }); return function (id) { return !h[id]; }; };
+        var secs = [];
+        if (HOME.offers !== false && OFFER_IDS.length) secs.push(row('nweOffers', 'Offers', 'Selected favourites at a lower price while stocks last', OFFER_IDS.slice(0, 24)));
+        if (HOME.best !== false) {
+            var ranked = !sold ? [] : [].slice.call(document.querySelectorAll('.product-display-card[data-id]')).map(function (c) { return [c.dataset.id, sold[norm(c.dataset.brand + c.dataset.name)] || 0]; })
+                .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0]; });
+            ranked = uniq(ranked);
+            if (ranked.length < 4) ranked = [];   /* too few sales yet to call them best sellers */
+            var best = uniq((HOME.bestAdd || []).concat(ranked)).filter(hide(HOME.bestHide)).slice(0, 16);
+            secs.push(row('nweBest', 'Best Sellers', 'What Newria customers buy most', best));
+        }
+        if (HOME.newArr !== false) {
+            var fresh = [].slice.call(document.querySelectorAll('.product-display-card[data-id] .new-badge')).map(function (b) { return b.closest('.product-display-card').dataset.id; });
+            fresh = uniq((HOME.newAdd || []).concat(fresh)).filter(hide(HOME.newHide)).slice(0, 24);
+            secs.push(row('nweNew', 'New Arrivals', 'Just landed at Newria', fresh, document.getElementById('products-skincare-new') ? function () { showPage('products-skincare-new'); } : null));
+        }
+        if (HOME.kits !== false && KITS.length) secs.push(kitSection());
+        secs.forEach(put);
+    }
+    /* stars on the other home page rows (Recommended products, Recently viewed) */
+    function rateHome() {
+        document.querySelectorAll('#home .nw-card:not(.nwe-card)').forEach(function (c) {
+            if (c.querySelector('.nwe-rate')) return;
+            var b = c.querySelector('small'), n = c.querySelector('span'); if (!b || !n) return;
+            var r = stars(b.textContent, n.textContent); if (r) n.after(r);
+        });
+    }
+
+    /* ---------- Our brands: heading and the five tiles in one white card ---------- */
+    function brandBox() {
+        var old = document.querySelector("#home .nwe-brandbox"); if (old && !old.querySelector(".hm-brands")) old.remove();
+        var tiles = document.querySelector('#home .hm-brands'); if (!tiles || tiles.closest('.nwe-brandbox')) return;
+        var h = tiles.previousElementSibling, box = el('section', 'nwe-brandbox'); box.setAttribute('aria-label', 'Our brands');
+        tiles.before(box); if (h && h.tagName === 'H2') box.append(h); box.append(tiles);
+    }
+
+    /* ---------- breadcrumbs and a short description at the top of shop pages ---------- */
+    var DESC = {"products-type-cleanser": "Gel, foam and milk cleansers for a daily wash. Use one morning and night as the first step of your routine or second at night if you start with a cleansing oil.", "products-type-toner": "Toners go on straight after cleansing, while your skin is still slightly damp. Hydrating toners suit most people daily, while exfoliating ones are best started slowly.", "products-type-serum": "Serums and ampoules are light layers used after toner and before moisturiser. Pick one by what your skin needs most, such as hydration, calming or a brighter look.", "products-type-moisturizer": "In Sri Lanka\\u2019s humidity, many people like a light gel cream in the day and something richer at night or in air conditioning.", "products-type-sunscreen": "Sunscreen is the last step of your morning skincare. Use it every day, even when it is cloudy and top it up when you are outdoors.", "products-type-mask": "Sheet masks and sleeping masks give your skin an extra boost of moisture once or twice a week.", "products-skincare-dry": "Creamy cleansers, hydrating layers and barrier creams picked for skin that feels tight, flaky or dehydrated.", "products-skincare-oily": "Lightweight textures and pore care picks for skin that gets shiny quickly in our heat and humidity.", "products-skincare-sensitive": "Gentle, calming products for skin that turns red or stings easily. Patch test anything new before using it on your whole face.", "products-type-eye": "Creams, serums and patches made for the delicate skin of the eyes and neck.", "products-type-mist": "Fine mists to refresh and hydrate skin during the day or between routine steps.", "products-type-oil": "Oils to seal in moisture. Use a few drops as one of the last steps at night.", "products-type-treatment": "Targeted care for blemishes and marks, used only where you need it.", "products-type-exfoliator": "Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.", "products-type-cleansing-oil": "The first cleanse at night, to loosen sunscreen before your face wash.", "products-lip-balm": "Everyday balms that keep lips from drying out.", "products-lip-tinted": "Balms with a sheer wash of colour that still care for your lips.", "products-lip-mask": "Richer overnight care for dry, flaky lips.", "products-lip-oil": "Glossy oils that soften lips.", "products-lip-serum": "Light serums for hydration and smoother looking lips.", "products-lip-treatment": "Targeted care for very dry or uncomfortable lips.", "products-lip-scrub": "Gentle scrubs to lift flakes before your balm.", "products-supp-gluta": "Glutathione supplements. Supplements are not medicine, so check the label and ask a doctor if you are unsure.", "products-supp-collagen": "Collagen drinks, powders and tablets.", "products-supp-vitamins": "Everyday vitamins and minerals.", "products-hair-shampoo": "Shampoos for dry, oily, flaky and coloured hair.", "products-hair-treatment": "Conditioners, masks, oils and serums to soften and care for hair and scalp.", "products-hair-styling": "Gels, sprays, powders and creams to shape and hold your style.", "products-hair-colour": "Permanent and everyday hair colours. Always do a patch test first.", "products-hair-removal": "Removal creams, shaving foams and after shaves.", "products-body-care": "Body lotions, washes and everyday essentials.", "products-type-body": "Creams and treatments for hands and body.", "products-body-soap": "Bar soaps and beauty bars.", "products-body-exfoliant": "Scrubs and exfoliants for smoother skin. Be gentle and avoid broken skin.", "products-body-baby": "Gentle washes, soaps and care for babies.", "products-body-intimate": "Washes made for external use on the intimate area.", "products-body-oral": "Mouthwash and other daily care for teeth and gums.", "products-body-supplement": "Read the label and ask a doctor or pharmacist before you start any supplement.", "products-body-kit": "Step by step kits for a facial at home.", "products-body-sets": "Products packed together as a set."};   /* the same introductions as the Google pages (seo-pages.mjs) */
+    function crumbs() {
+        var CAT = [[/lip/, 'lipcare', 'Lipcare'], [/hair/, 'haircare', 'Haircare'], [/body/, 'bodycare', 'Body care & more'], [/supp/, 'supp', 'Supplements'], [/./, 'skincare', 'Skincare']];
+        var catPage = { skincare: 'skincare-category', lipcare: 'lipcare-category', haircare: 'haircare-category', bodycare: 'bodycare-category', supp: 'supplements-category' };
+        var go = function (label, id) { var b = el('button', '', label); b.type = 'button'; b.onclick = function () { showPage(id); }; return b; };
+        document.querySelectorAll('main.page[id]').forEach(function (pg) {
+            var id = pg.id, t = pg.querySelector('.page-title');
+            if (!t || pg.querySelector('.nwe-crumb')) return;
+            if (!/^(products-|brand-)/.test(id) && !/-(skin-type|product-type|lip-type|brand|category)$/.test(id)) return;
+            var c = CAT.filter(function (x) { return x[0].test(id.replace(/^(products|brand)-/, '')); })[0], key = c[1];
+            var trail = [['Home', 'home']];
+            if (!/-category$/.test(id)) trail.push([c[2], catPage[key]]);
+            var mid = null;
+            if (/^brand-/.test(id)) mid = ['Brands', key + '-brand'];
+            else if (/^products-(skincare-(dry|oily|sensitive|all)$)/.test(id)) mid = ['Skin type', 'skincare-skin-type'];
+            else if (/^products-liptype-/.test(id)) mid = ['Lip type', 'lipcare-lip-type'];
+            else if (/^products-/.test(id) && !/(-all|allproducts|-new)$/.test(id)) mid = ['Product type', key + '-product-type'];
+            if (mid && mid[1] !== id) trail.push(mid);
+            var nav = el('nav', 'nwe-crumb'); nav.setAttribute('aria-label', 'You are here');
+            trail.forEach(function (x) { if (document.getElementById(x[1]) && x[1] !== id) { nav.append(go(x[0], x[1]), el('span', '', '›')); } });
+            nav.append(el('b', '', t.textContent.trim()));
+            t.before(nav);
+            if (DESC[id] && !pg.querySelector('.nwe-pdesc')) t.after(el('p', 'nwe-pdesc', DESC[id]));
+        });
+    }
+
+    /* ---------- checkout: a short help line in place of the page footer ---------- */
+    function checkoutHelp() {
+        ['checkout-details', 'checkout-payment', 'order-confirmation', 'gift-vouchers'].forEach(function (id) {
+            var pg = document.getElementById(id); if (!pg || pg.querySelector('.nwe-help')) return;
+            var h = el('div', 'nwe-help'), c = el('button', '', 'Contact us'), a = el('button', '', 'Ask Newria AI');
+            c.type = a.type = 'button';
+            c.onclick = function () { if (window.openContact) openContact(); };
+            a.onclick = function () { var ai = document.getElementById('nwAi'); if (ai) ai.click(); };
+            var line = el('p'); line.append(c, el('span', '', 'or'), a);
+            h.append(el('p', 'nwe-help-t', 'Need help with your order?'), line);
+            pg.append(h);
+        });
+    }
+
+    /* ---------- checkout: the items in the cart are kept for this customer for 10 minutes ---------- */
+    window.nwHoldId = function () {
+        var k = 'nwHold', v = '';
+        try { v = sessionStorage.getItem(k) || ''; } catch (e) { }
+        if (!v) { v = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).replace(/[^a-z0-9]/g, ''); try { sessionStorage.setItem(k, v); } catch (e) { } }
+        return v;
+    };
+    var holdAt = 0;
+    function holdCart(force) {
+        if (typeof cart === 'undefined' || !cart.length) return;
+        if (!force && Date.now() - holdAt < 60e3) return;
+        holdAt = Date.now();
+        var items = cart.map(function (i) { return { brand: i.brand || '', name: i.name || '', qty: i.qty || 1 }; });
+        fetch((window.NEWRIA_API || '') + '/api/stock', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', who: nwHoldId(), items: items }) })
+            .then(function (r) { return r.json(); }).then(function (r) { holdNote(r && r.taken); }).catch(function () { });
+    }
+    /* leaving checkout without ordering: let the items go straight away for other customers */
+    function letGoHold() {
+        if (!holdAt) return; holdAt = 0; holdNote('');
+        fetch((window.NEWRIA_API || '') + '/api/stock', { method: 'POST', credentials: 'include', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', who: nwHoldId(), release: true, items: [] }) }).catch(function () { });
+    }
+    function holdNote(name) {
+        ['checkout-details', 'checkout-payment'].forEach(function (id) {
+            var pg = document.getElementById(id); if (!pg) return;
+            var n = pg.querySelector('.nwe-held');
+            if (!name) { if (n) n.remove(); return; }
+            if (!n) { n = el('p', 'nwe-held'); var t = pg.querySelector('.page-title, h1, h2'); if (t) t.after(n); else pg.prepend(n); }
+            n.textContent = 'Another customer is checking out the last ' + name + ' right now. It is kept for them for up to 10 minutes, so you may need to try again shortly.';
+        });
+    }
+
+    /* ---------- empty cart and empty search: a friendly message and products to explore ---------- */
+    function suggestIds() {
+        var fresh = [].slice.call(document.querySelectorAll('.product-display-card[data-id] .new-badge')).map(function (b) { return b.closest('.product-display-card').dataset.id; });
+        return uniq(OFFER_IDS.concat(HOME.bestAdd || [], fresh)).slice(0, 8);
+    }
+    function suggestRow(title) {
+        var cards = suggestIds().map(mini).filter(Boolean); if (!cards.length) return null;
+        var s = el('div', 'nwe-sug'), r = el('div', 'nw-rail nwe-rail'); s.append(el('h4', '', title));
+        cards.forEach(function (c) { r.append(c); }); s.append(r); return s;
+    }
+    function emptyCart() {
+        var box = document.getElementById('cartItemsContainer'); if (!box || !hasCart() || cart.length) return;
+        box.textContent = '';
+        var d = el('div', 'nwe-empty'), b = el('button', '', 'Start shopping'); b.type = 'button'; b.onclick = function () { showPage('home'); };
+        d.append(el('div', 'nwe-empty-ic', '🛍️'), el('h3', '', 'Your cart is empty'), el('p', '', 'Find something you love and it will show up here.'), b);
+        box.append(d);
+        var row = suggestRow('You might like'); if (row) box.append(row);
+    }
+    function emptySearch() {
+        var list = document.getElementById('searchResultsList'); if (!list) return;
+        var old = document.getElementById('nweSearchSug');
+        if (list.children.length) { if (old) old.remove(); return; }
+        if (old) return;
+        var row = suggestRow('You might like'); if (!row) return;
+        row.id = 'nweSearchSug'; list.after(row);
+    }
+
+    /* ---------- brand strip: only brands we sell, each opens its brand page ---------- */
+    function brandStrip() {
+        var pages = {};
+        document.querySelectorAll('main.page[id^="brand-"]').forEach(function (p) { var t = p.querySelector('.page-title, h1, h2'); if (t) { var k = norm(t.textContent); if (!pages[k]) pages[k] = p.id; } });
+        var sold = {}; document.querySelectorAll('.product-display-card[data-brand]').forEach(function (c) { sold[norm(c.dataset.brand)] = 1; });
+        document.querySelectorAll('.brand-marquee .bm-logo, .brand-marquee .bm-word').forEach(function (b) {
+            var name = b.getAttribute('aria-label') || b.textContent, k = norm(name);
+            var has = sold[k] || Object.keys(sold).some(function (x) { return x.indexOf(k) === 0 && k.length > 2; });
+            if (!has) { b.remove(); return; }
+            var pid = pages[k] || Object.keys(pages).filter(function (x) { return x.indexOf(k) === 0; }).map(function (x) { return pages[x]; })[0];
+            if (!pid) return;
+            b.setAttribute('role', 'link'); b.tabIndex = 0; b.style.cursor = 'pointer'; b.setAttribute('aria-label', 'Shop ' + name);
+            b.onclick = function () { showPage(pid); };
+            b.onkeydown = function (e) { if (e.key === 'Enter') showPage(pid); };
+        });
+    }
+
+    /* ---------- expiry date in product details ---------- */
+    function expiry(root) {
+        if (!EXP.def && !Object.keys(EXP.per || {}).length) return;
+        (root || document).querySelectorAll('.product-display-card[data-id]').forEach(function (c) {
+            if (c.querySelector('.nw-exp')) return;
+            var t = (EXP.per && EXP.per[keyOf(c.dataset.brand, c.dataset.name)]) || EXP.def; if (!t) return;
+            var g = c.querySelector('.meta-grid'); if (!g) return;
+            var m = el('div', 'meta-item nw-exp'); m.append(el('span', '', 'Expiry'), el('strong', '', t)); g.append(m);
+        });
+    }
+
+    /* ---------- the cart: free delivery bar and delivery charge ---------- */
+    var bagDistrict = 'Colombo';
+    var renderFn = window.renderCart;
+    if (typeof renderFn === 'function') {
+        window.renderCart = function () {
+            var r = renderFn.apply(this, arguments);
+            try { bagExtras(); emptyCart(); } catch (e) { }
+            return r;
+        };
+    }
+    function bagExtras() {
+        var box = document.getElementById('cartSummaryContainer'); if (!box || !hasCart() || !cart.length) return;
+        var cfg = CHECKOUT_CONFIG, over = cfg.freeDeliveryOver, sub = cart.reduce(function (s, i) { return s + i.price * i.qty; }, 0);
+        var row = box.querySelector('.cart-total-row'); if (!row) return;
+        var bar = el('div', 'nwe-free'), free = sub > over;
+        bar.append(el('b', '', free ? 'You have free delivery 🎉' : 'You are ' + money(Math.max(10, over - sub)) + ' away from free delivery'));
+        var tr = el('div', 'nwe-bar'), fill = el('i'); fill.style.width = Math.min(100, Math.round(sub / over * 100)) + '%'; tr.append(fill); bar.append(tr);
+        row.before(bar);
+        var d = el('div', 'nwe-del'), sel = el('select'); sel.setAttribute('aria-label', 'Delivery district');
+        [['Colombo', 'Colombo district'], ['other', 'Other districts']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; op.selected = bagDistrict === o[0]; sel.append(op); });
+        var fee = free ? 0 : (bagDistrict === 'Colombo' ? cfg.deliveryFees.colombo : cfg.deliveryFees.other);
+        sel.onchange = function () { bagDistrict = sel.value; renderCart(); };
+        var lines = el('div', 'nwe-lines');
+        function line(a, b, strong) { var l = el('div', strong ? 'strong' : ''); l.append(el('span', '', a), el('span', '', b)); lines.append(l); }
+        line('Items', money(sub)); line('Delivery', fee ? money(fee) : 'Free'); line('Estimated total', money(sub + fee), true);
+        d.append(el('b', '', 'Delivery'), sel, lines);
+        row.after(d);
+        row.style.display = 'none';   /* the estimated total replaces the plain total */
+        var note = box.querySelector('.billing-note'); if (note) note.innerHTML = 'Your exact delivery fee is confirmed at checkout.<br>Payment methods: Cash On Delivery, Bank Transfer.';
+    }
+
+    /* ---------- visitor counts for the admin Visitors card (no cookies; see visits.js) ---------- */
+    function visit(o) {
+        try {
+            o.phone = matchMedia('(max-width: 899px)').matches;
+            fetch((window.NEWRIA_API || '') + '/api/visit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(function () {});
+        } catch (e) {}
+    }
+    function visitSource() {
+        var ua = navigator.userAgent || '', ref = '', utm = '';
+        try { ref = document.referrer ? new URL(document.referrer).hostname : ''; utm = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase(); } catch (e) {}
+        if (ref === location.hostname) return '';   /* moving around inside the shop */
+        var t = utm + ' ' + ref;
+        if (/instagram/.test(t) || /Instagram/.test(ua)) return 'instagram';
+        if (/tiktok/.test(t) || /TikTok|musical_ly|Bytedance/i.test(ua)) return 'tiktok';
+        if (/facebook|fb\b|messenger/.test(t) || /FBAN|FBAV/.test(ua)) return 'facebook';
+        if (/whatsapp|wa\.me/.test(t)) return 'whatsapp';
+        if (/google\./.test(t) || utm === 'google') return 'google';
+        return t.trim() ? 'other' : 'direct';
+    }
+    (function firstVisit() {
+        var first = false; try { first = !sessionStorage.getItem('nw_v'); sessionStorage.setItem('nw_v', '1'); } catch (e) {}
+        var o = { page: 'open' }; if (first) { var s = visitSource(); if (s) o.src = s; }
+        visit(o);
+    })();
+    /* a product opened with View details */
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.cd-toggle'); if (!t) return;
+        setTimeout(function () {
+            var c = t.closest('.product-display-card'); if (!c || !c.classList.contains('cd-open')) return;
+            visit({ product: ((c.dataset.brand || '') + ' ' + (c.dataset.name || '')).trim() });
+        }, 0);
+    }, true);
+
+    /* ---------- email sign up (in the footer, under Follow us) ---------- */
+    var signTries = 0;
+    function signup() {
+        if (SIGNUP.on === false || document.getElementById('nweMail')) return;
+        var spot = document.querySelector('#about-us .nw-ffollow');
+        if (!spot) { if (signTries++ < 20) setTimeout(signup, 500); return; }   /* the footer card is built by nw-home.js */
+        var d = el('section', 'nwe-join'); d.id = 'nweMail'; d.setAttribute('aria-label', 'Email sign up');
+        d.append(el('h3', '', 'Join the Newria list'), el('p', '', 'New arrivals, restocks and offers in your inbox first. Unsubscribe anytime.'));
+        var f = el('form', 'nwe-join-f'), inp = el('input'), b = el('button', '', 'Join'), msg = el('small', 'nwe-join-m');
+        msg.innerHTML = 'By joining you agree to get emails from Newria. See our <a href="privacy.html">Privacy Policy</a>.';
+        inp.type = 'email'; inp.required = true; inp.maxLength = 160; inp.placeholder = 'Your email address'; inp.autocomplete = 'email'; inp.setAttribute('aria-label', 'Your email address'); b.type = 'submit';
+        f.append(inp, b);
+        f.onsubmit = async function (e) {
+            e.preventDefault(); if (b.disabled) return; b.disabled = true;
+            try {
+                var r = await fetch((window.NEWRIA_API || '') + '/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: inp.value.trim() }) });
+                var j = await r.json().catch(function () { return {}; });
+                if (r.ok && j.ok) { f.remove(); msg.textContent = 'You are on the list ✨ We will be in touch with the good stuff.'; msg.classList.add('ok'); }
+                else msg.textContent = j.error || 'Could not sign you up. Please try again.';
+            } catch (x) { msg.textContent = 'Could not sign you up. Please check your connection.'; }
+            b.disabled = false;
+        };
+        d.append(f, msg);
+        spot.after(d);
+        var cur = document.querySelector('main.page.active'); mailShown(cur && cur.id);
+    }
+    /* the footer card can be built again (nw-home.js): put the sign up back when that happens */
+    (function watchJoin() {
+        var au = document.getElementById('about-us'); if (!au || !window.MutationObserver) return;
+        var t = 0; new MutationObserver(function () { if (document.getElementById('nweMail')) return; clearTimeout(t); t = setTimeout(function () { signTries = 0; signup(); }, 50); }).observe(au, { childList: true, subtree: true });
+    })();
+
+    /* the sign up box stays out of the way on the cart, checkout and order pages */
+    function mailShown(id) { var m = document.getElementById('nweMail'); if (m) m.hidden = /^(cart-page|checkout-|order-)/.test(id || ''); }
+
+    /* ---------- gift options at checkout ---------- */
+    var gift = { on: false, wrap: false, hide: false, note: '' };
+    window.nwGiftFee = function () { return GIFT.on !== false && gift.on && gift.wrap && GIFT.wrap > 0 ? GIFT.wrap : 0; };
+    window.nwGiftChoice = function () {
+        if (GIFT.on === false || !gift.on) return null;
+        return { wrap: !!(gift.wrap && GIFT.wrap > 0), hide: !!(gift.hide && GIFT.hide), note: GIFT.note ? gift.note.trim().slice(0, 300) : '' };
+    };
+    function giftBox() {
+        var form = document.getElementById('shippingForm'); if (!form || GIFT.on === false || document.getElementById('nweGift')) return;
+        var save = form.querySelector('.co-save'); if (!save) return;
+        var box = el('div', 'nwe-gift'); box.id = 'nweGift';
+        function check(label, small, key) {
+            var l = el('label', 'nwe-gift-o'), i = el('input'); i.type = 'checkbox'; i.checked = !!gift[key];
+            var t = el('span'); t.append(el('span', '', label)); if (small) t.append(el('small', '', small));
+            i.onchange = function () { gift[key] = i.checked; if (key === 'on') opts.hidden = !i.checked; try { updateShipSummary(); } catch (e) { } };
+            l.append(i, t); return l;
+        }
+        var opts = el('div', 'nwe-gift-opts'); opts.hidden = !gift.on;
+        if (GIFT.wrap > 0) opts.append(check('Gift wrap', 'Wrapped in Newria gift paper, ' + money(GIFT.wrap), 'wrap'));
+        if (GIFT.hide !== false) opts.append(check('Hide prices', 'No prices on the packing slip', 'hide'));
+        if (GIFT.note !== false) {
+            var ta = el('textarea'); ta.maxLength = 300; ta.rows = 2; ta.placeholder = 'Your gift note (optional)'; ta.setAttribute('aria-label', 'Gift note'); ta.value = gift.note;
+            ta.oninput = function () { gift.note = ta.value; };
+            opts.append(ta);
+        }
+        if (!opts.childNodes.length) return;
+        box.append(check('This order is a gift', '', 'on'), opts);
+        save.before(box);
+    }
+
+
+    /* ---------- product details: delivery date and "Frequently bought together" ---------- */
+    /* Working days are Monday to Friday (Delivery & Returns page). Orders after 12 noon or at the weekend leave the next working day.
+       Public and Poya holidays are not known here, so the text says "usually". */
+    function workAdd(d, n) { d = new Date(d); while (n > 0) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w !== 0 && w !== 6) n--; } return d; }
+    function etaText() {
+        var now = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60e3);   /* Sri Lanka time */
+        var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), w = d0.getDay(), late = now.getHours() >= 12 || w === 0 || w === 6;
+        if (late) d0 = workAdd(d0, 1);
+        var f = function (d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+        return (late ? 'Order now and it usually arrives by ' : 'Order today and it usually arrives by ') + f(workAdd(d0, 3)) + ' in Colombo or ' + f(workAdd(d0, 5)) + ' elsewhere in Sri Lanka';
+    }
+    var TOG = null, togAsk = null, byKey = null;
+    function together() { if (!togAsk) togAsk = api('together').then(function (r) { TOG = (r && r.together) || {}; return TOG; }); return togAsk; }
+    function cardByKey(k) {
+        if (!byKey) { byKey = {}; document.querySelectorAll('main.page .product-display-card[data-id]').forEach(function (c) { var kk = keyOf(c.dataset.brand, c.dataset.name); if (!byKey[kk] && c.dataset.avail !== 'o') byKey[kk] = c.dataset.id; }); }
+        return byKey[k] || '';
+    }
+    function details(card) {
+        if (!card || !card.classList.contains('cd-open')) return;
+        var info = card.querySelector('.product-info') || card;
+        if (!info.querySelector('.nwe-eta')) {
+            var e = el('p', 'nwe-eta'); e.append(el('span', '', '🚚'), el('span', '', etaText()));
+            var g = info.querySelector('.meta-grid'); if (g) g.after(e); else info.append(e);
+        }
+        /* share this product: its own page on newria.com.lk (the home page if it has none yet) */
+        if (!info.querySelector('.nwe-share') && window.NewriaShare && window.nwSlug) {
+            var sh = el('button', 'nwe-share', 'Share this product'); sh.type = 'button';
+            sh.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                var page = location.origin + '/products/' + nwSlug(card.dataset.brand + ' ' + card.dataset.name) + '.html', name = card.dataset.brand + ' ' + card.dataset.name;
+                fetch(page, { method: 'HEAD' }).then(function (r) { return r.ok ? page : location.origin + '/'; }).catch(function () { return location.origin + '/'; })
+                    .then(function (url) { NewriaShare({ url: url, text: name + ' at Newria', kind: 'product' }); });
+            });
+            var eta = info.querySelector('.nwe-eta'); if (eta) eta.after(sh); else info.append(sh);
+        }
+        if (info.querySelector('.nwe-tog')) return;
+        var mark = el('div', 'nwe-tog'); mark.hidden = true; var rv = info.querySelector('.rv-box'); if (rv) rv.before(mark); else info.append(mark);
+        together().then(function (t) {
+            var ids = (t[keyOf(card.dataset.brand, card.dataset.name)] || []).map(cardByKey).filter(function (id) { return id && id !== card.dataset.id; }).slice(0, 4);
+            var cards = ids.map(mini).filter(Boolean); if (!cards.length) { mark.remove(); return; }
+            var r = el('div', 'nw-rail nwe-rail'); cards.forEach(function (c) { r.append(c); });
+            mark.append(el('h4', '', 'Frequently bought together'), r); mark.hidden = false;
+            ['click', 'touchstart'].forEach(function (ev) { mark.addEventListener(ev, function (x) { x.stopPropagation(); }, { passive: true }); });
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.cd-toggle, .rv-line'); if (!t) return;
+        setTimeout(function () { details(t.closest('.product-display-card')); }, 30);
+    });
+
+    /* ---------- gift vouchers: buy one (its own page) and pay with one at checkout ---------- */
+    var VON = !(X.vouchers && X.vouchers.on === false), VOUCHER = null;
+    window.nwVoucherPay = function (before) { return VOUCHER ? Math.max(0, Math.min(VOUCHER.balance, before)) : 0; };
+    window.nwVoucherCode = function () { return VOUCHER ? VOUCHER.code : ''; };
+    function voucherBox() {
+        var after = document.getElementById('coDiscount'); if (!after || !VON || document.getElementById('nweVoucher')) return;
+        var w = el('div', 'co-discount nwe-voucher'); w.id = 'nweVoucher';
+        var open = el('button', 'co-disc-btn', 'Use a gift voucher'); open.type = 'button';
+        var form = el('div', 'co-disc-form'); form.hidden = true;
+        var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Gift voucher code'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'characters'); inp.spellcheck = false; inp.maxLength = 24; inp.setAttribute('aria-label', 'Gift voucher code');
+        var ap = el('button', 'co-disc-apply', 'Apply'); ap.type = 'button';
+        var msg = el('p', 'co-disc-msg'); msg.hidden = true;
+        var chip = el('div', 'co-disc-chip'); chip.hidden = true;
+        form.append(inp, ap); w.append(open, form, msg, chip); after.after(w);
+        open.onclick = function () { form.hidden = false; open.hidden = true; msg.hidden = true; inp.focus(); };
+        function draw() {
+            chip.hidden = !VOUCHER; open.hidden = !!VOUCHER || !form.hidden; if (VOUCHER) form.hidden = true;
+            chip.textContent = '';
+            if (VOUCHER) { var rm = el('button', '', 'Remove'); rm.type = 'button'; rm.onclick = function () { VOUCHER = null; draw(); try { renderCheckoutPayment(); } catch (e) { } }; chip.append(el('span', '', VOUCHER.code + ' · ' + money(VOUCHER.balance) + ' on this voucher'), rm); }
+        }
+        async function apply() {
+            var code = inp.value.trim(); msg.hidden = false;
+            if (!code) { msg.textContent = 'Enter your gift voucher code.'; return; }
+            ap.disabled = true; msg.textContent = 'Checking…';
+            var r = {}; try { r = await (await fetch((window.NEWRIA_API || '') + '/api/vouchers', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: code }) })).json(); } catch (e) { r = { error: 'Could not check the code. Please try again.' }; }
+            ap.disabled = false;
+            if (!r.ok) { msg.textContent = r.error || 'That gift voucher code is not valid.'; return; }
+            VOUCHER = { code: r.code, balance: r.balance }; inp.value = ''; msg.hidden = true; draw();
+            try { renderCheckoutPayment(); } catch (e) { }
+        }
+        ap.onclick = apply; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); apply(); } };
+        draw();
+        window.nwVoucherForget = function () { VOUCHER = null; draw(); };
+    }
+    var AMOUNTS = [2500, 5000, 10000, 20000];
+    function voucherPage() {
+        if (!VON || document.getElementById('gift-vouchers')) return;
+        var pg = el('main', 'page nwe-gv-page'); pg.id = 'gift-vouchers';
+        pg.append(el('h2', 'page-title', 'Gift vouchers'));
+        var wrap = el('div', 'nwe-gv');
+        wrap.append(el('p', 'nwe-pdesc', 'Give the gift of Korean and global beauty. The person you give it to chooses what they love and uses the code at checkout. Vouchers last one year and can be used over several orders.'));
+        var form = el('div', 'nwe-gv-card'), amt = 5000, chips = el('div', 'nwe-gv-amts');
+        form.append(el('h3', '', 'Choose an amount'));
+        AMOUNTS.forEach(function (a) { var b = el('button', 'nwe-gv-amt' + (a === amt ? ' on' : ''), money(a)); b.type = 'button'; b.onclick = function () { amt = a; other.value = ''; [].forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); }); }; chips.append(b); });
+        var other = el('input', 'nwe-gv-in'); other.type = 'number'; other.inputMode = 'numeric'; other.min = 1000; other.max = 50000; other.step = 500; other.placeholder = 'Another amount, LKR 1,000 to 50,000';
+        other.oninput = function () { [].forEach.call(chips.children, function (x) { x.classList.remove('on'); }); };
+        function field(label, node) { var l = el('label', 'nwe-gv-f'); l.append(el('span', '', label), node); return l; }
+        var to = el('input', 'nwe-gv-in'); to.maxLength = 60; to.placeholder = 'Their name';
+        var from = el('input', 'nwe-gv-in'); from.maxLength = 60; from.placeholder = 'Your name';
+        var note = el('textarea', 'nwe-gv-in'); note.maxLength = 200; note.rows = 2; note.placeholder = 'A short message (optional)';
+        var phone = el('input', 'nwe-gv-in'); phone.type = 'tel'; phone.maxLength = 20; phone.placeholder = '07X XXX XXXX';
+        var buy = el('button', 'co-btn nwe-gv-buy', 'Buy gift voucher'); buy.type = 'button';
+        var msg = el('p', 'nwe-gv-msg'), done = el('div', 'nwe-gv-done'); done.hidden = true;
+        form.append(chips, field('Or enter an amount', other), field('To', to), field('From', from), field('Message', note), field('Your phone number', phone),
+            el('p', 'nwe-gv-small', 'Paid by bank transfer. Your voucher code appears in My orders as soon as the Newria team confirms your payment. Anyone with the code can use it, so share it only with the person it is for.'), buy, msg);
+        buy.onclick = async function () {
+            var me = typeof currentUser !== 'undefined' ? currentUser : null;
+            if (!me) { msg.textContent = 'Please sign in first so we can keep your voucher safe in My orders.'; try { showPage('account-login'); } catch (e) { } return; }
+            var a = other.value ? Math.round(Number(other.value)) : amt;
+            if (!(a >= 1000 && a <= 50000 && a % 500 === 0)) { msg.textContent = 'Choose an amount from LKR 1,000 to LKR 50,000 in steps of 500.'; return; }
+            if (!to.value.trim()) { msg.textContent = 'Please add the name of the person it is for.'; to.focus(); return; }
+            buy.disabled = true; msg.textContent = 'Placing your voucher order…';
+            var r = await (typeof acctApi === 'function' ? acctApi('orders', { action: 'voucherBuy', amount: a, to: to.value, from: from.value, message: note.value, phone: phone.value || me.phone || '' }) : Promise.resolve({}));
+            buy.disabled = false;
+            if (!r || !r.ok) { msg.textContent = (r && r.error) || 'Could not place the order. Please try again.'; return; }
+            msg.textContent = ''; form.hidden = true; done.hidden = false; done.textContent = '';
+            var b = (window.CHECKOUT_CONFIG || {}).bank || (typeof CHECKOUT_CONFIG !== 'undefined' ? CHECKOUT_CONFIG.bank : {}) || {};
+            var dl = el('dl'); [['Bank', b.bank], ['Account name', b.accountName], ['Account no.', b.accountNumber], ['Branch', b.branch]].forEach(function (x) { if (x[1]) { dl.append(el('dt', '', x[0]), el('dd', '', x[1])); } });
+            var go = el('button', 'co-btn', 'Go to My orders'); go.type = 'button'; go.onclick = function () { showPage('account-profile'); setTimeout(function () { var m = document.getElementById('nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900); };
+            done.append(el('div', 'nwe-empty-ic', '🎟️'), el('h3', '', 'Thank you! Order ' + r.no),
+                el('p', '', 'Please transfer ' + money(r.amount) + ' and add ' + r.no + ' to the transfer remarks. Then upload your slip in My orders.'), dl,
+                el('p', 'nwe-gv-small', 'Your gift voucher code appears in My orders as soon as the Newria team confirms your payment.'), go);
+        };
+        wrap.append(form, done); pg.append(wrap);
+        var anchor = document.getElementById('delivery-page'); if (anchor) anchor.after(pg); else document.body.append(pg);
+    }
+    voucherPage();
+
+    /* ---------- product cards: the name, rating, volume, price and buttons sit on the same level across each row ---------- */
+    var ALIGN = ['.product-name', '.rv-line', '.meta-grid', '.price-row', 'BTN', '.nw-cdrow'];
+    function alignPart(card, sel) {
+        var info = card.querySelector('.product-info'); if (!info) return [];
+        if (sel === 'BTN') {
+            var bs = [].filter.call(info.querySelectorAll('.price-row > .atr-btn, .price-row > .add-to-cart-btn'), function (b) { return b.offsetHeight; });
+            if (!bs.length) return [];
+            var top = Math.min.apply(null, bs.map(function (b) { return b.getBoundingClientRect().top; }));
+            return bs.filter(function (b) { return b.getBoundingClientRect().top - top < 3; });
+        }
+        var e = info.querySelector(':scope > ' + sel) || (sel === '.nw-cdrow' ? info.querySelector(':scope > .cd-toggle') : null);
+        return e && e.offsetHeight ? [e] : [];
+    }
+    function alignCards(root) {
+        root = root || document.querySelector('main.page.active'); if (!root) return;
+        /* only the cards on screen and a screen above and below: the rest are lined up as they come near */
+        var vh = innerHeight || 800, near = [];
+        [].forEach.call(root.querySelectorAll('.product-display-card'), function (c) {
+            if (!c.offsetParent) return;
+            var r = c.getBoundingClientRect();
+            if (r.bottom < -vh || r.top > 2 * vh) return;
+            near.push(c);
+        });
+        near.forEach(function (c) { var d = c.querySelectorAll('[data-nwal]'); for (var i = 0; i < d.length; i++) { d[i].style.removeProperty('margin-top'); d[i].removeAttribute('data-nwal'); } });
+        var rows = new Map();
+        near.forEach(function (c) {
+            if (c.classList.contains('cd-open')) return;
+            var k = c.parentNode, top = Math.round(c.getBoundingClientRect().top + (k.scrollTop || 0));
+            if (!rows.has(k)) rows.set(k, []);
+            var list = rows.get(k), row = null;
+            for (var j = 0; j < list.length; j++) if (Math.abs(list[j].top - top) < 4) { row = list[j]; break; }
+            if (!row) { row = { top: top, cards: [] }; list.push(row); }
+            row.cards.push(c);
+        });
+        var groups = []; rows.forEach(function (list) { list.forEach(function (r) { if (r.cards.length > 1) groups.push(r.cards); }); });
+        if (!groups.length) return;
+        /* a second round catches anything that moved when its neighbours moved */
+        for (var round = 0; round < 3; round++) { var moved = 0;
+        ALIGN.forEach(function (sel) {
+            /* read everything first, then move, so the page lays out once per step */
+            var moves = [];
+            groups.forEach(function (cards) {
+                var parts = cards.map(function (c) { var p = alignPart(c, sel); return p.length ? { els: p, y: p[0].getBoundingClientRect().top - c.getBoundingClientRect().top } : null; });
+                var max = Math.max.apply(null, parts.map(function (p) { return p ? p.y : -1; }));
+                parts.forEach(function (p) { if (p && max - p.y > 0.5) p.els.forEach(function (e) { moves.push([e, parseFloat(getComputedStyle(e).marginTop) || 0, max - p.y]); }); });
+            });
+            moved += moves.length;
+            moves.forEach(function (m) { m[0].style.setProperty('margin-top', (m[1] + m[2]).toFixed(1) + 'px', 'important'); m[0].setAttribute('data-nwal', ''); });
+        });
+        if (!moved) break; }
+        if (alignMo) alignMo.takeRecords();
+    }
+    window.nwAlignCards = alignCards;
+    var alignT = 0;
+    /* once more when late parts of the page (photos, stock lines) have settled */
+    var lateT = [];
+    function later() { lateT.forEach(clearTimeout); lateT = [250, 700, 1600].map(function (ms) { return setTimeout(function () { alignCards(); }, ms); }); }
+    function alignSoon(ms) { clearTimeout(alignT); alignT = setTimeout(function () { alignCards(); }, ms || 80); }
+    /* gift vouchers page: only the help line under it, no About Us or footer dropdowns */
+    /* the browser tab shows the page you are on, for example "Serums | Newria" */
+    var HOME_TITLE = 'Newria | Korean and global skincare in Sri Lanka';
+    function tabTitle() {
+        var a = document.querySelector('main.page.active'); if (!a) return;
+        if (a.id === 'home') { document.title = HOME_TITLE; return; }
+        var h = a.querySelector('.page-title, h1, h2'), t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (a.id === 'account-profile') t = 'My account';
+        else if (a.id === 'search-results-page') t = 'Search';
+        else if (a.id === 'order-confirmation') t = 'Order placed';
+        document.title = t ? t + ' | Newria' : HOME_TITLE;
+    }
+    function gvFoot() { var a = document.querySelector('main.page.active'); document.body.classList.toggle('nw-gv-on', !!a && a.id === 'gift-vouchers'); }
+    if (typeof window.showPage === 'function') {
+        var _show = window.showPage;
+        window.showPage = function (id) { var r = _show.apply(this, arguments); visit({ page: String(id || '') }); gvFoot(); tabTitle(); alignSoon(30); later(); if (window.nwBrandLogos) { setTimeout(nwBrandLogos, 400); setTimeout(nwBrandLogos, 1500); } return r; };
+    }
+    addEventListener('resize', function () { alignSoon(150); });
+    addEventListener('scroll', function () { alignSoon(120); }, { passive: true });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.product-display-card')) alignSoon(60); }, true);
+    var alignMo = window.MutationObserver && new MutationObserver(function (recs) {
+        var page = document.querySelector('main.page.active'); if (!page) return;
+        for (var i = 0; i < recs.length; i++) {
+            var t = recs[i].target;
+            if (t.nodeType !== 1) t = t.parentNode;
+            if (t && page.contains(t) && (t.closest('.product-display-card') || (t.querySelector && t.querySelector('.product-display-card')))) { alignSoon(120); return; }
+        }
+    });
+    if (alignMo) alignMo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { alignSoon(50); });
+    /* product photos that load late change a card's height, so line the row up again */
+    document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest('.product-display-card')) { var a = document.querySelector('main.page.active'); if (a && a.contains(t)) alignSoon(120); } }, true);
+    document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest('.product-display-card')) alignSoon(120); }, true);
+
+    /* ---------- brand tiles: when a brand has no logo file in images/logos/, use the logo from the moving brand bar ---------- */
+    (function () {
+        var M = { 'beauty-of-joseon': '9847fbb8f3', cosrx: '05246ed078', skin1004: 'b54505d64a', anua: '635261c81c', 'dr-althea': 'c74e5410c7', laneige: 'e1999af3d4',
+            medicube: '3c8225e35a', torriden: '45f7171afd', 'round-lab': '6df6b34488', mixsoon: '5c62e100d5', mediheal: '680ad6be18', belif: '28c79da50f',
+            'haruharu-wonder': 'bfcdd42371', manyo: 'fa59bb56c2', 'ma-nyo': 'fa59bb56c2', 'huda-beauty': 'd1d42cc282', elf: '06abe9cd78' };
+        var slug = function (t) { return String(t || '').toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+        /* each brand tile: its logo file in images/logos/ (named like the brand, e.g. round-lab.png), else the moving bar logo, else its letters */
+        function fill() {
+            document.querySelectorAll('.filter-card .fc-ico.fc-brand:not(.has-logo):not([data-nwlogo])').forEach(function (ico) {
+                if (!ico.offsetParent) return;   /* only tiles on the page being looked at, so hidden pages do not load pictures */
+                var h = ico.parentNode.querySelector('h4'), k = slug(h && h.textContent); if (!k) return;
+                var im = ico.querySelector('img.fc-logo');
+                if (im && !im.complete) return;   /* its own logo file is still loading */
+                ico.setAttribute('data-nwlogo', '');
+                var tries = [];
+                if (!im) {
+                    var k2 = slug(String(h.textContent).replace(/['’:.]/g, ''));   /* e.g. burts-bees, loreal-paris, manyo */
+                    tries.push('images/logos/' + k2 + '.png'); if (k2 !== k) tries.push('images/logos/' + k + '.png');
+                }
+                if (M[k]) tries.push('media/' + M[k] + '.png');
+                if (!tries.length) return;
+                if (!im) { im = new Image(); im.className = 'fc-logo'; im.alt = ''; im.decoding = 'async'; ico.appendChild(im); }
+                var n = 0;
+                im.onload = function () { ico.classList.add('has-logo'); };
+                im.onerror = function () { n++; if (n < tries.length) im.src = tries[n]; else { im.remove(); ico.classList.remove('has-logo'); } };
+                im.src = tries[0];
+            });
+        }
+        addEventListener('load', function () { setTimeout(fill, 300); setTimeout(fill, 2500); });
+        document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[onclick*="-brand\')"]')) setTimeout(fill, 400); }, true);
+        window.nwBrandLogos = fill;
+    })();
+
+    /* ---------- start ---------- */
+    /* best sellers and star ratings: asked for as soon as this file runs, so the home rows are ready when the page appears */
+    var api = function (p) { return fetch((window.NEWRIA_API || '') + '/api/' + p).then(function (r) { return r.json(); }).catch(function () { return {}; }); };
+    var facts = window.nwFacts || Promise.all([api('stock'), api('reviews')]);
+    var factsIn = false; facts.then(function () { factsIn = true; });
+    var idle = window.requestIdleCallback ? function (f) { requestIdleCallback(f, { timeout: 2000 }); } : function (f) { setTimeout(f, 200); };
+    function start() {
+        /* the open page and the home page first; every other page's cards a moment later, when the phone is free */
+        var cur = document.querySelector('main.page.active'), home = document.getElementById('home');
+        [home, cur].forEach(function (r, i) { if (r && !(i && r === home)) { offerCards(r); expiry(r); } });
+        reprice(); if (!factsIn) homeRows(); signup(); giftBox(); voucherBox(); brandBox(); crumbs(); checkoutHelp(); gvFoot(); tabTitle(); alignSoon(100);
+        try { renderCart(); } catch (e) { }
+        brandStrip();
+        idle(function () { offerCards(); expiry(); });
+        return facts.then(function (x) { sold = (x[0] && x[0].sold) || {}; RATE = (x[1] && x[1].summary) || {}; homeRows(); rateHome(); setTimeout(rateHome, 1500); });
+    }
+    /* cards for brand and type pages are copied in when a page first opens, and search builds its own */
+    var pages = document.querySelectorAll('main.page');
+    if (window.MutationObserver) {
+        var watch = new MutationObserver(function (ms) {
+            ms.forEach(function (m) { if (m.target.classList.contains('active')) { mailShown(m.target.id); if (/^checkout-/.test(m.target.id)) holdCart(m.target.id === 'checkout-details'); else if (!/^order-/.test(m.target.id)) letGoHold(); if (m.target.id === 'order-confirmation' && window.nwVoucherForget) nwVoucherForget(); setTimeout(function () { offerCards(m.target); expiry(m.target); if (m.target.id === 'cart-page') reprice(); if (m.target.id === 'search-results-page') emptySearch(); }, 60); } });
+        });
+        pages.forEach(function (p) { watch.observe(p, { attributes: true, attributeFilter: ['class'] }); });
+        var rl = document.getElementById('searchResultsList');
+        if (rl) new MutationObserver(function () { offerCards(rl); expiry(rl); emptySearch(); rl.querySelectorAll('.product-display-card.cd-open').forEach(details); }).observe(rl, { childList: true });
+    }
+    /* build as soon as the page is read (after the other files have set up their parts) and let the loading screen wait for it */
+    var ready = new Promise(function (ok) {
+        var go = function () { var p; try { p = start(); } catch (e) { console.error(e); } Promise.resolve(p).then(ok, ok); };
+        if (document.readyState === 'loading' || document.readyState === 'interactive') document.addEventListener('DOMContentLoaded', go); else go();
+    });
+    if (window.nwBootWait) nwBootWait(ready);
+})();

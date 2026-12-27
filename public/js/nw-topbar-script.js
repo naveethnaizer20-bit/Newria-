@@ -13,7 +13,7 @@
         if (slot.classList.contains('nw-inl') !== inl) slot.classList.toggle('nw-inl', inl);
         if (wide.matches && !inl) { if (slot.parentNode !== hdr) hdr.insertBefore(slot, actions); }
         else {
-            var anchor = pg && (pg.querySelector(':scope > .myr-intro') || pg.querySelector(':scope > .page-title'));
+            var anchor = pg && (pg.querySelector(':scope > .myr-intro') || pg.querySelector(':scope > .nwe-pdesc') || pg.querySelector(':scope > .page-title'));
             if (anchor) { if (slot.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', slot); }
             else if (slot.previousElementSibling !== hdr || slot.parentNode !== document.body) hdr.insertAdjacentElement('afterend', slot);
         }

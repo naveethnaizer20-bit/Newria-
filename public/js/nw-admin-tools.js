@@ -188,7 +188,7 @@
     }
 
     function editor() {
-        var body = screen('Edit products', 'Add or remove products, or change photos, names, details and prices.');
+        var body = screen('Edit products', 'Add or remove products or change photos, names, details and prices.');
         var top = el('div', 'nwa-btns'); top.append(btn('+ Add a product', addScreen), btn('Removed products', removedScreen, 'ord-btn alt'));
         var search = el('input'); search.type = 'search'; search.placeholder = 'Search by product or brand';
         var shown = 20, list = el('div'), count = el('p', 'ord-sub');

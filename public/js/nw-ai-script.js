@@ -50,9 +50,18 @@ box.append(head,log,chips,prev,form,scrim,side);document.body.append(cat,hi,box)
 /* position: bottom right by default, stays where it is dropped */
 let pos={x:1,y:1};try{pos=JSON.parse(localStorage.getItem('newria_cat'))||pos}catch(e){}
 const room=()=>({w:document.documentElement.clientWidth-cat.offsetWidth-16,h:window.innerHeight-cat.offsetHeight-16});
+/* keep the bubble snug around its words: balanced lines and no empty space on the right */
+function fitHi(){
+  hi.style.width='';
+  const tn=hi.firstChild;if(hi.hidden||!tn||!tn.nodeValue)return;
+  const rg=document.createRange();rg.selectNodeContents(tn);
+  const rs=[...rg.getClientRects()].filter(x=>x.width>0);if(!rs.length)return;
+  const lw=Math.max(...rs.map(x=>x.right))-Math.min(...rs.map(x=>x.left)),cs=getComputedStyle(hi);
+  hi.style.width=Math.ceil(lw+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth)+2)+'px';
+}
 function place(){
   const r=room(),l=8+pos.x*r.w,t=8+pos.y*r.h;cat.style.left=l+'px';cat.style.top=t+'px';
-  hi.style.left='8px';
+  hi.style.left='8px';fitHi();
   const w=hi.offsetWidth,h=hi.offsetHeight;
   hi.style.left=Math.max(8,Math.min(l+cat.offsetWidth-w,document.documentElement.clientWidth-w-8))+'px';
   hi.style.top=(t>h+14?t-h-6:t+cat.offsetHeight+6)+'px';
@@ -113,7 +122,7 @@ function say(t,me){if(!me)t=style(t);const m=el('div','ai-msg'+(me?' me':''),t);
 const TYPES=[['cleansing oil',/cleansing oil|oil cleanser|makeup remover/,/cleansing (oil|balm)/],['cleanser',/cleanser|face ?wash|foam/,/cleanser|foam|cleansing gel/],['toner',/toner/,/toner/],['serum',/serum|ampoule|essence/,/serum|ampoule|essence/],['eye care',/eye (cream|serum)|dark circle|under ?eye/,/\beye (cream|serum)/],['moisturiser',/moisturi[sz]er|\bcream\b|lotion/,/cream|moisturi|lotion/],['sunscreen',/sun ?screen|sun ?block|\bspf\b|\bsun\b|tanning/,/spf|sun/],['mask',/mask|sleeping pack/,/mask|sleeping pack/],['mist',/\bmist\b/,/mist/],['lip care',/lip ?(balm|mask|oil|serum|scrub|tint|gloss|care)|lipstick/,/\blip/],['shampoo',/shampoo/,/shampoo/],['conditioner',/conditioner/,/conditioner/],['body wash',/body ?wash|shower gel/,/body wash|shower/],['supplement',/supplement|vitamin pill|collagen drink|glutathione/,/collagen|vitamin|gluta|effervescent/],['powder',/powder/,/powder/]];
 const MAKEUP=/lip|balm/;
 const NEEDS=[['acne and breakouts',/acne|pimple|break ?out|blemish/,/acne|blemish|breakout|salicylic|bha|tea tree|heartleaf|centella/],['oiliness',/\boily\b|greasy|sebum|shine/,/oily|sebum|pore|heartleaf|niacinamide|bha/],['pores and blackheads',/pore|black ?head|white ?head/,/pore|bha|salicylic|sebum/],['dryness',/\bdry\b|flaky|tight|dehydrat|hydrat/,/dry|hydrat|hyaluron|ceramide|moistur/],['sensitivity and redness',/sensitiv|redness|irritat|sooth|calm/,/sensitive|sooth|calm|centella|cica|panthenol|heartleaf/],['dark spots and dullness',/dark spot|pigment|tan\b|dull|glow|bright|uneven|acne mark|scar/,/bright|dark spot|niacinamide|vitamin c|tranexamic|txa|arbutin|glow/],['fine lines and firmness',/wrinkle|fine line|ag(e)?ing|anti.?age|firm/,/wrinkle|firm|retin|peptide|collagen|pdrn|elastic/]];
-const INFO=[[/cart|bag|basket/,'cart-page','Here’s your bag.'],[/check ?out|pay|order now/,'cart-page','Here’s your bag. Tap Proceed to Checkout when you’re ready.'],[/routine|which step|layer/,'routine-page','Let’s build your AM and PM routine here.'],[/new arrival|what.?s new|latest/,'products-skincare-new','Here are our new skincare arrivals.'],[/sign ?up|register|create account/,'account-register','You can create your account here.'],[/log ?in|sign ?in|my account|password/,'account-login','Here’s the sign in page.'],[/about|policy|terms|privacy|shipping|delivery|return|exchange|refund/,'home','You’ll find About Us and Help & policies at the bottom of this page.'],[/home|main page/,'home','Taking you home.'],[/brand/,'skincare-brand','Here are our skincare brands.'],[/lip ?care$|\blips?$|make ?up$/,'lipcare-category','Here’s our lipcare.'],[/hair ?care$/,'haircare-category','Here’s our haircare.'],[/body ?care$/,'bodycare-category','Here’s our body care.'],[/supplements?$|vitamins$/,'supplements-category','Here are our supplements.'],[/skin ?care$/,'skincare-category','Here’s our skincare.']];
+const INFO=[[/cart|bag|basket/,'cart-page','Here’s your cart.'],[/check ?out|pay|order now/,'cart-page','Here’s your cart. Tap Proceed to Checkout when you’re ready.'],[/routine|which step|layer/,'routine-page','Let’s build your AM and PM routine here.'],[/new arrival|what.?s new|latest/,'products-skincare-new','Here are our new skincare arrivals.'],[/sign ?up|register|create account/,'account-register','You can create your account here.'],[/log ?in|sign ?in|my account|password/,'account-login','Here’s the sign in page.'],[/about|policy|terms|privacy|shipping|delivery|return|exchange|refund/,'home','You’ll find About Us and Help & policies at the bottom of this page.'],[/home|main page/,'home','Taking you home.'],[/brand/,'skincare-brand','Here are our skincare brands.'],[/lip ?care$|\blips?$|make ?up$/,'lipcare-category','Here’s our lipcare.'],[/hair ?care$/,'haircare-category','Here’s our haircare.'],[/body ?care$/,'bodycare-category','Here’s our body care.'],[/supplements?$|vitamins$/,'supplements-category','Here are our supplements.'],[/skin ?care$/,'skincare-category','Here’s our skincare.']];
 let items,last={};
 let cur=null;
 const PAGE=id=>{const m=document.getElementById(id),h=m&&m.querySelector('.page-title,h2');return h?h.textContent.trim():''};
@@ -169,7 +178,7 @@ function catalog(){
   searchProducts.forEach((e,i)=>{
     const c=e.card,t=q=>(c.querySelector(q)||{}).textContent||'',k=sq(e.brand+e.name);if(seen.has(k))return;seen.add(k);
     const skin=[...c.querySelectorAll('.meta-item')].filter(m=>/skin type/i.test(m.textContent)).map(m=>(m.querySelector('strong')||{}).textContent||'').join();
-    items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+((t('.description').match(/^[^.!?]+[.!?]/)||[t('.description')])[0])+' '+t('.ingredients').replace(/ \([a-z][^()]*\)| – [^,]*/g,'')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
+    items.push({i,card:c,name:e.name,brand:e.brand,price:+c.dataset.price||0,desc:t('.description'),skin:skin.toLowerCase(),text:(e.name+' '+((t('.description').match(/^[^.!?]+[.!?]/)||[t('.description')])[0])+' '+t('.ingredients').replace(/ \([a-z][^()]*\)|, [a-z][^()]*(?=\))| – [^,]*/g,'')).toLowerCase(),img:(c.querySelector('img.product-photo')||{}).src});
   });return items;
 }
 const pitch=p=>{const w=((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim();return (w?w+' ':'')+(p.skin?'It’s listed for '+p.skin+(/skin/.test(p.skin)?'':' skin')+', ':'It’s ')+'LKR '+p.price.toLocaleString()+'.'+(pro()?'':' I’d buy it myself if I had thumbs. 😼')};
@@ -178,7 +187,7 @@ function show(p){
   const why=(p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0];
   d.append(el('small','',p.brand),el('b','',p.name),el('small','','LKR '+p.price.toLocaleString()+(p.skin?', for '+style(p.skin)+' skin':'')),el('small','',style(why)),
     btn('View',()=>{toggle(false);openProductResult(p.i)}),
-    btn('Add to bag',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say(pro()?'Added to your bag. Say “cart” when you want to check out.':'Into the bag it goes'+nm()+'. Good call. Say “cart” when you want to check out.')}},'buy'));
+    btn('Add to cart',e=>{const a=p.card.querySelector('.add-to-cart-btn');if(a){a.click();mood('happy');e.target.textContent='Added ✓';say(pro()?'Added to your cart. Say “cart” when you want to check out.':'Into the cart it goes'+nm()+'. Good call. Say “cart” when you want to check out.')}},'buy'));
   c.dataset.i=p.i;c.append(im,d);log.append(c);
 }
 function reply(q){
@@ -215,7 +224,7 @@ function reply(q){
   const what=f.needs.map(n=>n[0]).join(' and ');
   say((what?'I get it, '+what+' can be the worst. Let’s fix it. ':(pro()?'Here’s what I’d suggest. ':'Finally, a customer with taste. '))+'My top pick for you is '+found[0].p.brand+' '+found[0].p.name+(what?', chosen to suit your concern':'')+'. '+pitch(found[0].p));
   cur=found[0].p;found.slice(0,3).forEach(o=>show(o.p));
-  say(f.type&&/cleans/.test(f.type[0])?'Would you like a toner to follow it? A matching step helps you build a simple routine.':mk?'Shall I add my top pick to your bag?':'Shall I add my top pick to your bag? For daytime, finish with sunscreen. I can show you one.');
+  say(f.type&&/cleans/.test(f.type[0])?'Would you like a toner to follow it? A matching step helps you build a simple routine.':mk?'Shall I add my top pick to your cart?':'Shall I add my top pick to your cart? For daytime, finish with sunscreen. I can show you one.');
 }
 const NICE=['You’re taking such lovely care of your skin 💕','You ask great questions ✨','It’s so nice chatting with you 🥰','You have great taste 💖'];
 let chats=0;
@@ -618,13 +627,13 @@ function aiPage(){const a=document.querySelector('main.page.active');return a?(a
 function offerAdd(p,qty){
   qty=Math.max(1,Math.min(10,qty|0||1));
   const d=el('div','ai-acts ai-ask');
-  const yes=btn('Yes, add '+(qty>1?qty+' to':'it to')+' my bag',()=>{
+  const yes=btn('Yes, add '+(qty>1?qty+' to':'it to')+' my cart',()=>{
     const a=p.card.querySelector('.add-to-cart-btn');if(!a){say('Hmm, I could not find that one on the shelf. Please add it from its product page.');return}
     for(let k=0;k<qty;k++)a.click();
     yes.disabled=no.disabled=true;yes.textContent='Added ✓';feel('happy');
-    say((qty>1?qty+' × ':'')+p.brand+' '+p.name+' is in your bag now. Say “cart” whenever you are ready to check out.');
+    say((qty>1?qty+' × ':'')+p.brand+' '+p.name+' is in your cart now. Say “cart” whenever you are ready to check out.');
   },'buy');
-  const no=btn('Not now',()=>{yes.disabled=no.disabled=true;say('No problem at all. It is not in your bag.')});
+  const no=btn('Not now',()=>{yes.disabled=no.disabled=true;say('No problem at all. It is not in your cart.')});
   d.append(yes,no);log.append(d);
 }
 const AI_OPEN={cart:'cart-page',checkout:'cart-page',routine:'routine-page',learn:'learn-page',login:'account-login',profile:'account-profile',home:'home'};
@@ -651,7 +660,7 @@ async function askAI(q,img){
   const all=catalog(),byId=id=>all.find(p=>p.i===+id);
   (Array.isArray(r.show)?r.show:[]).slice(0,4).map(byId).filter(Boolean).forEach(show);
   (Array.isArray(r.suggest_add)?r.suggest_add:[]).slice(0,3).forEach(x=>{const p=x&&byId(x.id);if(p)offerAdd(p,x.qty)});
-  const go=AI_OPEN[r.open];if(go&&document.getElementById(go))actions([[{cart:'Open my bag',checkout:'Open my bag',routine:'Build my routine',learn:'Learn & Layer',login:'Sign in',profile:'My profile',home:'Go to home'}[r.open],()=>{toggle(false);showPage(go)}]]);
+  const go=AI_OPEN[r.open];if(go&&document.getElementById(go))actions([[{cart:'Open my cart',checkout:'Open my cart',routine:'Build my routine',learn:'Learn & Layer',login:'Sign in',profile:'My profile',home:'Go to home'}[r.open],()=>{toggle(false);showPage(go)}]]);
   if(r.remember&&typeof r.remember==='object'){
     const n=String(r.remember.name||'').trim();if(n&&n.length<=30&&!NOTNAME.test(n)){me.name=n;me.nick=mkNick(n)}
     if(Array.isArray(r.remember.facts))me.facts=[...new Set((me.facts||[]).concat(r.remember.facts.filter(f=>typeof f==='string'&&f.trim()).map(f=>f.trim().slice(0,140))))].slice(-100);
