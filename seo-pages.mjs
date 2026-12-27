@@ -495,9 +495,9 @@ function shell({ title, desc, url, image, body, data }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}${url}">
 <meta property="og:image" content="${SITE}${esc(image || '/images/newria-homepage.jpg')}">
-<link rel="icon" href="/favicon.ico?v=2" sizes="any">
-<link rel="icon" href="/favicon-192.png?v=2" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="/favicon-192.png?v=2">
+<link rel="icon" href="/favicon.ico?v=4" sizes="any">
+<link rel="icon" href="/favicon-192.png?v=4" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/favicon-192.png?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Playfair+Display:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
 <style>${CSS}</style>
 ${data.map(ld).join('\n')}

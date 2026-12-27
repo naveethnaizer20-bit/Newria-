@@ -11,6 +11,7 @@
  *   vouchers { on } gift vouchers for sale (vouchers.js)
  *   bar     [text]  messages in the moving bar at the top of the home page ({free} = the free delivery amount)
  *   story   { lede, intro, sections: [{ title, text }], close }  "Read our story" in the footer (empty = the website's own text)
+ *   descs   { pageId: text }  the short description under a shop page's title (empty = the website's own text)
  * Prices are always worked out here for orders (see orders.js), never taken from the browser.
  */
 const fs = require('fs');
@@ -36,8 +37,18 @@ function read() {
     signup: Object.assign({}, DEFAULTS.signup, s.signup || {}),
     vouchers: Object.assign({}, DEFAULTS.vouchers, s.vouchers || {}),
     bar: Array.isArray(s.bar) ? s.bar : [],
-    story: cleanStory(s.story)
+    story: cleanStory(s.story),
+    descs: cleanDescs(s.descs)
   };
+}
+/* page descriptions under the title of shop pages: { pageId: text }, empty = the website's own text */
+function cleanDescs(d) {
+  const out = {};
+  if (d && typeof d === 'object') Object.keys(d).slice(0, 600).forEach(k => {
+    if (!/^[a-z0-9-]{3,60}$/.test(k)) return;
+    const t = text(d[k], 400); if (t) out[k] = t;
+  });
+  return out;
 }
 /* Read our story: plain text only, with sensible lengths */
 function cleanStory(st) {
@@ -66,7 +77,7 @@ function pub() {
   const c = cat(), per = {};
   Object.keys(x.expiry.per || {}).forEach(id => { const k = keyOf(id, c); if (k) per[k] = x.expiry.per[id]; });
   return { home: x.home, offers: activeOffers(x).map(o => ({ id: o.id, key: keyOf(o.id, c), pct: o.pct, until: o.until || '' })), kits: activeKits(x).map(k => ({ id: k.id, name: k.name, ids: k.ids, pct: k.pct })),
-    gift: x.gift, expiry: { def: x.expiry.def, per }, signup: x.signup, vouchers: x.vouchers, bar: x.bar, story: x.story };
+    gift: x.gift, expiry: { def: x.expiry.def, per }, signup: x.signup, vouchers: x.vouchers, bar: x.bar, story: x.story, descs: x.descs };
 }
 
 /* checked and saved from the Admin dashboard; ids are checked against the shop's products */
@@ -104,6 +115,7 @@ function save(b, catalog) {
   out.vouchers = { on: !(b.vouchers && b.vouchers.on === false) };
   out.bar = (Array.isArray(b.bar) ? b.bar : []).map(t => text(t, 140)).filter(Boolean).slice(0, 8);   /* moving message bar at the top */
   out.story = b.story && typeof b.story === 'object' ? cleanStory(b.story) : read().story;   /* not sent: keep the saved story */
+  out.descs = b.descs && typeof b.descs === 'object' ? cleanDescs(b.descs) : read().descs;   /* not sent: keep the saved descriptions */
   const all = rj('settings.json', {}); all.extras = out; wj('settings.json', all);
   return { extras: out };
 }

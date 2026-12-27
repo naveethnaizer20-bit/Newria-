@@ -202,6 +202,7 @@ function dropUser(id) {
   db.resets = db.resets.filter(r => r.userId !== id);
   save();
   require('./notify').forget(String(id));
+  require('./messages').forget(String(id));
 }
 // the games were removed: delete their old data file
 try { fs.unlinkSync(path.join(DATA_DIR, 'game.json')); } catch (e) { /* already gone */ }
@@ -324,6 +325,10 @@ async function api(req, res, route) {
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req), () => db.users);   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req), () => db.users);   // Newria Community channel
   if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
+  if (route === 'cart') return require('./cartmail').handle(req, res, currentUser(req), roles);   // a copy of a logged in customer's cart for the one cart reminder email (see cartmail.js)
+  if (route === 'cart-off' && req.method === 'GET') return require('./cartmail').off(req, res);   // "Don't send cart reminders" link in that email
+  if (route === 'messages') return require('./messages')(req, res, currentUser(req), ip);   // Contact us messages between customers and the Newria team (see messages.js)
+  if (route === 'translate') return require('./translate')(req, res, ip, limited);   // Sinhala and Tamil for the language picker (see translate.js)
   if (route === 'notify') return require('./notify')(req, res, currentUser(req));      // the customer's notification box (see notify.js)
   if (route === 'orders') return require('./orders')(req, res, currentUser(req));      // order saving + tracking (see orders.js)
   if (route === 'slips') return require('./slips')(req, res, currentUser(req));        // payment slips read and checked by Newria AI (see slips.js)
@@ -644,6 +649,7 @@ http.createServer((req, res) => {
   console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
   console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
   monitor.start({ port: PORT, sendMail, notifyEmail: NOTIFY_EMAIL, mailReady: apiReady || smtpReady, publicDir: PUBLIC_DIR });
+  require('./cartmail').start(() => db.users, roles);   // one cart reminder email 3 hours after a logged in customer leaves items in the cart (see cartmail.js)
   require('./morning').start();   // the owner's morning summary email at 8am Sri Lanka time (see morning.js)
 });
 

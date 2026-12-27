@@ -433,6 +433,7 @@ module.exports = async function handleOrders(req, res, user) {
       write(d);
       const placed = d.orders.find(x => x.no === no);
       mail.order(placed, 'placed');
+      try { require('./cartmail').ordered(placed.userId); } catch (e) { /* the cart copy goes on its own after 3 days */ }
       if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Your receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
       mail.ownerOrder(placed);
       return send(res, 200, { ok: true, no, reorder });

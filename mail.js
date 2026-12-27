@@ -22,13 +22,13 @@ function underDaily(key, max) {
   return true;
 }
 
-async function send(to, subject, lines, limit) {
+async function send(to, subject, lines, limit, htmlBody) {
   if (!sender || !isEmail(to)) return false;
   const now = Date.now(), key = String(to).toLowerCase(), times = (sent.get(key) || []).filter(t => now - t < 3600e3);
   if (limit !== false && times.length >= 10) return false;
   sent.set(key, times.concat(now)); if (sent.size > 5000) sent.clear();
   const text = lines.join('\n') + '\n\nNewria\n' + base;
-  const html = lines.map(l => '<p style="margin:0 0 8px">' + esc(l) + '</p>').join('') + '<p style="margin:16px 0 0">Newria<br><a href="' + esc(base) + '">' + esc(base) + '</a></p>';
+  const html = htmlBody || lines.map(l => '<p style="margin:0 0 8px">' + esc(l) + '</p>').join('') + '<p style="margin:16px 0 0">Newria<br><a href="' + esc(base) + '">' + esc(base) + '</a></p>';
   try { await sender(to, subject, text, html); return true; } catch (e) { console.error('Email failed (' + subject + '):', e.message); return false; }
 }
 
@@ -57,7 +57,16 @@ function order(o, kind) {
   const to = o.email || (o.shipping || {}).email;
   /* order confirmations can be asked for by anyone who places an order, so they are capped per address and for the whole shop */
   if (kind === 'placed' && !(isEmail(to) && underDaily('to:' + String(to).toLowerCase(), 5) && underDaily('confirmations', 150))) return;
-  send(to, (kind === 'placed' ? 'Your Newria receipt' : SUBJECT[kind]) + ' ' + o.no, lines);
+  /* the same email in the Newria look (see emails.js); the plain lines above stay as the text version */
+  const extra = [];
+  if (kind === 'placed') extra.push(o.method === 'voucher' ? 'Your gift voucher paid for the whole order. We will confirm it soon.' : o.method === 'bank' ? 'Please send us your transfer slip with your order number. We confirm the order once the payment is received.' : 'Please keep the amount ready for the delivery rider.');
+  if (kind === 'shipped' && o.tracking) { if (o.courier) extra.push('Courier: ' + clean(o.courier, 40)); extra.push('Tracking number: ' + clean(o.tracking, 60)); }
+  if ((kind === 'approved' || kind === 'declined') && o.request) extra.push('Your request: ' + o.request.type + ' this order was ' + kind + '.' + (kind === 'approved' && o.request.type === 'return' ? ' We will contact you to arrange it.' : ''));
+  if (o.note && kind !== 'placed') extra.push('Note from Newria: ' + clean(o.note, 400));
+  if (kind === 'declined' && o.request && o.request.answer) extra.push('Reason: ' + clean(o.request.answer, 200));
+  let html = '';
+  try { html = require('./emails').order(base, o, kind, first, extra); } catch (e) { console.error('Order email look:', e.message); }
+  send(to, (kind === 'placed' ? 'Your Newria receipt' : SUBJECT[kind]) + ' ' + o.no, lines, undefined, html);
 }
 
 /* the new order email to the shop */
@@ -77,6 +86,6 @@ function ownerOrder(o) {
 
 module.exports = {
   setup(sendMail, baseUrl, ownerEmail) { sender = sendMail; base = baseUrl; owner = ownerEmail; },
-  clean, isEmail, send, order, ownerOrder,
+  clean, isEmail, send, order, ownerOrder, base: () => base,
   owner(subject, lines) { return send(owner, subject, lines, false); }
 };

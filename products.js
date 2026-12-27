@@ -149,22 +149,35 @@ function sendPhoto(res, name) {
   });
 }
 
-/* ---------- home banner photos the owner uploads; each one opens one product ---------- */
+/* ---------- home banner photos the owner uploads ----------
+   each banner: a laptop photo (img), an optional phone photo (imgPhone) and what a tap opens:
+   link 'product' (one product), 'brand' (that brand's products) or 'none' (the banner opens nothing) */
 const BANNERS = path.join(DATA_DIR, 'banners.json');
 function bannerRows() { try { return JSON.parse(fs.readFileSync(BANNERS, 'utf8')).list || []; } catch (e) { return []; } }
 function banners() {
   const items = read().items;
-  return bannerRows().filter(b => !isRemoved(b.id)).map(b => ({ img: b.img, brand: b.brand, name: (items[b.id] || {}).name || b.name }));
+  return bannerRows().filter(b => (b.link || 'product') !== 'product' || !isRemoved(b.id)).map(b => {
+    const link = b.link || 'product';
+    return { img: b.img, imgPhone: b.imgPhone || '', link, brand: link === 'none' ? '' : b.brand, name: link === 'product' ? ((items[b.id] || {}).name || b.name) : '' };
+  });
 }
 function saveBanners(list, catalog) {
-  if (!Array.isArray(list) || list.length > 9) return { error: 'You can have up to 9 banner photos.' };
-  const rows = [];
+  if (!Array.isArray(list) || list.length > 9) return { error: 'You can have up to 9 banners.' };
+  const rows = [], all = Object.entries((catalog || {}).products || {});
   for (const b of list) {
-    const img = String((b || {}).img || ''), key = norm(String((b || {}).brand || '') + String((b || {}).name || ''));
-    const hit = Object.entries((catalog || {}).products || {}).find(([id, p]) => [p.name].concat(names(id)).some(n => norm(p.brand + n) === key));
-    if (!PHOTO_URL.test(img)) return { error: 'One of the photos could not be saved. Please upload it again.' };
-    if (!hit) return { error: 'Choose a product for every banner photo.' };
-    rows.push({ img, id: hit[0], brand: hit[1].brand, name: hit[1].name });
+    const img = String((b || {}).img || ''), imgPhone = String((b || {}).imgPhone || ''), link = ['product', 'brand', 'none'].includes((b || {}).link) ? b.link : 'product';
+    if (!PHOTO_URL.test(img)) return { error: 'Every banner needs a laptop photo. Please upload it again.' };
+    if (imgPhone && !PHOTO_URL.test(imgPhone)) return { error: 'One of the phone photos could not be saved. Please upload it again.' };
+    if (link === 'none') { rows.push({ img, imgPhone, link }); continue; }
+    if (link === 'brand') {
+      const want = norm((b || {}).brand), hit = all.find(([, p]) => norm(p.brand) === want);
+      if (!want || !hit) return { error: 'Choose a brand for every banner that opens a brand, or set it to open nothing.' };
+      rows.push({ img, imgPhone, link, brand: hit[1].brand }); continue;
+    }
+    const key = norm(String((b || {}).brand || '') + String((b || {}).name || ''));
+    const hit = all.find(([id, p]) => [p.name].concat(names(id)).some(n => norm(p.brand + n) === key));
+    if (!hit) return { error: 'Choose a product for every banner that opens a product, or set it to open nothing.' };
+    rows.push({ img, imgPhone, link, id: hit[0], brand: hit[1].brand, name: hit[1].name });
   }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(BANNERS + '.tmp', JSON.stringify({ list: rows }));
