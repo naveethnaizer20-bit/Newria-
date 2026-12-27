@@ -167,3 +167,39 @@ body.checkout-mode #nwWa{display:none}
 
 /* owner safe: contact details and customer accounts */
 #nwReceipt .nws-f{display:block;text-align:left;margin:6px 0}#nwReceipt .nws-f small{display:block}#nwReceipt .nws-person{border:1px solid #ececef;border-radius:12px;padding:8px 10px;margin:8px 0;text-align:left}#nwReceipt .nws-person summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}#nwReceipt .nws-person small{display:block;overflow-wrap:anywhere}
+/* admin orders: date range, select orders, packing slips and sending */
+.ord-dates{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:6px 0 4px}
+.ord-dates label{display:flex;flex-direction:column;gap:3px;flex:1 1 130px;min-width:0;font:600 11.5px var(--font-sans);color:#6b6661;letter-spacing:.02em}
+.ord-date{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #ddd;border-radius:12px;font:15px var(--font-sans);background:#fff;color:#1d1d1f;min-height:42px}
+.ord-dates .ord-btn.small{width:auto;flex:0 0 auto;margin:0;padding:10px 16px}
+.ord-pick-btn.on{background:#111;color:#fff}
+.ord-pbar{position:sticky;top:0;z-index:3;margin:8px 0;padding:12px;border-radius:16px;background:#fff;border:1px solid #eee;box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.ord-pbar>b{display:block;font:700 14px var(--font-sans);margin-bottom:8px}
+.ord-pbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ord-pbtns .ord-btn{margin:0;padding:11px 8px;font-size:13px}
+.ord-pbtns .ord-btn:disabled{opacity:.45}
+.ord-pmsg{margin:8px 0 0}
+.ord-pickw{border-radius:18px;padding:6px;margin:8px 0;border:2px solid transparent}
+.ord-pickw.on{border-color:#111;background:#faf8f5}
+.ord-pickw .ord-pick{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;width:auto;margin:0;padding:6px 8px;font:600 14px var(--font-sans);color:#1d1d1f;text-align:left;cursor:pointer}
+.ord-pickw .ord-pick input{flex:0 0 20px;width:20px!important;height:20px;margin:0;padding:0;accent-color:#111}
+.ord-pickw .ord-pick span{flex:1 1 auto;min-width:0}
+@media (max-width:480px){.ord-pbtns{grid-template-columns:1fr}}
+/* My orders: the buyer's gift voucher code */
+.ord-voucher{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:10px 0;padding:14px;border-radius:16px;background:#faf6ef;border:1px dashed #d8c7a8}
+.ord-voucher>span{font:600 14px var(--font-sans);color:#1d1d1f}
+.ord-voucher small{font:13px/1.45 var(--font-sans);color:#6b6661}
+.ord-vcode{font:700 18px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#1d1d1f;background:#fff;padding:8px 12px;border-radius:10px;border:1px solid #eadfcd;word-break:break-all}
+.ord-voucher .ord-btn.small{width:auto;margin:2px 0 0;padding:8px 14px}
+.rv-line{white-space:nowrap}
+/* My orders: the order number, date and total never break in the middle, and the buttons stay on one line each */
+.ord-top{flex-wrap:wrap}
+.ord-top b{white-space:nowrap}
+.ord-top small span{white-space:nowrap}
+.ord-foot{flex-wrap:wrap;row-gap:8px}
+.ord-foot>*{white-space:nowrap;flex:0 0 auto}
+.ord-foot .ord-btn.small{width:auto;padding:9px 16px;font-size:13px}
+/* products with no reviews yet: soft grey stars, no count */
+.rv-line.rv-zero .rv-stars{opacity:.55}
+.ord-foot{justify-content:flex-start;column-gap:8px}
+.ord-foot>.ord-more,.ord-foot .ord-btn.small{padding:8px 13px;font-size:12.5px}

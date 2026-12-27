@@ -382,3 +382,47 @@ body:is(.on-nwStkOffer,#nwz) #nwNightCard{display:none}
 .bd-prof b{display:block;font:700 15px/1.3 var(--font-sans);overflow-wrap:anywhere}
 .bd-prof small{display:block;color:#6e6e73;font-size:12.5px}
 .bd-av{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fbe4ea;color:#9b3453;font:700 19px var(--font-sans)}
+/* Downloads: the automatic daily backups */
+.nwx-days{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.nwx-day{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #eee;border-radius:14px;background:#fff}
+.nwx-dinfo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.nwx-dinfo b{font:600 14px var(--font-sans);color:#1d1d1f}.nwx-dinfo small{font-size:12px;color:#6b6661}
+.nwx-day button{flex:0 0 auto;width:auto!important;margin:0!important;padding:9px 14px!important;font-size:13px!important}
+.nwx-day .nwx-restore{background:#fff;color:#b3261e!important;border:1.5px solid #e7b3ae!important}
+.nwx-rmsg:empty{display:none}
+@media (max-width:420px){.nwx-day{flex-wrap:wrap}.nwx-dinfo{flex-basis:100%}.nwx-day button{flex:1 1 0}}
+/* Sales report: daily chart, cost prices, gift vouchers */
+.nwc-seg{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}
+.nwc-seg::-webkit-scrollbar{display:none}
+.nwc-r{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid #e4e0da;background:#fff;font:600 12.5px var(--font-sans);color:#1d1d1f;cursor:pointer;white-space:nowrap}
+.nwc-r.on{background:#111;color:#fff;border-color:#111}
+.nwc-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}
+.nwc-tot .ad-stat b{font-size:16px}
+.nwc-area{display:flex;flex-direction:column;gap:10px;width:100%}
+.nwc-chart{background:#fff;border:1px solid #eee;border-radius:16px;padding:10px 10px 4px}
+.nwc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.nwc-head b{font:600 13.5px var(--font-sans);color:#1d1d1f}
+.nwc-leg{display:flex;gap:12px;font:12px var(--font-sans);color:#6b6661}
+.nwc-leg span{display:inline-flex;align-items:center;gap:5px}.nwc-leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.nwc-chart svg{display:block;touch-action:pan-y}
+.nwc-pick{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#faf8f5;font:13px/1.45 var(--font-sans);color:#1d1d1f}
+.nwc-pick b{flex-basis:100%;font-weight:600}.nwc-pick .nwc-p{color:#2f7a4a;font-weight:600}
+.nwc-pick:empty{display:none}
+.nwc-costs{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.nwc-cost{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #eee;border-radius:14px;background:#fff}
+.nwc-cost>div{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.nwc-cost b{font:600 13.5px/1.35 var(--font-sans);color:#1d1d1f}.nwc-cost small{font-size:12px;color:#6b6661}
+.nwc-cost input{flex:0 0 110px;width:110px!important;margin:0!important}
+.nwc-v{display:flex;flex-direction:column;gap:4px}
+.nwc-vtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nwc-vcode{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.04em;word-break:break-all}
+.nwc-v .nwx-btn{margin-top:6px;align-self:flex-start;width:auto}
+@media (max-width:420px){.nwc-tot .ad-stat b{font-size:14px}.nwc-cost input{flex-basis:90px;width:90px!important}}
+/* admin Visitors card: visitors each day */
+.ad-vbars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:10px}
+.ad-vbars.many{gap:2px}
+.ad-vbar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch}
+.ad-vbar i{display:block;background:#ffb3c1;border-radius:5px 5px 0 0}
+.ad-vbars.many .ad-vbar i{border-radius:3px 3px 0 0}
+.ad-vbar small{display:block;height:16px;margin-top:4px;text-align:center;font-size:11px;color:#8a8a8a;white-space:nowrap;overflow:visible}
+#nwx .nwx-btns + .ad-stats{margin-top:12px}

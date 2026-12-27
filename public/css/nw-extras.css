@@ -1,0 +1,305 @@
+/* Newria website extras (js/nw-extras.js) and the bottom of the home page (js/nw-home.js) */
+
+/* ---------- home page rows: white card sections like Recommended products ---------- */
+.nwe-ht{min-width:0}
+.nwe-sub{margin:3px 0 0;font:400 13px/1.4 var(--font-sans);color:#6b6b6b}
+.nwe-side{display:flex;align-items:center;gap:6px;flex:none}
+.nwe-more{background:none;border:0;padding:4px 2px;font:600 13px var(--font-sans);color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nwe-card{position:relative}
+.nwe-card:focus-visible{outline:2px solid #1d1d1f;outline-offset:2px}
+.nwe-im{position:relative;display:block;width:100%;padding:0;border:0;background:#fff;border-radius:10px;overflow:hidden;cursor:pointer}
+.nwe-im img{display:block;width:100%;height:130px;object-fit:contain;background:#fff}
+.nwe-card .nwe-im{height:130px}
+.nwe-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px;font:500 13px/1.38 var(--font-sans);color:#111}
+.nwe-rate{display:flex;align-items:center;gap:4px;font:600 12px var(--font-sans);color:#1d1d1f}
+.nwe-rate .rv-stars{font-size:12px}
+.nwe-rate small{font-weight:400;color:#777}
+.nwe-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px}
+.nwe-price b{font:700 14px var(--font-sans);color:#111}
+.nwe-price s{font:400 12px var(--font-sans);color:#999}
+.nwe-add{width:100%;margin-top:auto;border:0;border-radius:30px;background:#1d1d1f;color:#fff;padding:9px 10px;font:600 12.5px var(--font-sans);cursor:pointer}
+.nwe-add:disabled{background:#cfcfcf;cursor:default}
+.nwe-rail .nwe-card{gap:5px}
+
+/* offer tags, on home rows and on product cards */
+.nw-off-tag{position:absolute;top:6px;left:6px;z-index:2;background:#1d1d1f;color:#fff;font:700 10.5px/1 var(--font-sans);border-radius:20px;padding:5px 9px;pointer-events:none}
+.product-display-card.nw-off .product-visuals{position:relative}
+.product-display-card .nw-was{margin-left:7px;font:400 12.5px var(--font-sans);color:#999;white-space:nowrap}
+/* the old price sits right next to the price (no gap), on phones and laptops, with details hidden or open */
+.product-display-card .price-row .nw-was{margin-right:auto}
+/* View details: same layout as before (price on the left, Add to routine in the middle, Add on the right), with the old price right next to the price */
+html body .product-display-card.cd-open .price-row{display:grid!important;grid-template-columns:auto auto 1fr auto 1fr auto!important;align-items:center;column-gap:0}
+html body .product-display-card.cd-open .price-row .price-tag{grid-row:1;grid-column:1}
+html body .product-display-card.cd-open .price-row .nw-was{grid-row:1;grid-column:2;margin:0 0 0 7px}
+html body .product-display-card.cd-open .price-row .atr-btn{grid-row:1;grid-column:4;justify-self:center;margin:0 8px}
+html body .product-display-card.cd-open .price-row .add-to-cart-btn{grid-row:1;grid-column:6;justify-self:end;margin:0}
+@media (min-width:700px){
+ /* laptop, details hidden: price and old price on the first line, then Add to routine in the left corner and Add in the right corner, on the same line */
+ html body .product-display-card:not(.cd-open) .price-row{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center;column-gap:12px;row-gap:12px}
+ html body .product-display-card:not(.cd-open) .price-row > *{order:6}
+ html body .product-display-card:not(.cd-open) .price-row::after{content:'';order:3;flex:0 0 100%;height:0}
+ html body .product-display-card:not(.cd-open) .price-row .price-tag{order:1;margin:0}
+ html body .product-display-card:not(.cd-open) .price-row .nw-was{order:2;margin:0 0 0 -2px}
+ html body .product-display-card:not(.cd-open) .price-row .atr-btn{order:4;margin:0}
+ html body .product-display-card:not(.cd-open) .price-row .add-to-cart-btn{order:5;margin:0 0 0 auto}
+ /* "Out of stock" is a longer label: without the cart icon it still fits on the same line as Add to routine */
+ html body .product-display-card:not(.cd-open) .price-row .add-to-cart-btn:disabled svg{display:none}
+ html body .product-display-card:not(.cd-open) .price-row .add-to-cart-btn,html body .product-display-card:not(.cd-open) .price-row .atr-btn{white-space:nowrap}
+ /* laptop, View details: price and old price on the left; Add to routine then Add together on the right, with an even space between them */
+ html body .product-display-card.cd-open .price-row{grid-template-columns:auto auto 1fr auto auto!important}
+ html body .product-display-card.cd-open .price-row .nw-was{margin:0 0 0 10px}
+ html body .product-display-card.cd-open .price-row .atr-btn{grid-column:4;justify-self:end;margin:0 22px 0 0}
+ html body .product-display-card.cd-open .price-row .add-to-cart-btn{grid-column:5;justify-self:end;margin:0}
+ /* laptop, View details: an even space between the blue details box and the delivery date */
+ html body .product-display-card.cd-open .nwe-eta{margin-top:-8px}
+}
+@media (max-width:699px){
+ /* phones: not enough room on one line, so the old price sits just under the price (no gap) and the buttons stay where they were */
+ html body .product-display-card.cd-open .price-row{grid-template-columns:auto 1fr auto 1fr auto!important;row-gap:2px}
+ html body .product-display-card.cd-open .price-row .price-tag{grid-row:1;grid-column:1;align-self:end}
+ html body .product-display-card.cd-open .price-row .nw-was{grid-row:2;grid-column:1;margin:0;align-self:start}
+ html body .product-display-card.cd-open .price-row .atr-btn{grid-row:1/span 2;grid-column:3;margin:0}
+ html body .product-display-card.cd-open .price-row .add-to-cart-btn{grid-row:1/span 2;grid-column:5}
+}
+.product-display-card.nw-flash{animation:nweFlash 1.6s ease}
+@keyframes nweFlash{0%,60%{box-shadow:0 0 0 3px #f2b8c9}100%{box-shadow:none}}
+
+/* routine kits */
+.nwe-kits{display:grid;gap:12px}
+@media (min-width:900px){.nwe-kits{grid-template-columns:repeat(2,1fr)}}
+.nwe-kit{display:grid;gap:12px;background:#f4f4f6;border:1px solid rgba(0,0,0,.07);border-radius:16px;padding:12px}
+@media (min-width:500px){.nwe-kit{grid-template-columns:1.05fr 1fr;align-items:center}}
+.nwe-kit-ph{display:flex;gap:6px}
+.nwe-kit-ph .nwe-im{flex:1;height:120px}
+.nwe-kit-ph .nwe-im img{height:120px}
+.nwe-kit-info h3{margin:0 0 6px;font:700 15px/1.3 var(--font-sans);color:#111}
+.nwe-kit-info ol{margin:0 0 8px;padding-left:18px;font:400 12.5px/1.5 var(--font-sans);color:#444}
+.nwe-kit-link{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.2);text-underline-offset:2px}
+.nwe-save{display:block;margin:2px 0 10px;font:600 12.5px var(--font-sans);color:#9b2f55}
+
+/* ---------- the bag ---------- */
+.nwe-free,.nwe-del{background:#fff;border-radius:18px;padding:14px 16px;margin:0 0 12px;font-family:var(--font-sans);box-shadow:0 4px 14px rgba(0,0,0,.04)}
+.nwe-free b{font:600 14px/1.35 var(--font-sans);color:#1d1d1f}
+.nwe-bar{height:7px;background:#efeaea;border-radius:8px;margin-top:10px;overflow:hidden}
+.nwe-bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b8c9,#1d1d1f);border-radius:8px}
+.nwe-del>b{font:600 14px var(--font-sans);color:#1d1d1f}
+.nwe-del select{display:block;width:100%;margin:8px 0 10px;padding:10px 12px;border:1px solid #d9d4d4;border-radius:12px;background:#fff;font:14px var(--font-sans);color:#1d1d1f}
+.nwe-lines div{display:flex;justify-content:space-between;padding:3px 0;font:400 13.5px var(--font-sans);color:#444}
+.nwe-lines .strong{font-weight:700;color:#1d1d1f;font-size:15px;padding-top:7px;margin-top:4px;border-top:1px solid #f0ebeb}
+
+/* ---------- gift options at checkout ---------- */
+.nwe-gift{margin:18px 0 16px;padding:14px 16px;border:1px solid #eee3e6;border-radius:18px;background:linear-gradient(135deg,#fff8fa,#faf6ff);font-family:var(--font-sans)}
+.nwe-gift-o{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font:500 14px/1.35 var(--font-sans);color:#1d1d1f;cursor:pointer}
+.nwe-gift-o input{width:18px;height:18px;margin:1px 0 0;accent-color:#1d1d1f;flex:none}
+.nwe-gift-o small{display:block;font:400 12px/1.4 var(--font-sans);color:#777}
+.nwe-gift-opts{margin:4px 0 0 28px}
+.nwe-gift-opts[hidden]{display:none}
+.nwe-gift textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #ddd5d8;border-radius:12px;padding:10px 12px;font:14px/1.4 var(--font-sans);resize:vertical;background:#fff}
+
+/* ---------- email sign up, above the footer ---------- */
+.nwe-mail{position:relative;overflow:hidden;box-sizing:border-box;max-width:720px;margin:0 auto 26px;padding:24px 20px 20px;border-radius:26px;background:linear-gradient(135deg,#fde9ef 0%,#f3e8f8 55%,#e8eefb 100%);box-shadow:0 10px 30px rgba(60,40,60,.06);text-align:center;font-family:var(--font-sans)}
+.nwe-mail::before,.nwe-mail::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+.nwe-mail::before{width:120px;height:120px;top:-46px;right:-30px}
+.nwe-mail::after{width:70px;height:70px;bottom:-26px;left:-18px}
+.nwe-mail-k{display:inline-block;margin-bottom:8px;padding:4px 11px;border-radius:20px;background:rgba(255,255,255,.8);font:600 11px/1.2 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:#9b2f55}
+.about-section .nwe-mail h3{margin:0 0 6px;font:600 22px/1.25 var(--font-serif);color:#1d1d1f}
+.about-section .nwe-mail p{margin:0 auto 14px;max-width:420px;font:400 13.5px/1.55 var(--font-sans);color:#555}
+.nwe-mail-f{position:relative;display:flex;gap:8px;max-width:460px;margin:0 auto}
+.nwe-mail-f input{flex:1;min-width:0;border:1px solid rgba(0,0,0,.08);border-radius:30px;padding:12px 16px;background:#fff;font:14px var(--font-sans);color:#1d1d1f}
+.nwe-mail-f input:focus{outline:2px solid #1d1d1f;outline-offset:1px}
+.nwe-mail-f button{flex:none;border:0;border-radius:30px;padding:0 20px;background:#1d1d1f;color:#fff;font:600 13.5px var(--font-sans);cursor:pointer}
+.nwe-mail-m{position:relative;display:block;margin-top:10px;font:400 11.5px/1.45 var(--font-sans);color:#777}
+.nwe-mail-m.ok{font-size:14px;font-weight:600;color:#1d1d1f}
+
+/* ---------- our promises: small tiles on phones (laptops unchanged) ---------- */
+@media (max-width:699px){
+ .nw-promise{grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;margin:4px auto 30px;border-radius:22px}
+ .nw-pr{text-align:left;padding:12px 11px;border-radius:16px;background:rgba(255,255,255,.75)}
+ .nw-pr-ic{width:34px;height:34px;margin-bottom:7px}
+ .nw-pr-ic svg{width:19px;height:19px}
+ .about-section .nw-pr h3{margin:0 0 3px;font-size:14.5px;line-height:1.25}
+ .about-section .nw-pr p{max-width:none;margin:0;font-size:11.5px;line-height:1.4;color:#666}
+}
+
+/* ---------- footer: brand card, then link groups (open and close on phones) ---------- */
+.nw-foot{display:grid;gap:16px;margin:26px 0 6px}
+.nw-fbrand{position:relative;overflow:hidden;padding:22px 20px;border-radius:24px;background:linear-gradient(150deg,#fff 0%,#fbf1f4 60%,#f4eefa 100%);box-shadow:0 8px 26px rgba(60,40,60,.06)}
+.nw-fword{display:block;font:italic 400 34px/1 var(--font-serif);color:#1d1d1f;letter-spacing:.01em}
+.about-section .nw-ftag{margin:8px 0 16px;max-width:320px;text-align:left;font:400 13.5px/1.55 var(--font-sans);color:#555}
+.nw-fbrand .nw-fget h3,.nw-fbrand .nw-ffollow h3{margin:0 0 8px!important;font:600 12px/1.2 var(--font-sans)!important;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a!important}
+.nw-fbrand .nw-ffollow{margin-top:16px}
+.nw-fbrand .nw-fsocial a{width:38px;height:38px}
+.nw-fcols{border-top:0!important;padding:0!important;gap:0!important}
+.nw-fcol{border-bottom:1px solid rgba(0,0,0,.08)}
+.nw-fcol summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:15px 4px;cursor:pointer}
+.nw-fcol summary::-webkit-details-marker{display:none}
+.nw-fcol summary::after{content:"";width:8px;height:8px;border-right:1.6px solid #1d1d1f;border-bottom:1.6px solid #1d1d1f;transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}
+.nw-fcol[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.about-section .nw-foot .nw-fcol h3{margin:0;font:600 15px/1.3 var(--font-sans);color:#1d1d1f}
+.nw-fcol ul{padding:0 4px 16px!important}
+@media (min-width:700px){
+ /* laptop: the Newria card on the left and the link groups on the right, opening and closing like on phones */
+ .nw-foot{grid-template-columns:minmax(260px,1fr) 2fr;gap:40px;align-items:start}
+ .nw-fcols{grid-template-columns:1fr!important}
+}
+.product-display-card:not(.cd-open) .nw-exp{display:none}
+
+/* ---------- moving message bar at the top of the home page ---------- */
+body>.nw-ship{overflow:hidden;white-space:nowrap;text-align:left;padding:8px 0}
+.nw-ship-track{display:flex;width:max-content;animation:nwShip var(--nw-dur,24s) linear infinite}
+.nw-ship:hover .nw-ship-track,.nw-ship:focus-within .nw-ship-track{animation-play-state:paused}
+.nw-ship-set{display:flex;flex:none}
+body>.nw-ship .nw-ship-set span{display:inline-flex;align-items:center;padding:0}
+body>.nw-ship span+span::before{content:none}
+body>.nw-ship .nw-ship-set span::after{content:"✦";margin:0 28px;font-size:9px;opacity:.55}
+@keyframes nwShip{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.nw-ship-track{animation:none;width:auto;flex-wrap:wrap;justify-content:center}.nw-ship-set[aria-hidden]{display:none}.nw-ship-set{flex-wrap:wrap;justify-content:center}body>.nw-ship{white-space:normal;text-align:center}}
+
+/* ---------- home page white sections: one professional style (Offers, Best Sellers, New Arrivals, Routine Kits,
+   Recently viewed, Recommended products, Seen on TikTok and Our brands) ---------- */
+#home .nw-sec:is(.nwe-sec,.nw-tok,:has(#nwReco),:has(#nwRecent)),#home .nwe-brandbox{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:26px;box-shadow:0 12px 32px rgba(70,60,45,.06)}
+#home .nwe-brandbox>h2.hm-h{color:var(--text-dark)}
+#home .nw-sec:is(.nwe-sec,.nw-tok,:has(#nwReco),:has(#nwRecent)) .nw-arrows button{border:1px solid #e6e0d6;background:#fff;color:#1d1d1f;transition:background .2s}
+#home .nw-sec:is(.nwe-sec,.nw-tok,:has(#nwReco),:has(#nwRecent)) .nw-arrows button:hover{background:#f4f1ec}
+#home .nw-sec:is(.nwe-sec,:has(#nwReco),:has(#nwRecent)) .nw-card{background:#fff;border:1px solid #ece7df;box-shadow:none;transition:transform .2s,box-shadow .2s}
+#home .nw-sec:is(.nwe-sec,:has(#nwReco),:has(#nwRecent)) .nw-card img,#home .nwe-im,#home .nwe-im img{background:#f7f5f1}
+#home .nwe-kit{background:#fff;border:1px solid #ece7df}
+@media (hover:hover){#home .nw-sec:is(.nwe-sec,:has(#nwReco),:has(#nwRecent)) .nw-card:hover,#home .nwe-kit:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(70,60,45,.08)}}
+#home .nw-tok .tk-sub,#home .nwe-sub{color:#6e6a6c}
+/* Our brands: the five brand tiles inside one white card */
+#home .nwe-brandbox{position:relative;z-index:2;box-sizing:border-box;width:auto;max-width:1240px;margin:20px 16px 0;padding:20px 16px 18px}
+#home .nwe-brandbox>h2.hm-h{margin:0 0 12px!important;padding:0;max-width:none}
+#home .nwe-brandbox>.hm-brands{margin:0;max-width:none}
+@media (min-width:900px){#home .nwe-brandbox{margin:28px auto 0;padding:26px 28px 26px}#home .nwe-brandbox>h2.hm-h{margin-bottom:16px!important}}
+@media (min-width:1272px){#home .nwe-brandbox{width:calc(100% - 32px)}}
+/* less space between the brand strip and our promises (home page only) */
+body.on-home #home .brand-marquee{margin-bottom:0!important}
+body.on-home #about-us{margin-top:0!important;padding-top:0!important}
+/* the Newria logo in the footer card, drawn the same way as the header logo */
+.nw-fbrand .nw-flogo{display:inline-flex;font-size:34px;cursor:default;pointer-events:none;margin:8px 0 2px}
+@media (min-width:900px){.nwe-mail{max-width:540px;padding:20px 22px 16px}}
+/* laptop: product photos on the home page rows stay the same size as on phones (117 x 130), never stretched */
+@media (min-width:700px){
+ #home .nw-rail .nw-card>img{width:117px!important;height:130px!important;align-self:center;object-fit:contain}
+ #home .nwe-card .nwe-im{width:117px;height:130px;align-self:center}
+ #home .nwe-card .nwe-im img{width:117px;height:130px}
+ #home .nwe-kit-ph{justify-content:center}
+ #home .nwe-kit-ph .nwe-im{flex:0 0 95px;width:95px;height:120px}
+ #home .nwe-kit-ph .nwe-im img{width:95px;height:120px}
+}
+
+/* ---------- breadcrumbs and page descriptions on shop pages ---------- */
+.nwe-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px;font:500 12.5px/1.4 var(--font-sans);color:#8a8580}
+.nwe-crumb button{padding:0;border:0;background:none;font:inherit;color:#6b6661;cursor:pointer}
+.nwe-crumb button:hover{color:#1d1d1f;text-decoration:underline;text-underline-offset:2px}
+.nwe-crumb b{font-weight:600;color:#1d1d1f}
+.page-title:has(+ .nwe-pdesc){margin-bottom:0!important}
+.nwe-pdesc{margin:12px 0 18px;max-width:640px;font:400 14px/1.55 var(--font-sans);color:#6b6661}
+/* ---------- checkout: help line instead of the footer ---------- */
+body.checkout-mode #about-us{display:none!important}
+.nwe-help{margin:22px auto 34px;text-align:center;font-family:var(--font-sans)}
+.nwe-help-t{margin:0 0 4px;font:400 14px/1.5 var(--font-sans);color:#6b6661}
+.nwe-help p:last-child{margin:0;display:flex;justify-content:center;align-items:center;gap:8px;font:400 14px var(--font-sans);color:#6b6661}
+.nwe-help button{padding:0;border:0;background:none;font:600 15px var(--font-sans);color:#1d1d1f;text-decoration:none;cursor:pointer}
+.nwe-help button:hover{opacity:.7}
+/* ---------- empty cart and empty search ---------- */
+.nwe-empty{text-align:center;padding:26px 18px 8px;font-family:var(--font-sans)}
+.nwe-empty-ic{font-size:40px}
+.nwe-empty h3{margin:8px 0 4px;font:600 18px var(--font-sans);color:#1d1d1f}
+.nwe-empty p{margin:0 0 14px;color:#6b6661;font-size:14px}
+.nwe-empty button{border:0;border-radius:30px;background:#1d1d1f;color:#fff;padding:11px 22px;font:600 13.5px var(--font-sans);cursor:pointer}
+.nwe-sug{margin-top:20px;text-align:left}
+.nwe-sug h4{margin:0 0 10px;font:600 15px var(--font-sans);color:#1d1d1f}
+.nwe-sug .nw-card{background:#fff;border:1px solid rgba(0,0,0,.06);box-shadow:none}
+@media (min-width:700px){.nwe-sug .nwe-card .nwe-im{width:117px;height:130px;align-self:center}.nwe-sug .nwe-card .nwe-im img{width:117px;height:130px}}
+
+/* pages other than home: the bottom shows only About Us and the Discover, Shipping and Store Policies drop downs */
+body:not(.on-home) #nweMail,body:not(.on-home) .nw-foot .nw-fbrand{display:none!important}
+body:not(.on-home) .nw-foot{grid-template-columns:1fr!important;max-width:720px;margin-left:auto!important;margin-right:auto!important}
+.nwe-held{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#fff7ec;border:1px solid #f3dfc2;color:#7a5a2b;font:500 13.5px/1.5 var(--font-sans)}
+/* product details: delivery date and frequently bought together */
+.nwe-eta{display:flex;gap:8px;align-items:flex-start;margin:12px 0 12px;padding:10px 12px;border-radius:14px;background:#f6f8f5;color:#2f3b2c;font:500 13px/1.45 var(--font-sans)}
+.product-display-card:not(.cd-open) .nwe-eta,.product-display-card:not(.cd-open) .nwe-tog{display:none}
+.nwe-tog{margin:14px 0 6px}
+.nwe-tog h4{margin:0 0 8px;font:600 15px var(--font-sans);color:#1d1d1f}
+/* gift vouchers */
+.nwe-voucher{margin-top:10px}
+.nwe-gv{max-width:620px;margin:0 auto}
+.nwe-gv-card,.nwe-gv-done{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:22px;padding:20px;box-shadow:0 10px 26px rgba(70,60,45,.06)}
+.nwe-gv-card h3,.nwe-gv-done h3{margin:0 0 12px;font:600 17px var(--font-sans);color:#1d1d1f}
+.nwe-gv-amts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.nwe-gv-amt{padding:12px 6px;border-radius:14px;border:1.5px solid #e4e0da;background:#fff;font:600 14px var(--font-sans);color:#1d1d1f;cursor:pointer}
+.nwe-gv-amt.on{border-color:#111;background:#111;color:#fff}
+.nwe-gv-f{display:flex;flex-direction:column;gap:5px;margin:0 0 12px;font:600 12px var(--font-sans);color:#6b6661;letter-spacing:.02em}
+.nwe-gv-in{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #ddd;border-radius:14px;font:15px var(--font-sans);color:#1d1d1f;background:#fff}
+.nwe-gv-small{font:13px/1.5 var(--font-sans);color:#6b6661;margin:6px 0 14px}
+.nwe-gv-buy{width:100%}
+.nwe-gv-msg{font:500 13.5px/1.5 var(--font-sans);color:#b3261e;margin:10px 0 0}.nwe-gv-msg:empty{display:none}
+.nwe-gv-done{text-align:center}.nwe-gv-done dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;max-width:360px;margin:12px auto;font:14px var(--font-sans)}
+.nwe-gv-done dt{color:#6b6661}.nwe-gv-done dd{margin:0;font-weight:600}
+@media (max-width:520px){.nwe-gv-amts{grid-template-columns:repeat(2,1fr)}}
+/* Product cards: the price sits right under the volume on every card (any spare height goes to the bottom of the card) */
+html body .product-display-card:not(.cd-open) .price-row{margin-top:0}
+/* Laptop: the customer profile fills the screen in two columns */
+@media (min-width:960px){
+ #account-profile{columns:2;column-gap:28px}
+ #account-profile > *{break-inside:avoid}
+ #account-profile > .pf-card{max-width:none;width:100%;display:block;margin-left:0;margin-right:0}
+ #account-profile > .pf-continue{display:block;margin-left:auto;margin-right:auto}
+}
+body.nw-gv-on #about-us{display:none!important}
+/* Our brands card: same width and spacing as the other home sections */
+#home section.nwe-brandbox{margin:26px 0 0;width:auto}
+/* Phone checkout: phone number and email each get the full width, so long emails are not cut off */
+@media (max-width:699px){#shippingForm .co-field:has(#shipPhone),#shippingForm .co-field:has(#shipEmail){grid-column:1/-1}}
+/* Phone: the old price always sits under the current price (it used to jump beside it on some cards and under it on others) */
+@media (max-width:699px){html body .product-display-card:not(.cd-open) .price-row .price-tag{order:-2}html body .product-display-card:not(.cd-open) .price-row .nw-was{flex:0 0 100%;margin:0;order:-1}}
+/* Laptop: category, type and brand tiles fill the row instead of leaving one tile alone on a second line */
+@media (min-width:900px){
+ .filter-grid:has(> .filter-card:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .filter-grid:has(> .filter-card:nth-child(5):last-child),.filter-grid:has(> .filter-card:nth-child(15):last-child),.filter-grid:has(> .filter-card:nth-child(20)){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+/* Empty cart suggestions: room for the full product name (three lines) and every card the same height */
+.nwe-sug .nwe-name{-webkit-line-clamp:3;min-height:calc(13px * 1.38 * 3)}
+/* Checkout: payment methods that are switched off in Shop settings are hidden instead of shown greyed out */
+.co-methods .co-method.co-off:not([data-method=cod]):not([data-method=bank]){display:none!important}
+/* View details: share this product */
+.product-display-card:not(.cd-open) .nwe-share{display:none}
+.nwe-share{display:inline-flex;align-items:center;gap:6px;margin:2px 0 12px;padding:7px 14px;border:1px solid rgba(0,0,0,.15);border-radius:999px;background:#fff;color:#1d1d1f;font:600 12.5px var(--font-sans);cursor:pointer}
+.nwe-share:hover{background:#f6f6f6}
+
+/* Phone home page: a little less space between the Newria logo and the search bar */
+@media (max-width:899px){body.on-home header>.nw-hsearch{margin-top:2px!important}}
+/* footer: Read our story (a drop down above Discover) */
+.nw-fstory .nw-story{padding:0 4px 18px;text-align:left}
+.nw-fstory .nw-story p{margin:0 0 12px;font:400 14px/1.65 var(--font-sans);color:#555}
+.nw-fstory .nw-story .nw-story-lede{font:600 16px/1.45 var(--font-sans);color:#1d1d1f}
+.nw-fstory .nw-story h4{margin:16px 0 4px;font:600 14.5px/1.35 var(--font-sans);color:#1d1d1f}
+.nw-fstory .nw-story .nw-story-close{margin-top:16px;color:#1d1d1f}
+.nw-fstory .nw-story,.nw-fstory .nw-story p,.nw-fstory .nw-story h4{text-align:left!important}
+html body #about-us .nw-fstory .nw-story,html body #about-us .nw-fstory .nw-story p,html body #about-us .nw-fstory .nw-story h4{text-align:left!important}
+html body #about-us .nw-fstory .nw-story{display:block!important}
+
+/* ---------- email sign up in the footer card ---------- */
+.nwe-join{margin-top:18px}
+#about-us .nwe-join h3{margin:0 0 6px!important;font:600 12px/1.2 var(--font-sans)!important;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a!important}
+#about-us .nwe-join p{margin:0 0 10px;font:400 13px/1.5 var(--font-sans);color:#555;text-align:left}
+.nwe-join-f{display:flex;gap:8px}
+.nwe-join-f input{flex:1;min-width:0;height:44px;border:1px solid rgba(0,0,0,.14);border-radius:999px;padding:0 16px;font:400 16px var(--font-sans);background:#fff;color:#1d1d1f}
+@media (min-width:900px){.nwe-join-f input{font-size:14px}}
+.nwe-join-f input:focus{outline:2px solid #1d1d1f;outline-offset:1px}
+.nwe-join-f button{flex:none;height:44px;padding:0 20px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:500 14px var(--font-sans);cursor:pointer}
+.nwe-join-f button:disabled{opacity:.6}
+.nwe-join-m{display:block;margin-top:8px;font:400 11.5px/1.45 var(--font-sans);color:#777;text-align:left}
+.nwe-join-m a{color:inherit;text-decoration:none}
+.nwe-join-m.ok{font-size:13.5px;font-weight:600;color:#1d1d1f}
+
+/* footer: the Get in touch email address and WhatsApp number without an underline */
+#about-us .nw-fget a[href^="mailto:"],#about-us .nw-fget a.nw-fline{text-decoration:none!important;border-bottom:0!important}
+
+/* small labels a little easier to read: review count, Volume and the New badge (11px instead of 10px) */
+.nwe-rate small{font-size:11px!important}
+.meta-item>span:first-child{font-size:11px!important}
+.new-badge{font-size:11px!important}
+/* volume sizes: the size always sits in the middle of its box on every phone and laptop (iPhone Safari included) */
+.vol-chips .size-chip,.vol-chips .size-chip-mk{display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;-webkit-appearance:none;appearance:none;box-sizing:border-box;vertical-align:middle}
