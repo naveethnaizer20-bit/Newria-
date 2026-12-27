@@ -303,3 +303,130 @@ html body #about-us .nw-fstory .nw-story{display:block!important}
 .new-badge{font-size:11px!important}
 /* volume sizes: the size always sits in the middle of its box on every phone and laptop (iPhone Safari included) */
 .vol-chips .size-chip,.vol-chips .size-chip-mk{display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;-webkit-appearance:none;appearance:none;box-sizing:border-box;vertical-align:middle}
+/* ===== Update 44 ===== */
+/* Home banner sits right under the category bar, with no gap (phone and laptop) */
+html body #home .home-content>#nwBanner.nwb{margin-top:0!important}
+@media (min-width:600px){html body #home .home-content>#nwBanner.nwb{width:var(--nwb-w,100vw)!important;max-width:none!important;margin-left:0!important;margin-right:0!important;transform:translateX(var(--nwb-x,0px));transition:none!important;border-radius:0!important;box-shadow:none!important;align-self:flex-start;aspect-ratio:auto!important;height:min(440px,calc(var(--nwb-w,100vw) / 3.3))!important;max-height:none!important}html body.on-home #home{padding-top:0!important}}
+/* the banner has no "Shop now" button: the whole banner opens its product or brand */
+.nwb-slide.nwb-link{cursor:pointer}
+/* Our brands: the title sits on the page, only the brand tiles are on the white card */
+html body #home section.nwe-brandbox{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body #home .nwe-brandbox>h2.hm-h{margin:0 0 12px!important;padding:0 4px!important}
+html body #home .nwe-brandbox>.hm-brands{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:26px;box-shadow:0 12px 32px rgba(70,60,45,.06);padding:16px;box-sizing:border-box}
+@media (min-width:900px){html body #home .nwe-brandbox>h2.hm-h{margin-bottom:16px!important}html body #home .nwe-brandbox>.hm-brands{padding:26px 28px}}
+/* See all: no underline */
+.nwe-more{text-decoration:none!important}
+/* Product details: an even gap between the Type and Volume box and the delivery note */
+html body .product-display-card.cd-open .meta-grid{margin-bottom:14px}
+html body .product-display-card.cd-open .nwe-eta{margin-top:0}
+/* Share this product: a small button that fits its words */
+html body .nwe-share{display:inline-flex!important;width:auto!important;max-width:max-content;align-self:flex-start;justify-content:center;flex:0 0 auto;padding:6px 14px;font-size:12.5px}
+/* Pulling the page down: the offer bar stays above the background bubbles */
+body>.nw-ship{position:relative;z-index:1}
+/* brands with no products in that category are not listed */
+.filter-card[hidden],#deskNav .dn-subs button[hidden]{display:none!important}
+/* our promises under the About Us text */
+html body #about-us > #nwPromise{margin-top:24px}
+/* ===== Update 45 ===== */
+/* Laptop: the category menu is one white line across the screen, like on phones */
+@media (min-width:900px){
+ html body header .desk-nav{background:#fff!important;border-top:0!important;margin-top:8px!important;padding:4px 0;border-image:linear-gradient(#fff,#fff) fill 0/0/0 100vmax}
+ html body.on-home>header{padding-bottom:0!important}
+}
+/* the same, even space above and below our promises (About Us text, promises, Get in touch) */
+html body #about-us > #nwPromise{margin-top:28px!important;margin-bottom:28px!important}
+html body #about-us > #nwPromise + #nwFoot{margin-top:0!important}
+@media (min-width:900px){html body #about-us > #nwPromise{margin-top:34px!important;margin-bottom:34px!important}}
+/* Share this product sits in the right corner */
+html body .product-display-card .nwe-share{display:flex!important;width:max-content!important;align-self:flex-end!important;margin-left:auto!important;margin-right:0!important}
+/* ===== Update 46 ===== */
+/* Share this product on the Hide details line, right corner, only in View details */
+html body .product-display-card:not(.cd-open) .nwe-share{display:none!important}
+html body .product-display-card .nw-cdrow > .nwe-share{align-self:center!important;margin:0 0 0 auto!important}
+/* an even space between the Share this product line and the line under it */
+html body .product-display-card.cd-open .nw-cdrow{margin-bottom:14px}
+/* the white menu line a little slimmer, categories still fit inside */
+@media (max-width:899px){html body header .desk-nav{padding-top:2px!important;padding-bottom:2px!important}html body header .desk-nav .dn-link{padding-top:4px!important;padding-bottom:4px!important}}
+@media (min-width:900px){html body header .desk-nav{padding-top:1px!important;padding-bottom:1px!important}html body header .desk-nav .dn-link{padding-top:9px!important;padding-bottom:9px!important}}
+/* home page: white background with the pearl bubbles, the top bar stays grey */
+html:not(.nw-dark) body.on-home{--bg-color:#fff;background:#fff!important}
+html:not(.nw-dark) body.on-home>header{border-image:linear-gradient(#e8e6e1,#e8e6e1) fill 0/0/0 100vmax}
+html:not(.nw-dark) body.on-home .global-bubbles .sphere{background:radial-gradient(circle at 30% 30%,#fff 0%,#f7f4f9 40%,#e6e0ec 100%)!important;box-shadow:14px 24px 40px rgba(60,45,80,.10),inset -10px -12px 24px rgba(205,195,220,.55),inset 6px 8px 16px rgba(255,255,255,.95)!important}
+/* ===== Update 47 ===== */
+.nwe-help p:last-child{flex-wrap:wrap;row-gap:4px}
+/* Send us a message (Contact us) */
+header .contact-btn{position:relative}
+.nwm-dot{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e0314b;color:#fff;font:700 11px/19px var(--font-sans);text-align:center;letter-spacing:0;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.contact-item.nwm-item{position:relative;width:100%;text-align:left;font:inherit;cursor:pointer}
+.contact-item.nwm-item .nwm-dot{top:50%;right:16px;transform:translateY(-50%)}
+.contact-box.nwm-on{max-width:460px;max-height:88vh;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.contact-box.nwm-on>*:not(.nwm-view):not(.contact-close){display:none!important}
+.nwm-view[hidden]{display:none}
+.nwm-view{text-align:left}
+.nwm-top{margin:-4px 0 6px}
+.nwm-back{border:0;background:none;padding:4px 0;font:600 14px var(--font-sans);color:#1d1d1f;cursor:pointer}
+.nwm-title{font-family:var(--font-serif);font-size:24px;font-weight:400;margin:2px 0 4px;text-align:center}
+.nwm-sub{font:400 13px/1.45 var(--font-sans);color:#6b6661;margin:0 0 14px;text-align:center}
+.nwm-list{display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;margin:0 0 14px;padding:2px}
+.nwm-list[hidden]{display:none}
+.nwm-msg{max-width:86%;padding:9px 13px;border-radius:16px;font-family:var(--font-sans)}
+.nwm-msg small{display:block;font-size:11px;color:#86868b;margin-bottom:3px}
+.nwm-msg p{margin:0;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;color:#1d1d1f}
+.nwm-msg.cust{align-self:flex-end;background:#1d1d1f;border-bottom-right-radius:5px}
+.nwm-msg.cust p{color:#fff}.nwm-msg.cust small{color:#c9c4cc}
+.nwm-msg.team{align-self:flex-start;background:#fff;border:1px solid rgba(0,0,0,.08);border-bottom-left-radius:5px}
+.nwm-note{margin:0;font:400 13px/1.45 var(--font-sans);color:#b42318;text-align:center}
+.nwm-note:empty{display:none}
+.nwm-note.ok{color:#1c7a45}
+.nwm-ad-item{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;margin-bottom:10px}
+.nwm-ad-item.new{border-color:#e0314b!important}
+.nwm-ad-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.nwm-ad-top small,.nwm-ad-subj{color:#86868b;font-size:12px}
+.nwm-ad-subj{display:block;margin-top:2px}
+#nwx .nwm-list{max-height:none;margin:12px 0}
+.nwm-reply{width:100%;box-sizing:border-box;border:1px solid #e0dde3;border-radius:12px;padding:12px 14px;font:400 15px var(--font-sans);margin-bottom:10px;resize:vertical}
+html.nw-dark .nwm-msg.team{background:#2b2730!important;border-color:#3a3440!important}
+html.nw-dark .nwm-msg.team p,html.nw-dark .nwm-back,html.nw-dark .nwm-title{color:#f3eff5!important}
+html.nw-dark .nwm-msg.cust{background:#f3eff5!important}
+html.nw-dark .nwm-msg.cust p{color:#141215!important}
+html.nw-dark .nwm-dot{box-shadow:0 0 0 2px #141215}
+/* language picker above Read our story */
+.nw-lang{position:relative;display:inline-flex;align-items:center;margin:0 0 14px;border:1px solid rgba(29,29,31,.22);border-radius:8px;background:transparent;color:#1d1d1f}
+.nw-lang select{-webkit-appearance:none;appearance:none;border:0;background:transparent;color:inherit;font:600 15px var(--font-sans);padding:10px 40px 10px 36px;cursor:pointer;outline:0}
+.nw-lang select:focus-visible{outline:2px solid #1d1d1f;outline-offset:2px;border-radius:8px}
+.nw-lang-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none}
+.nw-lang-ch{position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+html.nw-dark .nw-lang{color:#f3eff5;border-color:rgba(243,239,245,.3)}
+html.nw-dark .nw-lang select{background:transparent!important;color:#f3eff5!important;border:0!important}
+html.nw-dark .nw-lang select option{background:#211e24;color:#f3eff5}
+.nw-lang{align-self:flex-start;justify-self:start;width:max-content;max-width:100%}
+
+/* Send us a message: the form in the Newria look (soft white rounded boxes like the Contact us items) */
+.nwm-form{display:flex;flex-direction:column;gap:10px}
+.nwm-field{display:block;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:22px;padding:10px 18px 9px;text-align:left;cursor:text;transition:border-color .2s ease,box-shadow .2s ease}
+.nwm-field:focus-within{border-color:rgba(29,29,31,.35);box-shadow:0 4px 16px rgba(0,0,0,.05)}
+.nwm-field>small{display:block;font:500 10.5px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:#86868b;margin-bottom:2px}
+.nwm-in{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;padding:2px 0;font:400 16px/1.4 var(--font-sans);color:#1d1d1f;outline:0;-webkit-appearance:none;appearance:none;border-radius:0}
+.nwm-in::placeholder{color:#a3a09b}
+textarea.nwm-in{min-height:110px;resize:vertical}
+.nwm-about{cursor:default}
+.nwm-chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
+.nwm-chip{border:1px solid rgba(29,29,31,.14);background:#faf9fb;color:#1d1d1f;border-radius:30px;padding:7px 13px;font:400 13px var(--font-sans);cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease}
+.nwm-chip.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.nwm-send{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:4px;border:0;border-radius:30px;background:#1d1d1f;color:#fff;padding:14px 20px;font:500 15px var(--font-sans);cursor:pointer;transition:opacity .2s ease}
+.nwm-send:disabled{opacity:.6}
+@media (min-width:900px){.nwm-in{font-size:15px}.nwm-chip:hover{border-color:rgba(29,29,31,.4)}}
+html.nw-dark .nwm-field{background:#211e24!important;border-color:#3a3440!important}
+html.nw-dark .nwm-in{background:transparent!important;border:0!important;color:#f3eff5!important}
+html.nw-dark .nwm-chip{background:#2b2730!important;color:#f3eff5!important;border-color:#4a4350!important}
+html.nw-dark .nwm-chip.on{background:#f3eff5!important;color:#141215!important;border-color:#f3eff5!important}
+html.nw-dark .nwm-send{background:#f3eff5!important;color:#141215!important}
+/* Secure checkout under Place order: the lock sits right beside the words, both centred */
+.nwe-secure{margin:14px 0 0;text-align:center;font-family:var(--font-sans)}
+.nwe-secure-t{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:13px;line-height:1.3;color:#1d1d1f}
+.nwe-secure-t b{font-weight:600;letter-spacing:.01em}
+.nwe-secure-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#f1eef2;color:#1d1d1f;box-shadow:inset 0 0 0 1px rgba(29,29,31,.06)}
+.nwe-secure-s{margin:4px 0 0;font-size:12px;line-height:1.45;color:#86868b}
+html.nw-dark .nwe-secure-t{color:#f3eff5!important}
+html.nw-dark .nwe-secure-ic{background:#2b2730!important;color:#f3eff5!important}
+html.nw-dark .nwe-secure-s{color:#b4adb9!important}

@@ -205,3 +205,17 @@ body:has(.desk-nav .dn-item.open) #nwFire,body:has(.desk-nav .dn-item.open) #nwC
 .nw-fpay b{display:block;color:#1d1d1f;font-weight:600;margin-bottom:6px}
 .nw-fpay-list{display:flex;flex-wrap:wrap;gap:6px}
 .nw-fpay-list i{font-style:normal;font-size:12px;padding:4px 10px;border:1px solid rgba(0,0,0,.12);border-radius:999px;background:#fff;color:#333}
+/* admin Home banner: a laptop photo and a phone photo for each banner, and what it opens */
+.nwb-pv.phone{aspect-ratio:100/104}
+.nwb-pv.laptop{aspect-ratio:3.3/1}
+.nwb-pv.own img.full{padding:0}
+.nwb-two{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0 12px}
+@media (min-width:600px){.nwb-two{grid-template-columns:1.6fr 1fr}}
+.nwb-ph{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.nwb-ph .nwb-prevw{margin:4px 0;max-height:180px}
+.nwb-ph.pho .nwb-prevw{max-width:180px}
+.nwb-none{margin:4px 0;padding:14px;border:1px dashed rgba(0,0,0,.2);border-radius:12px;font-size:12.5px;color:#6b6b70;width:100%;box-sizing:border-box}
+.nwb-size{font-size:11.5px;color:#8a8a8a}
+.nwb-acts,.nwb-opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.nwb-opts .ord-btn.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.nwb-edit .cap{display:block;margin-top:6px}
