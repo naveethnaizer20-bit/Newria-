@@ -36,6 +36,7 @@ function publicSettings() {
   if (products.banners().length) out.banners = products.banners();
   if (Object.keys(products.added()).length) out.added = products.added();
   if (products.removedIds().length) out.removed = products.removedIds();
+  try { out.extras = require('./extras').pub(); } catch (e) { console.error('extras:', e.message); }   /* Admin > Website extras */
   return out;
 }
 
@@ -76,6 +77,7 @@ function saveSettings(b) {
   /* contact and bank details are only changed from the owner safe (saveContact), so they are carried over untouched */
   const old = settings();
   CONTACT.forEach(k => { if (old[k] !== undefined) s[k] = old[k]; });
+  if (old.extras !== undefined) s.extras = old.extras;   /* Admin > Website extras are saved on their own */
   wj('settings.json', s);
   return { settings: s };
 }

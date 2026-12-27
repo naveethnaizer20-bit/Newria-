@@ -117,6 +117,15 @@ function catalog() {
         name: attr('name'), brand: attr('brand'),
         sk: /class="[^"]*\bnw-sk\b/.test(m[0]), sizes: attr('sizes').split(' / ').filter(Boolean) };
     });
+    /* skincare cards built only by js/nw-sk-data.js (no card in the page itself, for example Numbuzin): read from its list so they can be ordered */
+    for (const m of html.matchAll(/var D = (\[\["(?:sk|nb)[\s\S]*?\]\]);/g)) {
+      let list = []; try { list = JSON.parse(m[1]); } catch (e) { continue; }
+      for (const p of list) {
+        if (!Array.isArray(p) || !/^(sk|nb)/.test(p[0]) || c.products[p[0]] || !(Number(p[3]) > 0)) continue;
+        const sizes = String(p[7] || '').split(' / ').filter(Boolean);
+        c.products[p[0]] = { price: Number(p[3]), vol: sizes[0] || '', key: (p[2] + '|' + p[1]).toLowerCase(), name: p[1], brand: p[2], sk: true, sizes };
+      }
+    }
     /* products the owner added in the Admin dashboard */
     for (const [id, a] of Object.entries(added)) c.products[id] = { price: a.price, vol: a.vol || '', key: (a.brand + '|' + a.name).toLowerCase(), name: a.name, brand: a.brand, sk: false, sizes: a.vol ? [a.vol] : [] };
     /* skincare size buttons (js/nw-sk-after.js) and makeup sizes / shades (js/nw-mk-data.js) have their own prices */
@@ -146,7 +155,16 @@ function sameProduct(c, i) {
   return !vol || parts.length < 2 || parts.includes(vol);
 }
 /* the real price of one cart line (id looks like "sk3|100ml|shade"), or 0 if it cannot be found */
+/* the price a customer pays today: an offer saved in Admin > Website extras lowers the list price (see extras.js) */
 function unitPrice(c, id) {
+  const real = listUnitPrice(c, id), ex = extras();
+  const pct = real && ex ? ex.offerPct(String(id).split('|')[0]) : 0;
+  return pct ? ex.sale(real, pct) : real;
+}
+/* a line that came from a routine kit: the list price less the kit saving */
+function linePrice(c, i) { const ex = extras(); return i.kitPct != null && ex ? (listUnitPrice(c, i.id) ? ex.sale(listUnitPrice(c, i.id), i.kitPct) : 0) : unitPrice(c, i.id); }
+function extras() { try { return require('./extras'); } catch (e) { return null; } }
+function listUnitPrice(c, id) {
   const [pid, vol] = String(id).split('|').filter(x => x !== 'pre'), p = c && Object.prototype.hasOwnProperty.call(c.products, pid) ? c.products[pid] : null;
   if (!p) return 0;
   /* a price the owner set in the Admin dashboard wins (see stock.js) */
@@ -194,6 +212,11 @@ function view(o, full) {
     subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, method: o.method, points: o.points || 0, earned: o.earned || 0, reorder: !!o.reorder, test: !!o.test, paid: !!o.paid, paidAt: o.paid ? o.paid.at : 0, paidRef: full && o.paid ? (o.paid.ref || '') : '',
     pointsNote: full ? (o.pointsNote || '') : '',
     checkNote: full ? (o.checkNote || '') : '',
+    giftFee: o.gift ? (o.gift.fee || 0) : 0,   /* gift wrap, shown on the e-receipt */
+    voucherPaid: o.voucher ? o.voucher.amount : 0, voucherCode: o.voucher ? o.voucher.code : '',   /* paid with a gift voucher */
+    kind: o.kind || '', giftVoucher: o.kind === 'voucher' && full ? vouchers().buyerView(vouchers().forOrder(o.no)) : null,   /* the code only in the buyer's own My orders, never in Track my order */
+    gift: full && o.gift ? o.gift : null,
+    firstCod: full ? !!o.firstCod : false, shared: full && o.shared ? o.shared : null,
     courier: o.courier || '', tracking: o.tracking || '',
     request: o.request ? { type: o.request.type, state: o.request.state, at: o.request.at, reason: full ? o.request.reason : '', answer: o.request.answer || '' } : null,
     shipping: full ? o.shipping : { name: String((o.shipping || {}).name || '').split(' ')[0], city: (o.shipping || {}).city || '', district: (o.shipping || {}).district || '' },
@@ -202,16 +225,20 @@ function view(o, full) {
   return v;
 }
 function slips() { return require('./slips'); }
+function vouchers() { return require('./vouchers'); }
 /* owner and staff: the order with the AI checks of its payment slips */
-function adminView(o) { const v = view(o, true); v.slips = (o.slips || []).map(slips().adminSlip); return v; }
+function adminView(o) { const v = view(o, true); if (o.kind === 'voucher') v.giftVoucher = vouchers().adminView(vouchers().forOrder(o.no)) || null; v.slips = (o.slips || []).map(slips().adminSlip); return v; }
 
 const WELCOME = 'FIRST ORDER', WELCOME_PCT = 10;
 /* signed-in customer (not owner or staff) with no earlier order under this account, phone number or email */
-function firstOrder(d, user, phone, email) {
+function firstOrder(d, user, phone, email, ship) {
   if (!user || isAdmin(user)) return false;
-  const em = String(email || user.email || '').toLowerCase();
-  return !d.orders.some(x => x.status !== 'cancelled' && !x.test && (x.userId === String(user.id) || (phone && x.phone === phone) || (em && x.email === em)));
+  const em = String(email || user.email || '').toLowerCase(), addr = addrKey(ship);
+  return !d.orders.some(x => x.status !== 'cancelled' && !x.test && x.kind !== 'voucher' && (x.userId === String(user.id) || (phone && x.phone === phone) || (em && x.email === em) || (addr && addrKey(x.shipping) === addr)));
 }
+/* the same street address and city, whatever the spacing or capitals (used so the first order discount is once per home) */
+function addrKey(s) { const nz = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); s = s || {}; return nz(s.address1).length > 5 ? nz(s.address1) + '|' + nz(s.city) : ''; }
+const COD_LIMIT = 20000;   /* cash on delivery only for orders under this amount to pay (same as js/app-01.js) */
 const REORDER_POINTS = 100;   /* Never run out: points for a one tap reorder */
 
 /* ---------- the supplier order list (owner and staff only) ----------
@@ -251,6 +278,22 @@ module.exports = async function handleOrders(req, res, user) {
         img: /^data:/.test(String(i.img || '')) ? '' : str(i.img, 300)
       })).filter(i => i.name);
       if (!items.length) return send(res, 400, { error: 'The order has no items.' });
+      /* a routine kit (id "kit-<kit id>") is packed as its products, each at the kit price */
+      if (items.some(i => /^kit-/.test(i.id))) {
+        const cat = catalog(), ex = extras(), out = [];
+        for (const i of items) {
+          if (!/^kit-/.test(i.id)) { out.push(i); continue; }
+          const k = ex && ex.kit(i.id.slice(4));
+          if (!k || !cat) return send(res, 409, { error: 'The ' + i.name + ' is no longer available. Please remove it from your bag.' });
+          for (const pid of k.ids) {
+            const p = cat.products[pid];
+            if (!p) return send(res, 409, { error: 'The ' + i.name + ' is no longer available. Please remove it from your bag.' });
+            const list = listUnitPrice(cat, pid);
+            out.push({ id: pid, name: unescapeHtml(p.name) + ' · ' + k.name, brand: unescapeHtml(p.brand), price: list ? ex.sale(list, k.pct) : 0, qty: i.qty, img: '', kitPct: k.pct });
+          }
+        }
+        items.splice(0, items.length, ...out);
+      }
       const s = o.shipping || {};
       const d = read();
       const same = d.orders.find(x => x.no === no);
@@ -269,7 +312,7 @@ module.exports = async function handleOrders(req, res, user) {
         const help = ' Please contact us on Instagram (@newria.lk) and we will help you.';
         const ph = digits(s.phone).slice(-9), em = str(s.email || (user && user.email), 200).toLowerCase();
         if (ph.length < 9) return send(res, 400, { error: 'Please check your phone number.' });
-        const recent = d.orders.filter(x => !x.test && now - x.at < 864e5 && (String(x.phone || '').slice(-9) === ph || (em && x.email === em)));
+        const recent = d.orders.filter(x => !x.test && x.kind !== 'voucher' && now - x.at < 864e5 && (String(x.phone || '').slice(-9) === ph || (em && x.email === em)));
         if (recent.length >= 5 || recent.filter(x => now - x.at < 3600e3).length >= 3) return send(res, 429, { error: 'You have placed several orders in a short time.' + help });
         const shop = catalog(), pid = i => i.id.split('|')[0];
         if (shop && Object.keys(shop.products).length) {
@@ -286,22 +329,31 @@ module.exports = async function handleOrders(req, res, user) {
       if (off) return send(res, 409, { error: off.name + ' is no longer in our shop. Please remove it from your cart.' });
       const gone = stock() && stock().unavailable(items);
       if (gone) return send(res, 409, { error: gone + ' is out of stock.', unavailable: true });
+      const held = stock() && stock().heldElsewhere && stock().heldElsewhere(items, o.hold);
+      if (held) return send(res, 409, { error: 'Another customer is checking out the last ' + held + ' right now. It is kept for them for up to 10 minutes, so please try again shortly.', held: true });
+      /* a gift voucher code: checked now, taken off the voucher only when the order is saved below */
+      const vcode = str(o.voucher, 40);
+      if (vcode) {
+        const vc = vouchers().check(vcode);
+        if (vc.error) return send(res, 409, { error: vc.error, voucher: true });
+      }
       /* points used at checkout: only for signed-in customers, never more than they have or than the items cost */
       let pointsUsed = 0;
       const c = catalog(), warn = [];
       /* customers only: never take an order whose price or product cannot be confirmed, or one that costs more than they were shown */
       if (!isAdmin(user) && c && Object.keys(c.products).length) {
         for (const i of items) {
-          const real = unitPrice(c, i.id);
+          const real = linePrice(c, i);
           if (!real || !sameProduct(c, i)) return send(res, 409, { error: 'We could not confirm the price of ' + i.name + '. Please remove it from your bag, refresh the page and add it again.' });
           if (real > i.price) return send(res, 409, { error: 'The price of ' + i.name + ' is now LKR ' + real.toLocaleString('en-US') + '. Please refresh the page and check your bag.' });
         }
       }
       items.forEach(i => {
-        const real = unitPrice(c, i.id);
+        const real = linePrice(c, i);
         if (!real) warn.push('Price of "' + i.name + '" could not be checked.');
         else if (real !== i.price) { warn.push('Price of "' + i.name + '" was sent as Rs ' + i.price + ', the real price is Rs ' + real + '.'); i.price = real; }
       });
+      items.forEach(i => { delete i.kitPct; });
       const subtotal = items.reduce((t, i) => t + i.price * i.qty, 0);
       /* discount: a real code, once per customer */
       let discount = 0, discountCode = str(o.discountCode, 30).toUpperCase();
@@ -311,7 +363,7 @@ module.exports = async function handleOrders(req, res, user) {
       const used = d.orders.some(x => x.status !== 'cancelled' && !x.test && x.discount > 0 && x.discountCode !== WELCOME &&
         ((user && x.userId === String(user.id)) || (phone && x.phone === phone) || (email && x.email === email)));
       /* first order of a customer with an account: 10% off the whole bill (worked out below); codes are not added on top */
-      const welcome = firstOrder(d, user, phone, email);
+      const welcome = firstOrder(d, user, phone, email, s);
       if (welcome) discountCode = WELCOME;
       else if (pct && (!used || isAdmin(user))) discount = Math.round(subtotal * pct / 100);
       else {
@@ -335,13 +387,44 @@ module.exports = async function handleOrders(req, res, user) {
         reorder = had && !recentBonus;
       }
       if (welcome) discount = Math.round((subtotal - pointsUsed + delivery) * WELCOME_PCT / 100);
-      const total = subtotal - discount - pointsUsed + delivery;
+      const ex = extras(), gift = ex ? ex.giftFor(o.gift) : null, giftFee = ex ? ex.giftFee(o.gift) : 0;   /* gift options (Admin > Website extras) */
+      const before = subtotal - discount - pointsUsed + delivery + giftFee;
+      /* gift voucher: how much of the bill it pays (taken off the voucher below, once nothing else can stop the order) */
+      const vprev = vcode ? vouchers().check(vcode) : null;
+      const vpay = vprev && vprev.ok ? Math.min(vprev.balance, before) : 0;
+      const total = before - vpay;   /* what the customer still pays */
+      const method = total === 0 && vpay ? 'voucher' : str(o.method, 20);
+      const undo = () => { if (pointsUsed && user) addPoints(String(user.id), pointsUsed, 'returned', no); };
+      if (method === 'cod' && !test && total >= COD_LIMIT) { undo(); return send(res, 400, { error: 'Cash on delivery is only for orders under LKR ' + COD_LIMIT.toLocaleString('en-US') + '. Please choose bank transfer.' }); }
+      let vused = null;
+      if (vcode) {
+        const u = vouchers().use(vcode, before, no);
+        if (u.error) { undo(); return send(res, 409, { error: u.error, voucher: true }); }
+        if (u.used !== vpay) { vouchers().giveBack(no); undo(); return send(res, 409, { error: 'Your gift voucher balance changed. Please check your order again.', voucher: true }); }
+        vused = { id: u.id, code: u.masked, amount: u.used };
+      }
       if (total !== num(o.total)) warn.push('The customer saw a total of Rs ' + num(o.total) + ', the correct total is Rs ' + total + '.');
-      const st = stock(); if (st) st.adjust(items, -1);
+      const st = stock(); if (st) { st.adjust(items, -1); if (st.letGo) st.letGo(o.hold); }
+      /* for the team: a customer's first cash on delivery order (call to confirm before sending) and
+         other accounts that used the same phone number or address (people collecting points with extra accounts) */
+      const nz = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const mine = x => (user && x.userId === String(user.id)) || (phone && x.phone === phone) || (email && x.email === email);
+      const firstCod = method === 'cod' && !test && !d.orders.some(x => !x.test && x.status === 'delivered' && mine(x));
+      const addr = nz(s.address1).length > 5 ? nz(s.address1) + '|' + nz(s.city) : '';
+      const others = {};
+      if (!test) d.orders.forEach(x => {
+        if (x.test || !x.userId || (user && x.userId === String(user.id))) return;
+        const xa = nz((x.shipping || {}).address1).length > 5 ? nz((x.shipping || {}).address1) + '|' + nz((x.shipping || {}).city) : '';
+        if ((phone && x.phone === phone) || (addr && xa === addr)) others[x.userId] = x.email || x.userId;
+      });
+      const shared = Object.values(others).slice(0, 5);
       d.orders.push({
         no, at: now, userId: user ? String(user.id) : '', email: str(s.email || (user && user.email), 200).toLowerCase(), phone: digits(s.phone),
-        items, subtotal, discount, discountCode, delivery, total, checkNote: warn.join(' ').slice(0, 800), method: str(o.method, 20),
+        items, subtotal, discount, discountCode, delivery, total, checkNote: warn.join(' ').slice(0, 800), method,
+        voucher: vused || undefined,
         shipping: { name: str(s.name, 100), phone: str(s.phone, 30), email: str(s.email, 200), address1: str(s.address1, 200), address2: str(s.address2, 200), city: str(s.city, 80), district: str(s.district, 60), postal: str(s.postal, 12), notes: str(s.notes, 400) },
+        gift: gift ? Object.assign({ fee: giftFee }, gift) : undefined,
+        firstCod: firstCod || undefined, shared: shared.length ? shared : undefined,
         status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: pointsUsed, reorder, test,
         list: listDay(now, cutoff()),   /* which day's supplier list it is on; never sent to the customer */
         pointsNote: want && pointsUsed < want ? 'Customer asked to use ' + want + ' points but had ' + pointsUsed + '.' : ''
@@ -350,7 +433,7 @@ module.exports = async function handleOrders(req, res, user) {
       write(d);
       const placed = d.orders.find(x => x.no === no);
       mail.order(placed, 'placed');
-      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Your e-receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
+      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Your receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
       mail.ownerOrder(placed);
       return send(res, 200, { ok: true, no, reorder });
     }
@@ -368,7 +451,42 @@ module.exports = async function handleOrders(req, res, user) {
 
     if (!user) return send(res, 401, { error: 'Please log in first.' });
 
-    if (action === 'welcome') return send(res, 200, { eligible: firstOrder(read(), user, '', ''), percent: WELCOME_PCT });
+    if (action === 'voucherBuy') {
+      /* buy a gift voucher: saved as a bank transfer order; the voucher switches on only when the team marks it paid */
+      if (limited('vb:' + user.id, 5, 3600e3)) return send(res, 429, { error: 'Too many tries. Please try again later.' });
+      const ex = extras();
+      if (!ex || !ex.vouchersOn()) return send(res, 403, { error: 'Gift vouchers are not available right now.' });
+      const V = vouchers(), amount = Math.round(num(body.amount));
+      if (!V.okAmount(amount)) return send(res, 400, { error: 'Choose an amount from LKR ' + V.MIN.toLocaleString('en-US') + ' to LKR ' + V.MAX.toLocaleString('en-US') + ' in steps of ' + V.STEP + '.' });
+      const phone = digits(body.phone || user.phone);
+      if (phone.length < 9) return send(res, 400, { error: 'Please add your phone number.' });
+      const stop = control.canOrder({ email: user.email, phone, method: 'bank', user, test: isAdmin(user) });
+      if (stop) return send(res, 403, { error: stop });
+      const d = read(), now = Date.now();
+      const waiting = d.orders.filter(x => x.kind === 'voucher' && x.userId === String(user.id) && !x.paid && x.status !== 'cancelled');
+      if (waiting.length >= 3) return send(res, 429, { error: 'You have 3 gift vouchers waiting for payment. Please pay for those first or contact Newria.' });
+      const day = new Date(now + 5.5 * 3600e3).toISOString().slice(2, 10).replace(/-/g, '');
+      let no; do { no = '#NW' + day + require('crypto').randomBytes(4).readUInt32BE(0).toString(36).toUpperCase().padStart(5, '0').slice(-5); } while (d.orders.some(x => x.no === no));
+      const test = isAdmin(user);
+      const v = V.create(no, amount, { userId: user.id, to: body.to, from: body.from, message: body.message });
+      d.orders.push({
+        no, at: now, kind: 'voucher', userId: String(user.id), email: String(user.email || '').toLowerCase(), phone,
+        items: [{ id: 'voucher', name: 'Newria gift voucher', brand: 'Newria', price: amount, qty: 1, img: '' }],
+        subtotal: amount, discount: 0, discountCode: '', delivery: 0, total: amount, checkNote: '', method: 'bank',
+        shipping: { name: str(user.name, 100), phone: str(body.phone || user.phone, 30), email: str(user.email, 200), address1: '', address2: '', city: '', district: '', postal: '', notes: v.to ? 'Gift voucher for ' + v.to : '' },
+        status: 'placed', history: [{ s: 'placed', at: now }], note: '', points: 0, reorder: false, test, list: ''
+      });
+      write(d);
+      const placed = d.orders.find(x => x.no === no);
+      mail.ownerOrder(placed);
+      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Gift voucher order ' + no, text: 'Transfer LKR ' + amount.toLocaleString('en-US') + ' and upload your slip. Your voucher code appears in My orders once Newria confirms the payment.', no, go: 'orders' });
+      return send(res, 200, { ok: true, no, amount });
+    }
+
+    if (action === 'welcome') {
+      const sh = body.shipping && typeof body.shipping === 'object' ? body.shipping : {};
+      return send(res, 200, { eligible: firstOrder(read(), user, digits(sh.phone), str(sh.email, 200).toLowerCase(), { address1: str(sh.address1, 200), city: str(sh.city, 80) }), percent: WELCOME_PCT });
+    }
 
     if (action === 'points') {
       const u = readPts().users[String(user.id)] || { points: 0, log: [] };
@@ -433,7 +551,7 @@ module.exports = async function handleOrders(req, res, user) {
 
     if (action === 'supplier') {
       const time = cutoff(), current = listDay(Date.now(), time);
-      const all = read().orders.filter(o => o.status !== 'cancelled').map(o => ({ o, day: o.list || listDay(o.at, time) }));
+      const all = read().orders.filter(o => o.status !== 'cancelled' && o.kind !== 'voucher').map(o => ({ o, day: o.list || listDay(o.at, time) }));
       /* the last 7 days are always listed; any other earlier day can be picked by date */
       const recent = [1, 2, 3, 4, 5, 6, 7].map(n => new Date(Date.parse(current + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10));
       const asked = /^\d{4}-\d{2}-\d{2}$/.test(body.day) && !isNaN(Date.parse(body.day)) && body.day <= current ? body.day : '';
@@ -499,6 +617,7 @@ module.exports = async function handleOrders(req, res, user) {
       }
       const tell = o.tell; delete o.tell;
       write(d);
+      if (o.kind === 'voucher') { if (o.paid) vouchers().paid(o.no, user.email); else vouchers().unpaid(o.no, user.email); }   /* the gift voucher switches on only when its payment is confirmed */
       control.log(user.email, o.no + ': payment ' + (o.paid ? 'marked received' : 'mark removed'));
       if (tell) { mail.order(o, 'confirmed'); tellCustomer(o, 'confirmed'); }
       return send(res, 200, { ok: true, order: adminView(o) });
@@ -517,14 +636,17 @@ module.exports = async function handleOrders(req, res, user) {
         o.status = st; o.history = (o.history || []).concat({ s: st, at: Date.now() });
         const stk = stock();
         if (st === 'cancelled' && was !== 'cancelled') {
+          if (o.voucher) vouchers().giveBack(o.no);                       /* money paid with a gift voucher goes back onto it */
+          if (o.kind === 'voucher') vouchers().cancelled(o.no, user.email); /* a cancelled voucher order cancels the voucher */
           if (stk) stk.adjust(o.items, +1);
           if (o.userId && o.points) addPoints(o.userId, o.points, 'returned', o.no);
           if (o.userId && o.earned) { addPoints(o.userId, -o.earned, 'reversed', o.no); o.earned = 0; }
         } else if (was === 'cancelled' && st !== 'cancelled') {
+          if (o.voucher) { const short = vouchers().takeAgain(o.no); if (short) o.note = (o.note ? o.note + ' ' : '') + 'Gift voucher could not cover LKR ' + short + ' again after reopening: collect it from the customer.'; }
           if (stk) stk.adjust(o.items, -1);
           if (o.userId && o.points) o.points = -addPoints(o.userId, -o.points, 'used', o.no);
         }
-        if (st === 'delivered' && o.userId && !o.earned && !o.test) { const pts = Math.floor(Math.max(0, num(o.subtotal) - num(o.discount) - num(o.points)) / POINT_EVERY); o.earned = addPoints(o.userId, o.reorder ? Math.max(pts, REORDER_POINTS) : pts, o.reorder ? 'reorder' : 'earned', o.no); }
+        if (st === 'delivered' && o.userId && !o.earned && !o.test && o.kind !== 'voucher') { const pts = Math.floor(Math.max(0, num(o.subtotal) - num(o.discount) - num(o.points)) / POINT_EVERY); o.earned = addPoints(o.userId, o.reorder ? Math.max(pts, REORDER_POINTS) : pts, o.reorder ? 'reorder' : 'earned', o.no); }
       }
       if (body.note !== undefined) o.note = str(body.note, 300);
       if (st === 'cancelled' && o.request && o.request.type === 'cancel' && o.request.state === 'open') o.request.state = 'approved';
@@ -549,3 +671,4 @@ module.exports.readPts = readPts;
 module.exports.awardChallenge = awardChallenge;   /* used by badges.js */
 module.exports.REORDER_POINTS = 100;
 module.exports.catalog = catalog;
+module.exports.listUnitPrice = (c, id) => listUnitPrice(c, id);   /* used by admin.js for the profit view */

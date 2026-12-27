@@ -6,6 +6,7 @@
  *   POST /api/stock { action: 'set', key, qty }             admins: set the stock (qty empty or null = stop tracking this product)
  *   POST /api/stock { action: 'waitlist' }                  admins: everyone waiting, per product
  *   POST /api/stock { action: 'clearwait', key }            admins: empty one product's waitlist
+ *   POST /api/stock { action: 'hold', who, items }  anyone at checkout: keeps the items for this customer for 10 minutes (see holds below)
  * <key> = brand + product name, lower case, letters and numbers only (same key as reviews).
  * Saved in DATA_DIR/stock.json. Orders take stock automatically (see orders.js); cancelling an order puts it back.
  */
@@ -74,6 +75,47 @@ function unavailable(items) {
   return hit ? hit.name : '';
 }
 
+/* Holds: while a customer is checking out, the items in their cart are kept for them for 10 minutes,
+   so two people cannot both pay for the last one. Kept in memory only (a restart simply clears them).
+   A hold only matters when other customers' holds use up the stock that is left; with no holds nothing changes. */
+const HOLD_MS = 10 * 60e3;
+const HOLD_MAX = 30 * 60e3;   /* one checkout can keep items for 30 minutes at most, then the hold stops even if it is renewed */
+const PER_IP = 3;             /* at most 3 checkouts holding items from one internet address; a new one replaces the oldest */
+const holds = new Map();   /* who -> { until, first, ip, items: { key: qty } } */
+function sweep() { const now = Date.now(); for (const [w, h] of holds) if (h.until < now) holds.delete(w); }
+function heldByOthers(k, who) { sweep(); let n = 0; for (const [w, h] of holds) if (w !== who) n += h.items[k] || 0; return n; }
+const cleanWho = w => String(w || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+/* the first item another customer is holding the last of, or '' */
+function heldElsewhere(items, who) {
+  const s = read().stock, want = {};
+  (items || []).forEach(i => { const k = itemKey(i); want[k] = (want[k] || 0) + (Number(i.qty) || 1); });
+  const hit = (items || []).find(i => {
+    const k = itemKey(i), q = s[k];
+    if (typeof q !== 'number' || q <= 0 || s['avw' + k] === 2) return false;
+    const other = heldByOthers(k, cleanWho(who));
+    return other > 0 && want[k] > q - other;
+  });
+  return hit ? hit.name : '';
+}
+function hold(who, items, ip) {
+  who = cleanWho(who); if (who.length < 8) return '';
+  sweep();
+  const was = holds.get(who), first = was ? was.first : Date.now();
+  if (Date.now() - first > HOLD_MAX) { holds.delete(who); return heldElsewhere(items, who); }   /* this checkout has kept its items long enough */
+  if (!was && ip) {
+    const mineIp = [...holds.entries()].filter(([w, h]) => h.ip === ip).sort((a, b) => a[1].first - b[1].first);
+    while (mineIp.length >= PER_IP) holds.delete(mineIp.shift()[0]);
+  }
+  const taken = heldElsewhere(items, who);
+  const mine = {};
+  (items || []).slice(0, 60).forEach(i => { const k = itemKey(i); if (k) mine[k] = (mine[k] || 0) + Math.max(1, Math.min(50, Number(i.qty) || 1)); });
+  if (taken) return taken;
+  holds.set(who, { until: Math.min(Date.now() + HOLD_MS, first + HOLD_MAX), first, ip: ip || '', items: mine });
+  if (holds.size > 5000) sweep();
+  return '';
+}
+function letGo(who) { holds.delete(cleanWho(who)); }
+
 function sold() {
   const out = {};
   try {
@@ -113,6 +155,15 @@ async function handleStock(req, res, user) {
       d.wait[key] = list.slice(-500);
       write(d);
       return send(res, 200, { ok: true });
+    }
+
+    if (body.action === 'hold') {
+      const ip = require('./ip')(req);
+      if (limited('sh:' + ip, 60, 3600e3)) return send(res, 429, { error: 'Too many requests. Please try again later.' });
+      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60).map(i => ({ brand: String(i && i.brand || '').slice(0, 80), name: String(i && i.name || '').slice(0, 200), qty: Number(i && i.qty) || 1 }));
+      if (body.release) { letGo(body.who); return send(res, 200, { ok: true }); }
+      const taken = hold(body.who, items, ip);
+      return send(res, 200, { ok: true, taken, minutes: HOLD_MS / 60e3 });
     }
 
     if (!isAdmin(user)) return send(res, 403, { error: 'Admins only.' });
@@ -168,6 +219,8 @@ async function handleStock(req, res, user) {
 }
 module.exports = handleStock;
 module.exports.adjust = adjust;
+module.exports.heldElsewhere = heldElsewhere;
+module.exports.letGo = letGo;
 module.exports.itemKey = itemKey;
 module.exports.unavailable = unavailable;
 module.exports.prices = prices;

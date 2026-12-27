@@ -38,13 +38,16 @@ function order(o, kind) {
   const first = clean(String((o.shipping || {}).name || '').split(' ')[0], 30);
   const lines = ['Hi ' + (first || 'there') + ',', SUBJECT[kind] + '. Order number: ' + o.no];
   if (kind === 'placed') {
-    lines.push('E-RECEIPT', 'Date: ' + new Date(o.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Colombo' }), 'Payment: ' + ({ cod: 'Cash on delivery', bank: 'Bank transfer', card: 'Card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method] || clean(o.method, 20)));
+    lines.push('E-RECEIPT', 'Date: ' + new Date(o.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Colombo' }), 'Payment: ' + ({ cod: 'Cash on delivery', bank: 'Bank transfer', card: 'Card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy', voucher: 'Gift voucher' }[o.method] || clean(o.method, 20)));
     (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160) + ' = ' + money(i.price * i.qty)));
     if (o.subtotal) lines.push('Subtotal: ' + money(o.subtotal));
     if (o.discount) lines.push('Discount: ' + money(o.discount));
     if (o.points) lines.push('Points used: ' + o.points);
-    lines.push('Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'), 'Total: ' + money(o.total));
-    lines.push(o.method === 'bank' ? 'Please send us your transfer slip with your order number. We confirm the order once the payment is received.' : 'Please keep the amount ready for the delivery rider.');
+    lines.push('Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'));
+    if (o.gift && o.gift.fee) lines.push('Gift wrap: ' + money(o.gift.fee));
+    if (o.voucher && o.voucher.amount) lines.push('Paid with gift voucher: ' + money(o.voucher.amount));
+    lines.push('Total: ' + money(o.total));
+    lines.push(o.method === 'voucher' ? 'Your gift voucher paid for the whole order. We will confirm it soon.' : o.method === 'bank' ? 'Please send us your transfer slip with your order number. We confirm the order once the payment is received.' : 'Please keep the amount ready for the delivery rider.');
   }
   if (kind === 'shipped' && o.tracking) lines.push((o.courier ? 'Courier: ' + o.courier + '. ' : '') + 'Tracking number: ' + o.tracking);
   if ((kind === 'approved' || kind === 'declined') && o.request) lines.push('Your request to ' + o.request.type + ' this order was ' + kind + '.' + (kind === 'approved' && o.request.type === 'return' ? ' We will contact you to arrange it.' : ''));
@@ -54,7 +57,7 @@ function order(o, kind) {
   const to = o.email || (o.shipping || {}).email;
   /* order confirmations can be asked for by anyone who places an order, so they are capped per address and for the whole shop */
   if (kind === 'placed' && !(isEmail(to) && underDaily('to:' + String(to).toLowerCase(), 5) && underDaily('confirmations', 150))) return;
-  send(to, (kind === 'placed' ? 'Your Newria e-receipt' : SUBJECT[kind]) + ' ' + o.no, lines);
+  send(to, (kind === 'placed' ? 'Your Newria receipt' : SUBJECT[kind]) + ' ' + o.no, lines);
 }
 
 /* the new order email to the shop */
@@ -64,7 +67,8 @@ function ownerOrder(o) {
   const lines = ['New order ' + o.no + (o.test ? ' (test order)' : ''), 'Payment: ' + (o.method === 'cod' ? 'Cash on delivery' : o.method === 'bank' ? 'Bank transfer' : clean(o.method, 20))];
   (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160) + ' @ ' + money(i.price)));
   lines.push('Subtotal: ' + money(o.subtotal), 'Discount: ' + (o.discount ? money(o.discount) + ' (' + clean(o.discountCode, 30) + ')' : 'None'), 'Points used: ' + (o.points || 'None'),
-    'Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'), 'Total: ' + money(o.total),
+    'Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'), 'Gift wrap: ' + (o.gift && o.gift.fee ? money(o.gift.fee) : 'None'), (o.voucher && o.voucher.amount ? 'Paid with gift voucher ' + o.voucher.code + ': ' + money(o.voucher.amount) : 'Gift voucher: None'), 'Total: ' + money(o.total),
+    'Gift: ' + (o.gift ? [o.gift.wrap ? 'wrap it' : '', o.gift.hide ? 'no prices on the packing slip' : '', o.gift.note ? 'note: ' + clean(o.gift.note, 300) : ''].filter(Boolean).join(', ') : 'No'),
     'Customer: ' + clean(s.name, 100), 'Phone: ' + clean(s.phone, 30), 'Email: ' + (isEmail(s.email) ? s.email : 'not given'),
     'Address: ' + clean([s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).join(', '), 500), 'Customer note: ' + (clean(s.notes, 300) || 'None'));
   if (o.checkNote) lines.push('Please check: ' + String(o.checkNote).replace(/[<>]/g, ' '));

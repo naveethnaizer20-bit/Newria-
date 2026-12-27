@@ -122,7 +122,7 @@ module.exports = async function buddy(req, res, user, accounts) {
     if (u.buddy) return send(res, 409, { error: 'You already have a routine buddy. Remove them first to ask someone new.' });
     if (to === String(user.email || '').toLowerCase() || samePhone(to, user.phone)) return send(res, 400, { error: 'That is your own account 😊 Type your friend’s email or phone number.' });
     const today = dayKey(now0); if (u.findDay !== today) { u.findDay = today; u.findCount = 0; }
-    if ((u.findCount || 0) >= 10) return send(res, 429, { error: 'You can search up to 10 times a day. Please try again tomorrow, or share your buddy code.' });
+    if ((u.findCount || 0) >= 10) return send(res, 429, { error: 'You can search up to 10 times a day. Please try again tomorrow or share your buddy code.' });
     u.findCount = (u.findCount || 0) + 1;
     if (!save()) return;
     const list = typeof accounts === 'function' ? accounts() : [];

@@ -83,7 +83,7 @@ async function handle(req, res, user, host) {
       const t = open.get(String(b.token || ''));
       if (!t || t.uid !== uid || t.until < Date.now()) return send(res, 403, { error: 'Please open the safe again.' });
       const gone = host.revoke(String(b.device || ''), req);
-      if (!gone) return send(res, 404, { error: 'That device is already signed out, or it is this one.' });
+      if (!gone) return send(res, 404, { error: 'That device is already signed out or it is this one.' });
       control.logSafe(user.email, 'Removed admin access from a device of ' + gone);
       return send(res, 200, { ok: true, devices: devices() });
     }

@@ -407,7 +407,20 @@ const slug = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, 
 const key = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const brandName = b => ({ roundlab: 'Round Lab', elfcosmetics: 'e.l.f.', romnd: 'Rom&nd' })[key(b)] || b;
 const lkr = n => 'LKR ' + Number(n).toLocaleString('en-US');
-const ld = o => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
+/* the website's writing style on every Google page: no comma before "and" or "or" and no hyphens or dashes joining words
+   (brand and product names keep their own spelling: only words in small letters are joined back) */
+const tidyText = t => String(t).replace(/(\w), (and|or) /g, '$1 $2 ').replace(/\bbuild-up\b/g, 'buildup').replace(/\b([a-z]{2,})-(?=[a-z]{2,}\b)/g, '$1 ').replace(/(\d) ?[\u2013\u2014] ?(\d)/g, '$1 to $2').replace(/ [\u2013\u2014] /g, ', ');
+const TIDY_SKIP = new Set(['url', '@id', 'image', 'logo', 'sameAs', '@context', '@type', 'sku', 'item', 'priceCurrency', 'itemCondition', 'availability']);
+const tidyJson = o => Array.isArray(o) ? o.map(tidyJson) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, TIDY_SKIP.has(k) ? v : tidyJson(v)])) : typeof o === 'string' && !/^https?:/.test(o) ? tidyText(o) : o;
+function tidy(h) {
+  return String(h).split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>)/).map(part => {
+    if (!part) return part;
+    if (part[0] !== '<') return tidyText(part);
+    if (/^<meta (name="description"|property="og:description"|name="twitter:description")/.test(part)) return part.replace(/content="([^"]*)"/, (m, c) => 'content="' + tidyText(c) + '"');
+    return part;
+  }).join('');
+}
+const ld = o => '<script type="application/ld+json">' + JSON.stringify(tidyJson(o)).replace(/</g, '\\u003c') + '</script>';
 const cut = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[ ,.;:]+$/, '') + '\u2026';
 const pick = (h, re) => { const m = h.match(re); return m ? m[1] : ''; };
 
@@ -454,7 +467,7 @@ h1{font:600 32px/1.2 var(--serif)}h2{font:600 21px/1.3 var(--serif);margin:30px 
 .p{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:start}
 .ph{display:flex;gap:10px}.ph img{width:100%;height:auto;min-width:0;flex:1;border-radius:18px;background:var(--tint)}
 .br{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block}
-.pr{font-size:24px;font-weight:600;margin:14px 0 2px}.sm{font-size:13px;color:var(--muted)}
+.pr{font-size:24px;font-weight:600;margin:14px 0 2px}.rt{margin:8px 0 0;font-size:13px;color:var(--muted)}.rt span{color:#e7a23b;letter-spacing:1px;margin-right:4px}.sm{font-size:13px;color:var(--muted)}
 .buy{display:block;text-align:center;background:var(--ink);color:#fff;text-decoration:none;border-radius:999px;padding:14px 24px;font-weight:500;margin:18px 0 8px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14px}dt{color:var(--muted)}
 .how{padding-left:20px;margin-bottom:12px}.how li{margin-bottom:7px;padding-left:4px}
@@ -492,7 +505,7 @@ ${data.map(ld).join('\n')}
 <body><div class="w">
 <header><a class="logo" href="/" aria-label="Newria home">Newr<i>\u0131</i>a</a><a class="back" href="/">&larr; Back to shop</a></header>
 ${body}
-<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/lipcare.html">Lipcare</a> <a href="/shop/haircare.html">Haircare</a> <a href="/shop/body-care.html">Body care</a> <a href="/shop/supplements.html">Supplements</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">&copy; Newria</p></footer>
+<footer><a href="/shop/korean-skincare.html">Korean skincare</a> <a href="/shop/lipcare.html">Lipcare</a> <a href="/shop/haircare.html">Haircare</a> <a href="/shop/body-care.html">Body care</a> <a href="/shop/supplements.html">Supplements</a> <a href="/shop/brands.html">Brands</a> <a href="/faq.html">FAQ</a> <a href="/shipping.html">Shipping</a> <a href="/returns.html">Returns</a> <a href="/authenticity.html">Authenticity</a><p class="sm">100% authentic products imported from South Korea, the USA and Dubai.</p><p class="sm">&copy; Newria</p></footer>
 </div><script src="/api/shop.js"></script><script src="/js/nw-contact.js"></script></body>
 </html>
 `;
@@ -526,6 +539,23 @@ function shopPrices(pub, products) {
   } catch (e) { console.error('Google pages use the card prices:', e.message); }
 }
 
+/* real star ratings from the reviews customers left on Newria (DATA_DIR/reviews.json), for Google */
+function ratings() {
+  const out = new Map();
+  try {
+    const dir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
+    const f = path.join(dir, 'reviews.json'); if (!fs.existsSync(f)) return out;
+    const rv = JSON.parse(fs.readFileSync(f, 'utf8')).reviews || {};
+    let alias = k => k; try { alias = createRequire(import.meta.url)('./products.js').alias; } catch (e) {}
+    out.get = (function (g) { return function (k) { return g.call(out, alias(k)) || g.call(out, k); }; })(out.get);
+    for (const [k, list] of Object.entries(rv)) {
+      const ok = (Array.isArray(list) ? list : []).filter(r => r && r.rating >= 1 && r.rating <= 5);
+      if (ok.length) out.set(k, { a: Math.round(ok.reduce((t, r) => t + Number(r.rating), 0) / ok.length * 10) / 10, c: ok.length });
+    }
+  } catch (e) { console.error('Google pages without ratings:', e.message); }
+  return out;
+}
+
 export { kindOf };
 export function build(pub = PUB) {
   const { products, pages } = readShop(fs.readFileSync(path.join(pub, 'index.html'), 'utf8'));
@@ -533,6 +563,7 @@ export function build(pub = PUB) {
   addLists(pub, products, pages);
   shopPrices(pub, products);
   const out = new Map(), brands = new Map();
+  const stars = ratings();
   for (const p of products) {
     const k = key(p.brand);
     if (!brands.has(k)) brands.set(k, { name: p.brand, url: '/brands/' + slug(p.brand) + '.html', items: [], korean: KOREAN.has(k) });
@@ -550,13 +581,15 @@ export function build(pub = PUB) {
     const product = { '@context': 'https://schema.org', '@type': 'Product', name: full, description: p.desc, sku: p.id, brand: { '@type': 'Brand', name: p.brand },
       offers: { '@type': 'Offer', url: SITE + p.url, priceCurrency: 'LKR', price: p.price, itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Newria' } } };
     if (p.imgs.length) product.image = p.imgs.map(x => SITE + x);
+    const rt = stars.get(key((p.brand + p.name).replace(/&amp;/g, '&')));
+    if (rt) product.aggregateRating = { '@type': 'AggregateRating', ratingValue: rt.a, reviewCount: rt.c, bestRating: 5, worstRating: 1 };
     const long = full + ' Price in Sri Lanka | Newria';
     out.set(p.url, shell({
       title: long.length <= 70 ? long : full + ' | Newria Sri Lanka', url: p.url, image: p.imgs[0], data: [product, c.data],
       desc: cut(`Buy ${full}${p.size ? ' (' + p.size + ')' : ''} in Sri Lanka for ${lkr(p.price)}. ${p.desc}`, 158),
       body: c.html + `<main class="doc"><div class="p">${p.imgs.length ? `<div class="ph">${p.imgs.slice(0, 2).map((x, i) => `<img src="${esc(x)}" alt="${esc(full)} ${i ? 'back' : 'front'}" width="720" height="960">`).join('')}</div>` : `<div class="g"><div class="no" style="grid-column:1/-1;aspect-ratio:16/9">${esc(p.brand)}</div></div>`}
 <div><a class="br" href="${p.b.url}">${esc(p.brand)}</a><h1>${esc(p.name)}</h1>
-<p class="pr">${lkr(p.price)}</p><p class="sm">${p.size ? 'Price for ' + esc(p.size) + '. ' : ''}Other sizes or shades may be priced differently.</p>
+${rt ? `<p class="rt"><span aria-hidden="true">${'★'.repeat(Math.round(rt.a))}${'☆'.repeat(5 - Math.round(rt.a))}</span> ${rt.a} out of 5 from ${rt.c} review${rt.c === 1 ? '' : 's'}</p>` : ''}<p class="pr">${lkr(p.price)}</p><p class="sm">${p.size ? 'Price for ' + esc(p.size) + '. ' : ''}Other sizes or shades may be priced differently.</p>
 <a class="buy" href="/?p=${encodeURIComponent(p.id)}">See stock and buy</a><p class="sm">Delivery across Sri Lanka: 1 to 3 working days in Colombo and suburbs, 3 to 5 outside Colombo. <a href="/shipping.html">Delivery details</a></p>
 <h2>About this product</h2><p>${esc(p.desc)}</p></div></div>
 <h2>Details</h2><dl>${p.meta.map(x => `<dt>${esc(x[0] === 'Volume' ? 'Size' : x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}${p.texture ? `<dt>Texture</dt><dd>${esc(p.texture)}</dd>` : ''}${p.ing ? `<dt>Key ingredients</dt><dd>${esc(p.ing)}</dd>` : ''}${p.common ? `<dt>Typical base ingredients</dt><dd>${esc(p.common)}</dd>` : ''}</dl>
@@ -605,8 +638,10 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
   /* never touch a folder this file did not make */
   const mine = d => path.join(pub, d, '.made-by-seo-pages');
   for (const d of ['products', 'brands', 'shop']) if (fs.existsSync(path.join(pub, d)) && !fs.existsSync(mine(d))) throw new Error('public/' + d + ' already exists');
-  for (const d of ['products', 'brands', 'shop']) { fs.rmSync(path.join(pub, d), { recursive: true, force: true }); fs.mkdirSync(path.join(pub, d), { recursive: true }); fs.writeFileSync(mine(d), ''); }
-  for (const [u, h] of out) fs.writeFileSync(path.join(pub, u), h);
+  for (const d of ['products', 'brands', 'shop']) { fs.mkdirSync(path.join(pub, d), { recursive: true }); fs.writeFileSync(mine(d), ''); }
+  for (const [u, h] of out) { const f = path.join(pub, u); fs.writeFileSync(f + '.tmp', tidy(h)); fs.renameSync(f + '.tmp', f); }
+  /* pages for products that are no longer on the website are taken away */
+  for (const d of ['products', 'brands', 'shop']) for (const f of fs.readdirSync(path.join(pub, d))) if (f.endsWith('.html') && !out.has('/' + d + '/' + f)) fs.rmSync(path.join(pub, d, f), { force: true });
   const fixed = ['/', '/faq.html', '/shipping.html', '/returns.html', '/authenticity.html', '/terms.html', '/privacy.html'].filter(u => u === '/' || fs.existsSync(path.join(pub, u)));
   fs.writeFileSync(path.join(pub, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + [...fixed, ...out.keys()].map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>\n');
   fs.writeFileSync(path.join(pub, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);

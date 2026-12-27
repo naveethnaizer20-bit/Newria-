@@ -384,7 +384,7 @@ async function dupe(req, res, body, key) {
 
 
 /* ---- "Is it still good?" (body.mode === 'batch'): photo of a batch code or date print -> made / expiry dates ---- */
-const BATCH_PROMPT = `You are Newria AI, the freshness checker of Newria (newria.com.lk), an online skincare and makeup shop in Sri Lanka.
+const BATCH_PROMPT = `You are Newria AI, the freshness checker of Newria (newria.com.lk), an online skincare, lipcare, haircare, body care and supplements shop in Sri Lanka.
 The shopper shows a photo of the batch code, lot number or date print on a skincare or makeup product (and may type the product name).
 Read every code and date you can see exactly as printed (codes_read).
 - If an expiry date (EXP, BBE, use by) or manufacture date (MFG, MFD, production) is printed, read it.

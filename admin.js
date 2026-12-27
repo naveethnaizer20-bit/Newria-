@@ -5,6 +5,7 @@
  *   POST { action: 'event', ev, id }              anyone    counts a share (stk_share, recap_share). No personal data is kept.
  * Owner and staff (see roles.js):
  *   { action: 'me' }                                       -> { role }
+ *   { action: 'visitors', days }                         -> visitor counts for the last 7 or 30 days (see visits.js)
  *   { action: 'insights' }                                 -> this month's numbers (test orders by admin accounts are left out)
  *   { action: 'demand' }                                   -> products customers marked almost finished or expiring soon on My shelf, with stock
  *   { action: 'stickers' } / { action: 'sticker', id, m, where, off }   limited sticker settings and how often each was found and shared
@@ -73,7 +74,7 @@ module.exports = async function admin(req, res, user, host) {
 
     if (a === 'insights') {
       const now = Date.now(), m = month(now), list = orders().filter(o => !o.test), live = list.filter(o => o.status !== 'cancelled');
-      const thisM = live.filter(o => month(o.at) === m);
+      const thisM = live.filter(o => month(o.at) === m && o.kind !== 'voucher');   /* gift voucher purchases are not sales until the voucher is spent */
       const byCust = {}; live.forEach(o => { const k = o.userId || o.email || digits(o.phone); if (k) byCust[k] = (byCust[k] || 0) + 1; });
       const bud = rj('buddy.json', { users: {} }).users || {};
       const P = prefs(), finds = {}, use = {};
@@ -87,13 +88,18 @@ module.exports = async function admin(req, res, user, host) {
       const sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0);
       return send(res, 200, {
         month: m,
-        orders: thisM.length, sales: thisM.reduce((x, o) => x + (o.total || 0), 0), reorders: thisM.filter(o => o.reorder).length,
+        orders: thisM.length, sales: owner ? thisM.reduce((x, o) => x + (o.total || 0) + (o.voucher ? o.voucher.amount : 0), 0) : null,   /* staff do not see sales totals */ reorders: thisM.filter(o => o.reorder).length,
         repeat: Object.values(byCust).filter(n => n >= 2).length, customers: Object.keys(byCust).length,
         buddies: Math.floor(Object.values(bud).filter(u => u.buddy).length / 2),
         finds: sum(finds), findsBy: finds, badges: bdg, recapShares: sum(st.recap_share), stickerShares: sum(st.stk_share),
         pointsGiven: given,
         topProducts: Object.entries(use).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([name, n]) => ({ name, n }))
       });
+    }
+
+    if (a === 'visitors') {   /* the Visitors card: cookie free daily totals (see visits.js) */
+      const live = orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
+      return send(res, 200, Object.assign({ ok: true }, require('./visits').report(b.days, live)));
     }
 
     if (a === 'demand') {
@@ -173,8 +179,101 @@ module.exports = async function admin(req, res, user, host) {
       }
       const c = require('./orders').catalog() || {}, s = control.settings();
       return send(res, 200, { ok: true, settings: Object.assign({ pause: { on: false, message: '' }, banner: { on: false, text: '' }, cod: true, bank: true, whatsapp: '', bankInfo: {},
-        delivery: { colombo: (c.fees || {}).colombo || 0, other: (c.fees || {}).other || 0, freeOver: c.freeOver || 15000 }, codes: c.codes || {} }, s) });
+        delivery: { colombo: (c.fees || {}).colombo || 0, other: (c.fees || {}).other || 0, freeOver: c.freeOver || 10000 }, codes: c.codes || {} }, s) });
     }
+    if (a === 'salesReport') {   /* monthly sales report: best sellers, slow movers, repeat customers, shared accounts */
+      const all = orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
+      const months = [...new Set(all.map(o => month(o.at)))].sort().reverse();
+      const m = /^\d{4}-\d{2}$/.test(String(b.month || '')) ? b.month : (months[0] || month(Date.now()));
+      const inM = all.filter(o => month(o.at) === m);
+      const base = n => String(n || '').split(' · ')[0];
+      const prod = {}, k = i => norm((i.brand || '') + base(i.name));
+      inM.forEach(o => (o.items || []).forEach(i => { const x = prod[k(i)] || (prod[k(i)] = { name: (i.brand ? i.brand + ' ' : '') + base(i.name), qty: 0, sales: 0 }); x.qty += i.qty; x.sales += i.qty * i.price; }));
+      const best = Object.values(prod).sort((x, y) => y.qty - x.qty || y.sales - x.sales).slice(0, 15);
+      /* slow movers: products in stock with no sales in the last 60 days */
+      const since = Date.now() - 60 * 864e5, recent = {};
+      all.filter(o => o.at >= since).forEach(o => (o.items || []).forEach(i => { recent[k(i)] = 1; }));
+      const names = {}; try { const c = require('./orders').catalog(); Object.values((c && c.products) || {}).forEach(p => { names[norm(p.brand + p.name)] = p.brand + ' ' + p.name; }); } catch (e) {}
+      let stockNow = {}; try { stockNow = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'stock.json'), 'utf8')).stock || {}; } catch (e) {}
+      const slow = Object.entries(stockNow).filter(([key, q]) => q > 0 && !recent[key]).map(([key, q]) => ({ name: names[key] || key, stock: q })).sort((x, y) => y.stock - x.stock).slice(0, 20);
+      /* repeat customers: 2 or more orders in total, with an order this month */
+      const cust = {}, ck = o => o.userId || o.email || o.phone;
+      all.forEach(o => { const key = ck(o); if (!key) return; const c = cust[key] || (cust[key] = { name: (o.shipping || {}).name || '', email: o.email || '', phone: (o.shipping || {}).phone || o.phone || '', orders: 0, spent: 0, thisMonth: 0 }); c.orders++; c.spent += o.total || 0; if (month(o.at) === m) c.thisMonth++; });
+      const repeat = Object.values(cust).filter(c => c.orders >= 2 && c.thisMonth).sort((x, y) => y.spent - x.spent).slice(0, 30);
+      /* accounts that share a phone number or an address */
+      const groups = {};
+      all.filter(o => o.userId).forEach(o => {
+        const sh = o.shipping || {}, ad = norm(sh.address1).length > 5 ? 'Address: ' + sh.address1 + ', ' + (sh.city || '') : '';
+        [o.phone ? 'Phone: ' + o.phone : '', ad].filter(Boolean).forEach(g => { (groups[g] = groups[g] || {})[o.userId] = o.email || o.userId; });
+      });
+      const sharedAcc = Object.entries(groups).filter(([, u]) => Object.keys(u).length > 1).map(([what, u]) => ({ what, accounts: Object.values(u) })).slice(0, 30);
+      return send(res, 200, { ok: true, month: m, months, orders: inM.length, sales: inM.reduce((x, o) => x + (o.total || 0) + (o.voucher ? o.voucher.amount : 0), 0),
+        items: inM.reduce((x, o) => x + (o.items || []).reduce((y, i) => y + i.qty, 0), 0), best, slow, repeat, shared: sharedAcc });
+    }
+    if (a === 'salesDaily') {
+      /* sales per day for the chart: orders, amount paid and profit. Profit = what customers paid for products
+         (after discounts and points, shared across the items) minus the owner's cost prices. Delivery and gift wrap are left out.
+         Items with no cost price are counted in "nocost" instead of the profit. Gift voucher purchases are not sales. */
+      const days = [7, 30, 90, 180, 365].includes(Number(b.days)) ? Number(b.days) : 30;
+      const day = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
+      const today = day(Date.now()), list = [];
+      for (let n = days - 1; n >= 0; n--) list.push({ d: day(Date.now() - n * 864e5), n: 0, sales: 0, profit: 0, nocost: 0 });
+      const by = {}; list.forEach(x => { by[x.d] = x; });
+      const cost = rj('costs.json', { per: {} }).per || {}, c = require('./orders').catalog(), lup = require('./orders').listUnitPrice;
+      const base = n => String(n || '').split(' · ')[0];
+      orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher').forEach(o => {
+        const x = by[day(o.at)]; if (!x) return;
+        x.n++; x.sales += (o.total || 0) + (o.voucher ? o.voucher.amount : 0);
+        const items = o.items || [], rev = items.reduce((t, i) => t + i.price * i.qty, 0); if (!rev) return;
+        const k = Math.max(0, rev - (o.discount || 0) - (o.points || 0)) / rev;
+        items.forEach(i => {
+          const net = i.price * i.qty * k, key = norm((i.brand || '') + base(i.name)), cp = cost[key];
+          if (!(cp > 0)) { x.nocost += net; return; }
+          const pid = String(i.id || '').split('|')[0], full = c ? lup(c, pid) : 0, line = c ? lup(c, i.id) : 0;
+          const unit = full && line && line !== full ? cp * line / full : cp;   /* other sizes: cost follows the price difference */
+          x.profit += net - unit * i.qty;
+        });
+      });
+      list.forEach(x => { x.sales = Math.round(x.sales); x.profit = Math.round(x.profit); x.nocost = Math.round(x.nocost); });
+      return send(res, 200, { ok: true, days, today, list, costs: Object.keys(cost).length });
+    }
+    if (a === 'costs' || a === 'costsSave') {
+      /* cost prices for the profit view: one cost for each product (its usual size), kept in DATA_DIR/costs.json */
+      const c = require('./orders').catalog(), prods = {};
+      Object.values((c && c.products) || {}).forEach(p => { const key = norm(p.brand + p.name); if (!prods[key]) prods[key] = { key, name: p.brand + ' ' + p.name + (p.vol ? ' · ' + p.vol : ''), price: p.price || 0, sold: 0 }; });
+      if (a === 'costsSave') {
+        const now = rj('costs.json', { per: {} }), per = now.per || {}, inp = b.costs && typeof b.costs === 'object' ? b.costs : {};
+        for (const key of Object.keys(inp).slice(0, 3000)) {
+          if (!prods[key]) continue;
+          const v = inp[key];
+          if (v === '' || v === null || v === 0) { delete per[key]; continue; }
+          const n = Math.round(Number(v));
+          if (!(n > 0 && n <= 1000000)) return send(res, 400, { error: 'Cost prices must be between 1 and 1,000,000 (' + prods[key].name + ').' });
+          per[key] = n;
+        }
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+        fs.writeFileSync(path.join(DATA_DIR, 'costs.json.tmp'), JSON.stringify({ per })); fs.renameSync(path.join(DATA_DIR, 'costs.json.tmp'), path.join(DATA_DIR, 'costs.json'));
+        control.log(user.email, 'Saved cost prices');
+      }
+      const per = rj('costs.json', { per: {} }).per || {}, since = Date.now() - 365 * 864e5;
+      orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher' && o.at >= since).forEach(o => (o.items || []).forEach(i => { const p = prods[norm((i.brand || '') + String(i.name || '').split(' · ')[0])]; if (p) p.sold += i.qty; }));
+      const list = Object.values(prods).sort((x, y) => y.sold - x.sold || x.name.localeCompare(y.name)).map(p => Object.assign(p, { cost: per[p.key] || 0 }));
+      return send(res, 200, { ok: true, list });
+    }
+    if (a === 'extras' || a === 'saveExtras') {   /* Admin > Website extras (see extras.js) */
+      const ex = require('./extras');
+      if (a === 'saveExtras') {
+        const r = ex.save(b.extras || {}, require('./orders').catalog()); if (r.error) return send(res, 400, r);
+        control.log(user.email, 'Saved website extras');
+      }
+      return send(res, 200, { ok: true, extras: ex.read(), subscribers: ex.subs().length });
+    }
+    if (a === 'subscribersCsv') {
+      const rows = [['Email', 'Signed up']].concat(require('./extras').subs().slice().reverse().map(s => [s.email, new Date(s.at).toLocaleString('en-GB', { timeZone: 'Asia/Colombo' })]));
+      control.log(user.email, 'Downloaded the email sign up list');
+      return send(res, 200, { csv: control.csv(rows) });
+    }
+    if (a === 'removeSubscriber') { require('./extras').unsubscribe(b.email); control.log(user.email, 'Removed an email sign up'); return send(res, 200, { ok: true }); }
     if (a === 'activity') return send(res, 200, { list: control.activity() });
     if (a === 'ordersCsv') {
       const rows = [['Order', 'Date', 'Status', 'Name', 'Phone', 'Email', 'Address', 'Items', 'Subtotal', 'Discount', 'Points used', 'Delivery', 'Total', 'Payment', 'Paid', 'Courier', 'Tracking', 'Test']];
