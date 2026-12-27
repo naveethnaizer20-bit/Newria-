@@ -124,8 +124,7 @@
         add.onclick = function (e) {
             e.stopPropagation();
             var b = c.querySelector('.add-to-cart-btn'); if (!b) return;
-            window.addToCart(b, add);
-            var t = add.textContent; add.textContent = 'Added ✓'; setTimeout(function () { add.textContent = t; }, 1300);
+            window.addToCart(b, add);   /* the "Added" look comes from js/nw-cartfx.js */
         };
         d.append(pr, add);
         d.onclick = function () { openProduct(id); };
@@ -187,7 +186,16 @@
         if (HOME.newArr !== false) {
             var fresh = [].slice.call(document.querySelectorAll('.product-display-card[data-id] .new-badge')).map(function (b) { return b.closest('.product-display-card').dataset.id; });
             fresh = uniq((HOME.newAdd || []).concat(fresh)).filter(hide(HOME.newHide)).slice(0, 24);
-            secs.push(row('nweNew', 'New Arrivals', 'Just landed at Newria', fresh, document.getElementById('products-skincare-new') ? function () { showPage('products-skincare-new'); } : null));
+            var allFresh = uniq((HOME.newAdd || []).concat([].slice.call(document.querySelectorAll('.product-display-card[data-id] .new-badge')).map(function (b) { return b.closest('.product-display-card').dataset.id; }))).filter(hide(HOME.newHide));
+            /* See all opens every new arrival, from every category */
+            secs.push(row('nweNew', 'New Arrivals', 'Just landed at Newria', fresh, function () {
+                try {
+                    var ids = {}; allFresh.forEach(function (id) { ids[id] = 1; });
+                    var list = searchProducts.filter(function (e) { return e.card && ids[e.card.dataset.id]; });
+                    if (list.length) return showSearchPage('New Arrivals', 'Just landed at Newria', list, null);
+                } catch (e) {}
+                if (document.getElementById('products-skincare-new')) showPage('products-skincare-new');
+            }));
         }
         if (HOME.kits !== false && KITS.length) secs.push(kitSection());
         secs.forEach(put);
@@ -210,7 +218,46 @@
     }
 
     /* ---------- breadcrumbs and a short description at the top of shop pages ---------- */
-    var DESC = {"products-type-cleanser": "Gel, foam and milk cleansers for a daily wash. Use one morning and night as the first step of your routine or second at night if you start with a cleansing oil.", "products-type-toner": "Toners go on straight after cleansing, while your skin is still slightly damp. Hydrating toners suit most people daily, while exfoliating ones are best started slowly.", "products-type-serum": "Serums and ampoules are light layers used after toner and before moisturiser. Pick one by what your skin needs most, such as hydration, calming or a brighter look.", "products-type-moisturizer": "In Sri Lanka\\u2019s humidity, many people like a light gel cream in the day and something richer at night or in air conditioning.", "products-type-sunscreen": "Sunscreen is the last step of your morning skincare. Use it every day, even when it is cloudy and top it up when you are outdoors.", "products-type-mask": "Sheet masks and sleeping masks give your skin an extra boost of moisture once or twice a week.", "products-skincare-dry": "Creamy cleansers, hydrating layers and barrier creams picked for skin that feels tight, flaky or dehydrated.", "products-skincare-oily": "Lightweight textures and pore care picks for skin that gets shiny quickly in our heat and humidity.", "products-skincare-sensitive": "Gentle, calming products for skin that turns red or stings easily. Patch test anything new before using it on your whole face.", "products-type-eye": "Creams, serums and patches made for the delicate skin of the eyes and neck.", "products-type-mist": "Fine mists to refresh and hydrate skin during the day or between routine steps.", "products-type-oil": "Oils to seal in moisture. Use a few drops as one of the last steps at night.", "products-type-treatment": "Targeted care for blemishes and marks, used only where you need it.", "products-type-exfoliator": "Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.", "products-type-cleansing-oil": "The first cleanse at night, to loosen sunscreen before your face wash.", "products-lip-balm": "Everyday balms that keep lips from drying out.", "products-lip-tinted": "Balms with a sheer wash of colour that still care for your lips.", "products-lip-mask": "Richer overnight care for dry, flaky lips.", "products-lip-oil": "Glossy oils that soften lips.", "products-lip-serum": "Light serums for hydration and smoother looking lips.", "products-lip-treatment": "Targeted care for very dry or uncomfortable lips.", "products-lip-scrub": "Gentle scrubs to lift flakes before your balm.", "products-supp-gluta": "Glutathione supplements. Supplements are not medicine, so check the label and ask a doctor if you are unsure.", "products-supp-collagen": "Collagen drinks, powders and tablets.", "products-supp-vitamins": "Everyday vitamins and minerals.", "products-hair-shampoo": "Shampoos for dry, oily, flaky and coloured hair.", "products-hair-treatment": "Conditioners, masks, oils and serums to soften and care for hair and scalp.", "products-hair-styling": "Gels, sprays, powders and creams to shape and hold your style.", "products-hair-colour": "Permanent and everyday hair colours. Always do a patch test first.", "products-hair-removal": "Removal creams, shaving foams and after shaves.", "products-body-care": "Body lotions, washes and everyday essentials.", "products-type-body": "Creams and treatments for hands and body.", "products-body-soap": "Bar soaps and beauty bars.", "products-body-exfoliant": "Scrubs and exfoliants for smoother skin. Be gentle and avoid broken skin.", "products-body-baby": "Gentle washes, soaps and care for babies.", "products-body-intimate": "Washes made for external use on the intimate area.", "products-body-oral": "Mouthwash and other daily care for teeth and gums.", "products-body-supplement": "Read the label and ask a doctor or pharmacist before you start any supplement.", "products-body-kit": "Step by step kits for a facial at home.", "products-body-sets": "Products packed together as a set."};   /* the same introductions as the Google pages (seo-pages.mjs) */
+    var DESC = {"products-type-cleanser": "Gel, foam and milk cleansers for a daily wash. Use one morning and night as the first step of your routine or second at night if you start with a cleansing oil.", "products-type-toner": "Toners go on straight after cleansing, while your skin is still slightly damp. Hydrating toners suit most people daily, while exfoliating ones are best started slowly.", "products-type-serum": "Serums and ampoules are light layers used after toner and before moisturiser. Pick one by what your skin needs most, such as hydration, calming or a brighter look.", "products-type-moisturizer": "In Sri Lanka\\u2019s humidity, many people like a light gel cream in the day and something richer at night or in air conditioning.", "products-type-sunscreen": "Sunscreen is the last step of your morning skincare. Use it every day, even when it is cloudy and top it up when you are outdoors.", "products-type-mask": "Sheet masks and sleeping masks give your skin an extra boost of moisture once or twice a week.", "products-skincare-dry": "Creamy cleansers, hydrating layers and barrier creams picked for skin that feels tight, flaky or dehydrated.", "products-skincare-oily": "Lightweight textures and pore care picks for skin that gets shiny quickly in our heat and humidity.", "products-skincare-sensitive": "Gentle, calming products for skin that turns red or stings easily. Patch test anything new before using it on your whole face.", "products-type-eye": "Creams, serums and patches made for the delicate skin of the eyes and neck.", "products-type-mist": "Fine mists to refresh and hydrate skin during the day or between routine steps.", "products-type-oil": "Oils to seal in moisture. Use a few drops as one of the last steps at night.", "products-type-treatment": "Targeted care for blemishes and marks, used only where you need it.", "products-type-exfoliator": "Peeling gels, scrubs and acid exfoliants. Start slowly and do not use several on the same day.", "products-type-cleansing-oil": "The first cleanse at night, to loosen sunscreen before your face wash.", "products-lip-balm": "Everyday balms that keep lips from drying out.", "products-lip-tinted": "Balms with a sheer wash of colour that still care for your lips.", "products-lip-mask": "Richer overnight care for dry, flaky lips.", "products-lip-oil": "Glossy oils that soften lips.", "products-lip-serum": "Light serums for hydration and smoother looking lips.", "products-lip-treatment": "Targeted care for very dry or uncomfortable lips.", "products-lip-scrub": "Gentle scrubs to lift flakes before your balm.", "products-supp-gluta": "Glutathione supplements. Supplements are not medicine, so check the label and ask a doctor if you are unsure.", "products-supp-collagen": "Collagen drinks, powders and tablets.", "products-supp-vitamins": "Everyday vitamins and minerals.", "products-hair-shampoo": "Shampoos for dry, oily, flaky and coloured hair.", "products-hair-treatment": "Conditioners, masks, oils and serums to soften and care for hair and scalp.", "products-hair-styling": "Gels, sprays, powders and creams to shape and hold your style.", "products-hair-colour": "Permanent and everyday hair colours. Always do a patch test first.", "products-hair-removal": "Removal creams, shaving foams and after shaves.", "products-body-care": "Body lotions, washes and everyday essentials.", "products-type-body": "Creams and treatments for hands and body.", "products-body-soap": "Bar soaps and beauty bars.", "products-body-exfoliant": "Scrubs and exfoliants for smoother skin. Be gentle and avoid broken skin.", "products-body-baby": "Gentle washes, soaps and care for babies.", "products-body-intimate": "Washes made for external use on the intimate area.", "products-body-oral": "Mouthwash and other daily care for teeth and gums.", "products-body-supplement": "Read the label and ask a doctor or pharmacist before you start any supplement.", "products-body-kit": "Step by step kits for a facial at home.", "products-body-sets": "Products packed together as a set.", "skincare-category": "Korean and global skincare for every skin type. Shop by skin type, product type or brand and see what just landed.", "lipcare-category": "Balms, oils, masks and treatments that keep lips soft, smooth and comfortable every day.", "haircare-category": "Shampoos, conditioners, colour and styling for every hair type, from brands you know and love.", "bodycare-category": "Body lotions, washes, baby care, oral care and more for everyday care from head to toe.", "supplements-category": "Glutathione, collagen, vitamins and wellness supplements to support your routine from within.", "skincare-skin-type": "Not sure where to start? Choose your skin type to see products picked to suit it.", "skincare-product-type": "Find the right step for your routine, from cleansers and toners to serums, moisturisers and sunscreen.", "skincare-brand": "Korean favourites like COSRX, Anua and Beauty of Joseon, plus trusted global names. Tap a brand to see all its skincare.", "lipcare-lip-type": "Choose what your lips need most to see the products picked for it.", "lipcare-product-type": "Balms, tints, oils, masks and more. Choose a type to see every product in it.", "lipcare-brand": "From Laneige and Rhode to Burt's Bees and Carmex. Tap a brand to see all its lipcare.", "haircare-product-type": "Shampoo, conditioner, colour, styling and hair removal. Choose a type to see every product in it.", "haircare-brand": "From OGX and L'Oreal Elvive to Vatika and Cantu. Tap a brand to see all its haircare.", "bodycare-product-type": "Body care, baby care, intimate care, oral care and soap. Choose a type to see every product in it.", "bodycare-brand": "From Vaseline and Dove to Johnson's Baby and Nivea. Tap a brand to see all its body care.", "supp-product-type": "Glutathione, collagen, vitamins and wellness. Choose a type to see every product in it.", "supp-brand": "Manee, Vitabiotics, Plix and more. Tap a brand to see all its supplements.", "products-skincare-all": "Gentle everyday favourites that suit most skin types, a good place to start if you are new to skincare.", "products-skincare-allproducts": "Every skincare product at Newria, from cleansers to sunscreen. Use Sort and Filter to find your match.", "products-skincare-new": "The newest skincare to land at Newria. Be the first to try them.", "products-lipcare-new": "The newest lipcare to land at Newria. Be the first to try them.", "products-lipcare-all": "Every lipcare product at Newria, from everyday balms to overnight masks.", "products-liptype-all": "Lipcare that suits every lip, for comfort and softness all day.", "products-liptype-dry": "Rich balms and overnight masks for dry or chapped lips that need extra comfort.", "products-liptype-dull": "Tinted balms, oils and exfoliating care for lips that look dull or uneven.", "products-liptype-lines": "Plumping and smoothing care for lips with fine lines that want a fuller look.", "products-liptype-sensitive": "Gentle, simple formulas for lips that get irritated easily.", "products-lip-set": "Lipcare sets and duos, perfect for gifting or trying more than one favourite.", "products-type-pads": "Pre soaked toner pads that tone, hydrate or gently exfoliate in one easy swipe.", "products-type-kit": "Facial kits with everything you need for a complete treatment at home.", "products-type-sets": "Skincare sets and duos, perfect for gifting or starting a new routine.", "products-supp-all": "Every supplement at Newria, from glutathione and collagen to vitamins and wellness.", "products-supp-other": "Wellness supplements to support your everyday routine from within.", "products-haircare-all": "Every haircare product at Newria, from shampoo and conditioner to colour and styling.", "products-bodycare-all": "Every body care product at Newria, from lotions and washes to baby and oral care."};   /* the same introductions as the Google pages (seo-pages.mjs) */
+    /* ---------- the description under a page title: the admin's own text, else the website's ---------- */
+    var typeOf = null;
+    function brandTypes(pid) {
+        if (!typeOf) {
+            typeOf = {};
+            var ids = window.NW_IDS || {};
+            Object.keys(ids).concat(Object.keys(window.NW_MORE || {})).forEach(function (tp) {
+                if (!/^products-(type|lip|hair|body|supp)-/.test(tp) || /-(all|new)$/.test(tp)) return;
+                var pg = document.getElementById(tp), h = pg && pg.querySelector('.page-title'); if (!h) return;
+                var name = h.textContent.trim().toLowerCase();
+                (ids[tp] || []).concat((window.NW_MORE || {})[tp] || []).forEach(function (i) { (typeOf[i] = typeOf[i] || []).push(name); });
+                [].forEach.call(pg.querySelectorAll('.product-display-card[data-id]'), function (c) { (typeOf[c.dataset.id] = typeOf[c.dataset.id] || []).push(name); });
+            });
+        }
+        var seen = {}, list = ((window.NW_IDS || {})[pid] || []).concat((window.NW_MORE || {})[pid] || []), pg = document.getElementById(pid), n = {};
+        if (pg) [].forEach.call(pg.querySelectorAll('.product-display-card[data-id]'), function (c) { list.push(c.dataset.id); });
+        list.forEach(function (i) { if (seen[i]) return; seen[i] = 1; (typeOf[i] || []).forEach(function (t) { n[t] = (n[t] || 0) + 1; }); });
+        return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 3);
+    }
+    function pageDesc(id, key, title) {
+        var own = (((window.NEWRIA_SHOP || {}).extras || {}).descs || {})[id];
+        return own || defaultDesc(id, key, title);
+    }
+    function defaultDesc(id, key, title) {
+        if (DESC[id]) return DESC[id];
+        if (!/^brand-/.test(id)) return '';
+        var word = { skincare: 'skincare', lipcare: 'lipcare', haircare: 'haircare', bodycare: 'body care', supp: 'supplements' }[key] || '';
+        if (/otherbrands$/.test(id)) return 'Smaller ' + word + ' brands we love, all in one place. Every product is 100% authentic.';
+        var ty = brandTypes(id), list = ty.length > 1 ? ty.slice(0, -1).join(', ') + ' and ' + ty[ty.length - 1] : ty[0];
+        return list ? 'Shop ' + title + ' ' + word + ' at Newria: ' + list + '. Every product is 100% authentic.'
+            : 'Shop ' + title + ' ' + word + ' at Newria. Every product is 100% authentic.';
+    }
+    /* for the admin page descriptions editor */
+    window.nwPageDesc = function (id) {
+        var CAT = [[/lip/, 'lipcare'], [/hair/, 'haircare'], [/body/, 'bodycare'], [/supp/, 'supp'], [/./, 'skincare']], pg = document.getElementById(id), t = pg && pg.querySelector('.page-title');
+        var key = CAT.filter(function (x) { return x[0].test(id.replace(/^(products|brand)-/, '')); })[0][1];
+        return defaultDesc(id, key, t ? t.textContent.trim() : '');
+    };
+
     function crumbs() {
         var CAT = [[/lip/, 'lipcare', 'Lipcare'], [/hair/, 'haircare', 'Haircare'], [/body/, 'bodycare', 'Body care & more'], [/supp/, 'supp', 'Supplements'], [/./, 'skincare', 'Skincare']];
         var catPage = { skincare: 'skincare-category', lipcare: 'lipcare-category', haircare: 'haircare-category', bodycare: 'bodycare-category', supp: 'supplements-category' };
@@ -232,11 +279,49 @@
             trail.forEach(function (x) { if (document.getElementById(x[1]) && x[1] !== id) { nav.append(go(x[0], x[1]), el('span', '', '›')); } });
             nav.append(el('b', '', t.textContent.trim()));
             t.before(nav);
-            if (DESC[id] && !pg.querySelector('.nwe-pdesc')) t.after(el('p', 'nwe-pdesc', DESC[id]));
+            var desc = pageDesc(id, key, t.textContent.trim());
+            if (desc && !pg.querySelector('.nwe-pdesc')) t.after(el('p', 'nwe-pdesc', desc));
+        });
+    }
+
+    /* ---------- brands with no products in a category: no tile and no menu link to an empty page ---------- */
+    function pruneEmpty() {
+        /* the same count the brand tiles show (nw-ui.js): a brand with no products in this category is not listed */
+        var count = function (pid) {
+            var set = {}, n = 0, pg = document.getElementById(pid); if (!pg) return 1;
+            [].forEach.call(pg.querySelectorAll('.product-display-card'), function (c) { set[c.dataset.id] = 1; });
+            ((window.NW_IDS || {})[pid] || []).concat((window.NW_MORE || {})[pid] || []).forEach(function (i) { set[i] = 1; });
+            for (var k in set) n++; return n;
+        };
+        var none = {};
+        document.querySelectorAll('main.page[id$="-brand"] .filter-card[onclick], #deskNav .dn-subs button[onclick]').forEach(function (t) {
+            var m = /showPage\('([^']+)'\)/.exec(t.getAttribute('onclick') || ''); if (!m || !/^brand-/.test(m[1])) return;
+            if (!(m[1] in none)) none[m[1]] = !count(m[1]);
+            t.hidden = none[m[1]];
+        });
+        /* the Brands tile on each category page counts only the brands shown */
+        document.querySelectorAll('main.page .filter-card[onclick]').forEach(function (t) {
+            var m = /showPage\('([^']+-brand)'\)/.exec(t.getAttribute('onclick') || ''), tag = t.querySelector('.fc-count'), pg = m && document.getElementById(m[1]);
+            if (!pg || !tag) return;
+            var n = [].filter.call(pg.querySelectorAll('.filter-card'), function (x) { return !x.hidden; }).length;
+            tag.textContent = n + ' brand' + (n === 1 ? '' : 's');
         });
     }
 
     /* ---------- checkout: a short help line in place of the page footer ---------- */
+    /* Secure checkout: a small lock under every Place order button */
+    function secureNote() {
+        document.querySelectorAll('#checkout-payment .co-panel').forEach(function (p) {
+            var b = p.querySelector('.co-btn'); if (!b || p.querySelector('.nwe-secure')) return;
+            var d = el('div', 'nwe-secure'), top = el('p', 'nwe-secure-t'), ic = el('span', 'nwe-secure-ic');
+            ic.setAttribute('aria-hidden', 'true');
+            ic.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M12 2.5a4.75 4.75 0 0 0-4.75 4.75V10H6.5A2 2 0 0 0 4.5 12v7.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12a2 2 0 0 0-2-2h-.75V7.25A4.75 4.75 0 0 0 12 2.5zm-2.85 4.75a2.85 2.85 0 1 1 5.7 0V10h-5.7V7.25zM12 13.6a1.6 1.6 0 0 1 .8 2.99V18a.8.8 0 0 1-1.6 0v-1.41A1.6 1.6 0 0 1 12 13.6z"/></svg>';
+            top.append(ic, el('b', '', 'Secure checkout'));
+            d.append(top, el('p', 'nwe-secure-s', 'Your details are safe with Newria and never shared.'));
+            b.after(d);
+        });
+    }
+    secureNote();
     function checkoutHelp() {
         ['checkout-details', 'checkout-payment', 'order-confirmation', 'gift-vouchers'].forEach(function (id) {
             var pg = document.getElementById(id); if (!pg || pg.querySelector('.nwe-help')) return;
@@ -244,7 +329,10 @@
             c.type = a.type = 'button';
             c.onclick = function () { if (window.openContact) openContact(); };
             a.onclick = function () { var ai = document.getElementById('nwAi'); if (ai) ai.click(); };
-            var line = el('p'); line.append(c, el('span', '', 'or'), a);
+            /* Send us a message opens Contact us at the message form (see nw-messages.js) */
+            var m = el('button', '', 'Send us a message'); m.type = 'button';
+            m.onclick = function () { if (window.NewriaMessages) NewriaMessages.open(id === 'gift-vouchers' ? 'Gift vouchers' : 'Order question'); else if (window.openContact) openContact(); };
+            var line = el('p'); line.append(c, el('span', '', '·'), m, el('span', '', 'or'), a);
             h.append(el('p', 'nwe-help-t', 'Need help with your order?'), line);
             pg.append(h);
         });
@@ -391,6 +479,14 @@
         var o = { page: 'open' }; if (first) { var s = visitSource(); if (s) o.src = s; }
         visit(o);
     })();
+    /* Share this product sits on the Hide details line, at the right corner (only shown in View details) */
+    function shareToRow(card) {
+        var sh = card && card.querySelector('.nwe-share'), row = card && card.querySelector('.nw-cdrow');
+        if (sh && row && sh.parentNode !== row) row.append(sh);
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.cd-toggle'); if (t) shareToRow(t.closest('.product-display-card'));
+    }, true);
     /* a product opened with View details */
     document.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('.cd-toggle'); if (!t) return;
@@ -501,6 +597,7 @@
             });
             var eta = info.querySelector('.nwe-eta'); if (eta) eta.after(sh); else info.append(sh);
         }
+        shareToRow(card);
         if (info.querySelector('.nwe-tog')) return;
         var mark = el('div', 'nwe-tog'); mark.hidden = true; var rv = info.querySelector('.rv-box'); if (rv) rv.before(mark); else info.append(mark);
         together().then(function (t) {
@@ -730,6 +827,7 @@
         var cur = document.querySelector('main.page.active'), home = document.getElementById('home');
         [home, cur].forEach(function (r, i) { if (r && !(i && r === home)) { offerCards(r); expiry(r); } });
         reprice(); if (!factsIn) homeRows(); signup(); giftBox(); voucherBox(); brandBox(); crumbs(); checkoutHelp(); gvFoot(); tabTitle(); alignSoon(100);
+        pruneEmpty(); setTimeout(pruneEmpty, 2500);
         try { renderCart(); } catch (e) { }
         brandStrip();
         idle(function () { offerCards(); expiry(); });

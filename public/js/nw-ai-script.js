@@ -15,7 +15,7 @@ log.setAttribute('aria-live','polite');input.placeholder='Tell me about your ski
 const send=el('button','','Send');
 /* photo: take a picture or pick one from the phone, Newria AI looks at it */
 const pic=el('button','ai-pic');pic.type='button';pic.setAttribute('aria-label','Add a photo');
-pic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg>';
+pic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
 const file=el('input');file.type='file';file.accept='image/*';file.hidden=true;file.setAttribute('aria-hidden','true');
 const prev=el('div','ai-prev');prev.hidden=true;
 let photo=null;

@@ -107,6 +107,8 @@ window.NW_STORY_DEFAULT = {
         /* 2. link columns, get in touch, follow us */
         var ft = document.getElementById('nwFoot');
         if (!ft) { ft = el('div', 'nw-foot'); ft.id = 'nwFoot'; links.before(ft); }
+        /* our promises sit under About Us, above the Get in touch card */
+        if (pr.nextElementSibling !== ft) ft.before(pr);
         ft.textContent = '';
         var old = links.previousElementSibling && links.previousElementSibling.classList && links.previousElementSibling.classList.contains('nw-reach') ? links.previousElementSibling : document.querySelector('#about-us .nw-reach');
         if (old) old.remove();

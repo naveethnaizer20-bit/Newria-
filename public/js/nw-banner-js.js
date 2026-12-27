@@ -42,9 +42,25 @@
         try { return searchProducts.findIndex(function (e) { return e.name === c.product && (!c.brand || e.brand === c.brand); }); } catch (_) { return -1; }
     }
     function shop(c) {
+        if (c.link === 'none') return;
+        if (c.link === 'brand') { openBrand(c.brand); return; }
         var i = findIdx(c);
         if (i >= 0) { openProductResult(i); return; }
         if (c.page) showPage(c.page);
+    }
+    /* a brand opens its own brand page (Skincare, Lipcare, Haircare, Body care or Supplements brands), else all its products */
+    function openBrand(name) {
+        var sq = function (t) { return String(t || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, ''); }, want = sq(name), hit = null;
+        ['skincare-brand', 'lipcare-brand', 'haircare-brand', 'bodycare-brand', 'supp-brand'].some(function (id) {
+            var list = document.getElementById(id); if (!list) return false;
+            return [].some.call(list.querySelectorAll('.filter-card'), function (t) {
+                var h = t.querySelector('h4'), m = /showPage\('([^']+)'\)/.exec(t.getAttribute('onclick') || '');
+                if (h && m && sq(h.textContent) === want && document.getElementById(m[1])) { hit = m[1]; return true; }
+                return false;
+            });
+        });
+        if (hit) { showPage(hit); return; }
+        try { var b = [].concat(Array.from(searchBrands.values())).find(function (x) { return sq(x.name) === want; }); if (b) openBrandResults(b.key); } catch (e) {}
     }
     function photo(c) {
         if (c.image) return c.image;
@@ -56,17 +72,19 @@
 
     var slides = [], dotsBox = root.querySelector('.nwb-dots');
     /* photos uploaded in the admin account replace the built-in banners */
-    var mine = (window.nwBannerData || []).filter(function (b) { return b && b.img && findIdx({ product: b.name, brand: b.brand }) >= 0; });
-    if (mine.length) BANNERS = mine.map(function (b) { return { product: b.name, brand: b.brand, photo: b.img }; });
+    var mine = (window.nwBannerData || []).filter(function (b) { return b && b.img && ((b.link || 'product') !== 'product' || findIdx({ product: b.name, brand: b.brand }) >= 0); });
+    if (mine.length) BANNERS = mine.map(function (b) { return { product: b.name || b.brand || 'Newria', brand: b.brand || '', photo: b.img, phone: b.imgPhone || '', link: b.link || 'product' }; });
     BANNERS.forEach(function (c, n) {
         var s = document.createElement('div'); s.className = 'nwb-slide'; if (c.cls) s.classList.add(c.cls);
         s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', c.product + ', ' + (n + 1) + ' of ' + BANNERS.length);
-        var btn = '<button type="button" class="nwb-btn">' + esc(c.button || 'Shop now') + '</button>';
+        var btn = '';   /* no "Shop now" button: the whole banner opens its product or brand */
         if (c.photo) {
             s.classList.add('photo');
-            var u = esc(c.photo).replace(/"/g, '%22');
-            s.innerHTML = '<img class="nwb-back" alt="" src="' + u + '"><img class="nwb-full" alt="' + esc(c.brand + ' ' + c.product).replace(/"/g, '') + '" src="' + u + '">' + btn;
-            s.querySelector('.nwb-full').addEventListener('click', function () { shop(c); });
+            var u = esc(c.photo).replace(/"/g, '%22'), up = c.phone ? esc(c.phone).replace(/"/g, '%22') : '';
+            /* a phone photo, when there is one, is used on phones; the laptop photo everywhere else */
+            var pic = function (cls, alt) { return '<picture>' + (up ? '<source media="(max-width: 599px)" srcset="' + up + '">' : '') + '<img class="' + cls + '" alt="' + alt + '" src="' + u + '"></picture>'; };
+            s.innerHTML = pic('nwb-back', '') + pic('nwb-full', c.link === 'none' ? 'Newria' : esc(c.brand + ' ' + (c.link === 'brand' ? '' : c.product)).replace(/"/g, '').trim());
+            if (up) s.classList.add('has-phone');
         } else if (c.poster) {
             s.classList.add('poster'); s.style.backgroundImage = 'url("' + String(c.poster).replace(/"/g, '%22') + '")'; s.innerHTML = btn;
         } else {
@@ -79,7 +97,12 @@
                 '<div class="nwb-copy">' + (c.label ? '<small class="nwb-brand">' + esc(c.label) + '</small>' : '') + '<h2>' + esc(c.title) + '</h2><p>' + esc(c.text) + '</p></div>' + btn;
             var im = s.querySelector('img'); if (im) im.onerror = function () { im.style.visibility = 'hidden'; };
         }
-        s.querySelector('.nwb-btn').addEventListener('click', function () { shop(c); });
+        if (c.link !== 'none') {
+            s.classList.add('nwb-link'); s.tabIndex = 0;
+            s.setAttribute('aria-label', (c.link === 'brand' ? 'Shop ' + c.brand : 'Shop ' + (c.brand ? c.brand + ' ' : '') + c.product) + ', banner ' + (n + 1) + ' of ' + BANNERS.length);
+            s.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nwb-arrow, .nwb-dot')) return; shop(c); });
+            s.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shop(c); } });
+        }
         track.appendChild(s); slides.push(s);
         var d = document.createElement('button'); d.type = 'button'; d.className = 'nwb-dot'; d.setAttribute('aria-label', 'Show banner ' + (n + 1));
         d.addEventListener('click', function () { show(n, true); }); dotsBox.appendChild(d);
@@ -118,4 +141,19 @@
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1), true); else restart();
     }, { passive: true });
     show(0); restart();
+    /* laptop: the banner runs the full width of the window, right under the category bar */
+    function edge() {
+        if (!root.offsetParent) return;   /* home page not showing */
+        root.style.setProperty('--nwb-x', '0px');
+        /* the page can be drawn a little smaller on laptops (zoom), so measure in the banner's own units */
+        var r = root.getBoundingClientRect(), k = r.width / (parseFloat(getComputedStyle(root).width) || r.width) || 1;
+        var w = document.documentElement.clientWidth / k;
+        root.style.setProperty('--nwb-w', w + 'px');
+        r = root.getBoundingClientRect();
+        root.style.setProperty('--nwb-x', (-r.left / k) + 'px');
+    }
+    edge(); window.addEventListener('resize', edge); window.addEventListener('load', edge);
+    setTimeout(edge, 600);
+    var homePg = document.getElementById('home');
+    if (homePg && window.MutationObserver) new MutationObserver(function () { if (homePg.classList.contains('active')) requestAnimationFrame(edge); }).observe(homePg, { attributes: true, attributeFilter: ['class'] });
 })();

@@ -96,14 +96,14 @@
                 cart.push({ id: key, name: (vol ? name + ' · ' + vol : name) + (shade ? ' · ' + shade : '') + (pre ? ' · Pre order' : ''), brand, price, qty: 1, img: frontImg ? (frontImg.getAttribute('src') || '') : '' });
             }
 
-            sparkFrom(sparkEl === undefined ? btn : sparkEl, 'add');
-            // Visual feedback on button
-            btn.classList.add('added');
-            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Added';
-            setTimeout(() => {
-                btn.classList.remove('added');
-                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>' + (card.dataset.avail === 'o' ? 'Out of stock' : card.dataset.avail === 'p' ? 'Pre order' : 'Add');
-            }, 1200);
+            // Newria add to cart feel (js/nw-cartfx.js): blush "Added" with a heart, the photo floats into the cart
+            const shown = sparkEl === undefined ? btn : sparkEl;
+            if (window.nwCartFx) { if (shown) window.nwCartFx(shown, card); }
+            else {
+                sparkFrom(shown, 'add');
+                btn.classList.add('added');
+                setTimeout(() => btn.classList.remove('added'), 1200);
+            }
 
             updateCartBadge();
             renderCart();
