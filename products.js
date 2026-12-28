@@ -156,33 +156,51 @@ const BANNERS = path.join(DATA_DIR, 'banners.json');
 function bannerRows() { try { return JSON.parse(fs.readFileSync(BANNERS, 'utf8')).list || []; } catch (e) { return []; } }
 function banners() {
   const items = read().items;
+  const side = (link, brand, id, name) => ({ link, brand: link === 'none' ? '' : (brand || ''), name: link === 'product' ? ((items[id] || {}).name || name || '') : '' });
   return bannerRows().filter(b => (b.link || 'product') !== 'product' || !isRemoved(b.id)).map(b => {
-    const link = b.link || 'product';
-    return { img: b.img, imgPhone: b.imgPhone || '', link, brand: link === 'none' ? '' : b.brand, name: link === 'product' ? ((items[b.id] || {}).name || b.name) : '' };
+    const link = b.link || 'product', l = side(link, b.brand, b.id, b.name);
+    /* the phone banner has its own "opens" choice; older banners use the laptop one */
+    let ph = b.pLink ? side(b.pLink, b.pBrand, b.pId, b.pName) : l;
+    if (ph.link === 'product' && b.pId && isRemoved(b.pId)) ph = l;
+    return { img: b.img, imgPhone: b.imgPhone || '', link, brand: l.brand, name: l.name, phone: ph, fit: b.fit || null };
   });
+}
+/* how far a banner photo is zoomed in and where it is centred, for the laptop (l) and the phone (p) */
+function cleanFit(f) {
+  f = f || {};
+  const z = v => Math.min(3, Math.max(1, Math.round((Number(v) || 1) * 100) / 100)), pc = v => Math.min(100, Math.max(0, Math.round(Number(v == null ? 50 : v))));
+  return { lz: z(f.lz), lx: pc(f.lx), ly: pc(f.ly), pz: z(f.pz), px: pc(f.px), py: pc(f.py) };
 }
 function saveBanners(list, catalog) {
   if (!Array.isArray(list) || list.length > 9) return { error: 'You can have up to 9 banners.' };
   const rows = [], all = Object.entries((catalog || {}).products || {});
-  for (const b of list) {
-    const img = String((b || {}).img || ''), imgPhone = String((b || {}).imgPhone || ''), link = ['product', 'brand', 'none'].includes((b || {}).link) ? b.link : 'product';
-    if (!PHOTO_URL.test(img)) return { error: 'Every banner needs a laptop photo. Please upload it again.' };
-    if (imgPhone && !PHOTO_URL.test(imgPhone)) return { error: 'One of the phone photos could not be saved. Please upload it again.' };
-    if (link === 'none') { rows.push({ img, imgPhone, link }); continue; }
+  /* what a tap opens, checked against the catalog: { link, brand, name, id } or an error */
+  const pick = (b, where) => {
+    const link = ['product', 'brand', 'none'].includes((b || {}).link) ? b.link : 'product';
+    if (link === 'none') return { link };
     if (link === 'brand') {
       const want = norm((b || {}).brand), hit = all.find(([, p]) => norm(p.brand) === want);
-      if (!want || !hit) return { error: 'Choose a brand for every banner that opens a brand, or set it to open nothing.' };
-      rows.push({ img, imgPhone, link, brand: hit[1].brand }); continue;
+      if (!want || !hit) return { error: 'Choose a brand for every ' + where + ' banner that opens a brand, or set it to open nothing.' };
+      return { link, brand: hit[1].brand };
     }
     const key = norm(String((b || {}).brand || '') + String((b || {}).name || ''));
     const hit = all.find(([id, p]) => [p.name].concat(names(id)).some(n => norm(p.brand + n) === key));
-    if (!hit) return { error: 'Choose a product for every banner that opens a product, or set it to open nothing.' };
-    rows.push({ img, imgPhone, link, id: hit[0], brand: hit[1].brand, name: hit[1].name });
+    if (!hit) return { error: 'Choose a product for every ' + where + ' banner that opens a product, or set it to open nothing.' };
+    return { link, id: hit[0], brand: hit[1].brand, name: hit[1].name };
+  };
+  for (const b of list) {
+    const img = String((b || {}).img || ''), imgPhone = String((b || {}).imgPhone || '');
+    if (!PHOTO_URL.test(img)) return { error: 'Every banner needs a laptop photo. Please upload it again.' };
+    if (imgPhone && !PHOTO_URL.test(imgPhone)) return { error: 'One of the phone photos could not be saved. Please upload it again.' };
+    const l = pick(b, 'laptop'); if (l.error) return l;
+    const ph = pick((b || {}).phone || b, 'phone'); if (ph.error) return ph;
+    const row = Object.assign({ img, imgPhone }, l, { fit: cleanFit((b || {}).fit) });
+    row.pLink = ph.link; if (ph.brand) row.pBrand = ph.brand; if (ph.name) row.pName = ph.name; if (ph.id) row.pId = ph.id;
+    rows.push(row);
   }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(BANNERS + '.tmp', JSON.stringify({ list: rows }));
   fs.renameSync(BANNERS + '.tmp', BANNERS);
   return { ok: true, list: banners() };
 }
-
 module.exports = { banners, saveBanners, read, alias, mirror, names, pub, save, addPhoto, sendPhoto, add, remove, added, isRemoved, removedIds, removedList };
