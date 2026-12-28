@@ -348,10 +348,6 @@ html body .product-display-card.cd-open .nw-cdrow{margin-bottom:14px}
 /* the white menu line a little slimmer, categories still fit inside */
 @media (max-width:899px){html body header .desk-nav{padding-top:2px!important;padding-bottom:2px!important}html body header .desk-nav .dn-link{padding-top:4px!important;padding-bottom:4px!important}}
 @media (min-width:900px){html body header .desk-nav{padding-top:1px!important;padding-bottom:1px!important}html body header .desk-nav .dn-link{padding-top:9px!important;padding-bottom:9px!important}}
-/* home page: white background with the pearl bubbles, the top bar stays grey */
-html:not(.nw-dark) body.on-home{--bg-color:#fff;background:#fff!important}
-html:not(.nw-dark) body.on-home>header{border-image:linear-gradient(#e8e6e1,#e8e6e1) fill 0/0/0 100vmax}
-html:not(.nw-dark) body.on-home .global-bubbles .sphere{background:radial-gradient(circle at 30% 30%,#fff 0%,#f7f4f9 40%,#e6e0ec 100%)!important;box-shadow:14px 24px 40px rgba(60,45,80,.10),inset -10px -12px 24px rgba(205,195,220,.55),inset 6px 8px 16px rgba(255,255,255,.95)!important}
 /* ===== Update 47 ===== */
 .nwe-help p:last-child{flex-wrap:wrap;row-gap:4px}
 /* Send us a message (Contact us) */
@@ -430,3 +426,106 @@ html.nw-dark .nwm-send{background:#f3eff5!important;color:#141215!important}
 html.nw-dark .nwe-secure-t{color:#f3eff5!important}
 html.nw-dark .nwe-secure-ic{background:#2b2730!important;color:#f3eff5!important}
 html.nw-dark .nwe-secure-s{color:#b4adb9!important}
+/* ===== Update 51 ===== */
+/* the language picker only on the homepage */
+body:not(.on-home) #nwLangPick{display:none!important}
+/* an even space between the sign in code box and Send a new code */
+#loginResend{display:inline-block;margin-top:12px}
+/* a little less space between the moving offer bar and the top bar, still an even gap */
+@media (max-width:899px){html body>.nw-ship~header{padding-top:6px!important}}
+@media (min-width:900px){html body>.nw-ship~header{padding-top:10px!important}}
+/* category dropdowns: a list (Skin type, Product type, Brand, New Arrivals, All products); each type opens its own list underneath */
+html body header .desk-nav.dn-cascade .dn-menu.dn-mega{grid-template-columns:none!important;column-gap:0!important;width:280px!important;max-width:calc(100vw - 24px)!important;min-width:0!important;padding:8px!important;box-sizing:border-box;max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (min-width:900px){
+ html body header .desk-nav.dn-cascade .dn-item:hover>.dn-menu.dn-mega,html body header .desk-nav.dn-cascade .dn-item.open>.dn-menu.dn-mega{display:block!important;animation:nwDnIn .18s ease}
+ html body header .desk-nav.dn-cascade .desk-nav.dn-shut .dn-menu{display:none!important}
+}
+@media (max-width:899px){
+ html body header .desk-nav.dn-cascade .dn-menu.dn-mega{width:auto!important;left:12px!important;right:12px!important}
+ html body header .desk-nav.dn-cascade .dn-item.open>.dn-menu.dn-mega{display:block!important;animation:nwDnIn .18s ease}
+}
+html body header .desk-nav.dn-cascade .dn-mega .dn-group{padding:0!important;min-width:0!important;border-top:0!important;margin:0!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-head{display:flex!important;align-items:center;justify-content:space-between;width:100%;padding:12px 14px!important;font-size:14.5px!important;font-weight:600!important;letter-spacing:0!important;color:#111!important;border-radius:12px!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-head::after{content:""!important;width:7px;height:7px;border-right:1.6px solid #111;border-bottom:1.6px solid #111;transform:rotate(-45deg);opacity:.7;transition:transform .2s ease;margin-right:4px}
+html body header .desk-nav.dn-cascade .dn-mega .dn-open>.dn-head{background:#f6f3f5!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-open>.dn-head::after{transform:rotate(45deg)}
+html body header .desk-nav.dn-cascade .dn-mega .dn-group:not(.dn-open)>.dn-subs{display:none!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-open>.dn-subs{display:block!important;max-height:none!important;overflow:visible!important;margin:2px 0 6px 8px;padding-left:8px;border-left:1.5px solid #efe7ec;animation:nwDnIn .18s ease}
+html body header .desk-nav.dn-cascade .dn-mega .dn-subs button{display:block!important;width:100%;padding:10px 12px!important;font-size:14px!important;font-weight:400!important;color:#333!important;border-radius:10px!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-brands{border-top:0!important;margin-top:0!important;padding-top:0!important}
+html body header .desk-nav.dn-cascade .dn-mega .dn-foot{display:block!important;border-top:1px solid rgba(0,0,0,.07);margin-top:4px!important;padding-top:4px}
+html body header .desk-nav.dn-cascade .dn-mega .dn-foot button,html body header .desk-nav.dn-cascade .dn-mega>.dn-all{display:block!important;width:100%!important;margin:0!important;padding:12px 14px!important;font-size:14.5px!important;font-weight:600!important;color:#111!important;border-top:0!important;border-radius:12px!important;text-align:left}
+html body header .desk-nav.dn-cascade .dn-mega .dn-all::after{content:""!important}
+@media (hover:hover){html body header .desk-nav.dn-cascade .dn-mega button:hover{background:#f6f3f5!important}}
+@keyframes nwDnIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html body header .desk-nav.dn-cascade .dn-menu,html body header .desk-nav.dn-cascade .dn-subs{animation:none!important}}
+html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-head,html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-foot button{color:#f3eff5!important}
+html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-head::after{border-color:#f3eff5}
+html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-subs button{color:#d9d3dd!important}
+html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-open>.dn-head,html.nw-dark body header .desk-nav.dn-cascade .dn-mega button:hover{background:#2b2730!important}
+html.nw-dark body header .desk-nav.dn-cascade .dn-mega .dn-open>.dn-subs{border-color:#3a3440}
+html body header .desk-nav.dn-cascade .dn-mega .dn-foot button.dn-x,html body header .desk-nav.dn-cascade .dn-mega .dn-foot button.dn-all{padding:12px 14px!important;margin:0!important;width:100%!important}
+/* banner photo zoom and position from the admin account (laptop, and phone below 600px) */
+.nwb-slide.photo .nwb-full{object-position:var(--nwb-lx,50%) var(--nwb-ly,50%);transform:scale(var(--nwb-lz,1));transform-origin:var(--nwb-lx,50%) var(--nwb-ly,50%)}
+@media (max-width:599px){.nwb-slide.photo .nwb-full{object-position:var(--nwb-px,50%) var(--nwb-py,50%);transform:scale(var(--nwb-pz,1));transform-origin:var(--nwb-px,50%) var(--nwb-py,50%)}}
+/* admin: the laptop banner and the phone banner, each with zoom */
+.nwb-side{border:1px solid #ece8ee;border-radius:16px;padding:12px;margin:10px 0;background:#fcfbfd}
+.nwb-side-t{display:block;font-size:14px;margin-bottom:8px}
+.nwb-zoombox{position:relative;overflow:hidden;width:100%;border-radius:12px;background:#eee}
+.nwb-zoombox.lap{aspect-ratio:1044/317}
+.nwb-zoombox.pho{aspect-ratio:390/405;max-width:240px;margin:0 auto}
+.nwb-zoombox img{position:absolute;inset:0;width:100%;height:100%}
+.nwb-zoombox img.bk{object-fit:cover;filter:blur(18px);transform:scale(1.15);opacity:.6}
+.nwb-zoombox img.fg{object-fit:contain}
+.nwb-zoombox .nwb-none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0}
+.nwb-zoom{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px}
+.nwb-rng{display:grid;grid-template-columns:110px 1fr 48px;align-items:center;gap:8px}
+.nwb-rng small{font-size:12.5px;color:#55525a}
+.nwb-rng input{width:100%;accent-color:#1d1d1f}
+.nwb-rng .v{font-size:12.5px;text-align:right;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.nwb-zoom>button{align-self:flex-start}
+@media (max-width:420px){.nwb-rng{grid-template-columns:86px 1fr 42px}}
+
+/* ===== Update 51 (approved previews) ===== */
+/* homepage and the shopping pages: white with soft pink bubbles, a light blush top bar, white moving bar and search bars */
+html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation),html:not(.nw-dark) body:has(#account-reset.active){--bg-color:#fff;background:#fff!important}
+html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation)>header,html:not(.nw-dark) body:has(#account-reset.active)>header{border-image:linear-gradient(90deg,#fdf6f8,#fcf0f4 50%,#fdf6f8) fill 0/0/0 100vmax!important}
+html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation) .global-bubbles .sphere,html:not(.nw-dark) body:has(#account-reset.active) .global-bubbles .sphere{background:radial-gradient(circle at 30% 28%,#fff 0%,#fff7f9 40%,#f8e2e9 78%,#f3d3dd 100%)!important;box-shadow:14px 24px 40px rgba(194,87,122,.08),inset -10px -12px 24px rgba(240,200,213,.5),inset 6px 8px 16px rgba(255,255,255,.95)!important}
+
+/* the moving offer bar: one white background */
+html:not(.nw-dark) body>.nw-ship{background:#fff!important}
+/* search bars in white */
+html:not(.nw-dark) .search-bar,html:not(.nw-dark) .page input[type=search],html:not(.nw-dark) .page input[placeholder^="Search"],html:not(.nw-dark) .desk-search-slot input{background:#fff!important}
+@media (max-width:899px){body.on-home #searchInput{padding-top:12px!important;padding-bottom:12px!important}}
+
+/* Newria AI's message box: a light pink outline and a small tail pointing to her head; hidden while she is being moved */
+#nwAiHi{overflow:visible!important;border:1.5px solid #f4c9d7!important}
+#nwAiHi::after{content:"";position:absolute;bottom:-6px;left:var(--tail,50%);width:11px;height:11px;background:#fff;border-right:1.5px solid #f4c9d7;border-bottom:1.5px solid #f4c9d7;transform:translateX(-50%) rotate(45deg);border-bottom-right-radius:3px}
+#nwAiHi.up::after{bottom:auto;top:-6px;transform:translateX(-50%) rotate(225deg)}
+#nwAiHi.nwai-moving{visibility:hidden!important}
+
+/* the 10% off welcome tab on the left side, and its poster */
+.nwp-side{position:fixed;left:0;top:46%;z-index:9000;transform:translateY(-50%);animation:nwpIn .45s cubic-bezier(.3,1.2,.5,1)}
+.nwp-side button.t{display:flex;align-items:center;justify-content:center;width:46px;height:150px;border:0;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#fbe9ef,#f3d6e0);box-shadow:4px 6px 18px rgba(80,50,50,.12);cursor:pointer;padding:0}
+.nwp-side button.t span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 19px Inter,sans-serif;letter-spacing:.04em;color:#3a1f2b;white-space:nowrap}
+.nwp-side button.x{position:absolute;top:-14px;right:-14px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#1d1d1f;color:#fff;font:600 15px/1 Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;padding:0}
+@keyframes nwpIn{from{transform:translate(-110%,-50%)}to{transform:translateY(-50%)}}
+@media (min-width:900px){.nwp-side button.t{width:52px;height:170px}.nwp-side button.t span{font-size:21px}}
+.nwp-tab{position:fixed;left:0;bottom:120px;z-index:9000;display:flex;align-items:center;gap:8px;padding:10px 14px 10px 12px;border:0;border-radius:0 22px 22px 0;background:#1d1d1f;color:#fff;font:600 13.5px var(--font-sans);box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;animation:nwpIn .5s cubic-bezier(.3,1.2,.5,1)}
+.nwp-tab i{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#f3dde1;color:#8a3a57;align-items:center;justify-content:center}
+.nwp-tab .x{margin-left:2px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.16);font-size:13px;line-height:20px;text-align:center}
+@keyframes nwpIn{from{transform:translateX(-110%)}to{transform:none}}
+.nwp-scrim{position:fixed;inset:0;z-index:9500;background:rgba(30,20,28,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.nwp-card{position:relative;width:100%;max-width:400px;border-radius:28px;background:linear-gradient(160deg,#fff 0%,#fff7f9 55%,#fbe6ed 100%);box-shadow:0 24px 60px rgba(60,20,40,.25);padding:34px 26px 24px;text-align:center;overflow:hidden;font-family:var(--font-sans);color:#1d1d1f}
+.nwp-card .bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff,#f6dbe3 80%);opacity:.9}
+.nwp-card .b1{width:120px;height:120px;right:-34px;top:-30px}.nwp-card .b2{width:70px;height:70px;left:-20px;bottom:60px}
+.nwp-logo{font:italic 400 28px var(--font-serif);margin:0 0 4px;position:relative}
+.nwp-kick{position:relative;display:inline-block;font:600 11.5px var(--font-sans);letter-spacing:.14em;text-transform:uppercase;color:#8a3a57;background:#f3dde1;border-radius:30px;padding:5px 12px;margin:6px 0 12px}
+.nwp-big{position:relative;font:400 54px/1 var(--font-serif);margin:0}
+.nwp-big small{display:block;font:400 24px/1.25 var(--font-serif);margin-top:6px}
+.nwp-p{position:relative;font:400 14.5px/1.55 var(--font-sans);color:#5f5a60;margin:14px 6px 20px}
+.nwp-go{position:relative;display:block;width:100%;border:0;border-radius:30px;background:#1d1d1f;color:#fff;padding:15px;font:500 15px var(--font-sans)}
+.nwp-no{position:relative;display:block;width:100%;margin-top:10px;border:1px solid rgba(29,29,31,.16);border-radius:30px;background:rgba(255,255,255,.7);color:#1d1d1f;padding:12px;font:500 14px var(--font-sans)}
+.nwp-x{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.9);font-size:18px;z-index:2}
+.nwp-fine{position:relative;font-size:11.5px;color:#9a929a;margin:12px 0 0}
+.nwp-side[hidden],.nwp-scrim[hidden]{display:none!important}

@@ -46,3 +46,24 @@ html.nw-dark :is(.co-btn,.hm-btn,.db-btn,.rt-btn){background:#f3eff5!important}
 html.nw-dark .nw-card{color:#f3eff5!important}
 html.nw-dark .size-chip-mk.active{background:#f3eff5!important;color:#141215!important;border-color:#f3eff5!important}
 html.nw-dark .size-chip-mk:not(.active){color:#f3eff5!important;border-color:#5a5260!important}
+/* Newria Community in dark mode: dark message boxes with light words */
+html.nw-dark .nwc-panel{background:#141215!important;color:#f3eff5!important}
+html.nw-dark :is(.nwc-head,.nwc-comp){background:rgba(28,25,31,.92)!important;border-color:#3a3440!important;color:#f3eff5!important}
+html.nw-dark .nwc-bub{background:rgba(43,39,48,.92)!important;border-color:#3a3440!important;box-shadow:0 4px 18px rgba(0,0,0,.35)!important;color:#f3eff5!important}
+html.nw-dark .nwc-bub *,html.nw-dark .nwc-head *,html.nw-dark .nwc-comp *:not(button):not(input):not(textarea){color:#f3eff5!important}
+html.nw-dark .nwc-bub small,html.nw-dark .nwc-bub time,html.nw-dark .nwc-head small,html.nw-dark .nwc-head p{color:#b4adb9!important}
+html.nw-dark :is(.nwc-x,.nwc-rb){background:#2b2730!important;color:#f3eff5!important;border-color:#4a4350!important}
+html.nw-dark .nwc-ri{background:#211e24!important;color:#f3eff5!important;border-color:#4a4350!important}
+/* every word readable in dark mode */
+html.nw-dark .nwe-crumb b{color:#f3eff5!important}
+html.nw-dark .db-tile .db-text :is(h3,p){color:#1d1d1f!important}
+html.nw-dark .rv-write{background:#f3eff5!important;color:#141215!important}
+html.nw-dark .rv-ver{color:#1c6b3a!important}
+html.nw-dark .mk-status.mk-o{color:#8a2b2b!important}
+html.nw-dark .nwe-eta,html.nw-dark .nwe-eta *{color:#1d1d1f!important}
+html.nw-dark .nwe-gift-o,html.nw-dark .nwe-gift-o span{color:#f3eff5!important}
+html.nw-dark .nwe-gift-o small{color:#b4adb9!important}
+html.nw-dark .co-step.active>span{color:#141215!important}
+html.nw-dark .ai-new{background:#2b2730!important;color:#f3eff5!important;border-color:#4a4350!important}
+html.nw-dark :is(.nwe-gv-f>span,.nwe-gv-small,.nwm-sub,.dr-big small){color:#b4adb9!important}
+html.nw-dark #nwStkOffer b{color:#1d1d1f!important}
