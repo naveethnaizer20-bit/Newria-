@@ -5,7 +5,8 @@
     var css = document.createElement('style');
     css.textContent =
         '.nwfx-added{background:#f3dde1!important;color:#1d1d1f!important;border-color:#f3dde1!important;transition:background .25s ease,color .25s ease!important}' +
-        '.nwfx-added svg{stroke:#d1263f!important;fill:#e0314b!important}' +
+        '.nwfx-added svg{stroke:#d1263f!important;fill:#e0314b!important;display:inline-block!important;flex:none!important;vertical-align:middle!important;position:static!important;margin:0 6px 0 0!important;transform:none!important}' +
+        '.nwfx-added .nwfx-in{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:1}' +
         '.nwfx-pop{animation:nwfxPop .42s cubic-bezier(.3,1.4,.5,1)}' +
         '@keyframes nwfxPop{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}' +
         '.nwfx-fly{position:fixed;z-index:9999;width:54px;height:54px;border-radius:50%;background:#fff center/contain no-repeat;box-shadow:0 8px 22px rgba(194,87,122,.28);border:2px solid #f3dde1;pointer-events:none;display:grid;place-items:center}' +
@@ -18,7 +19,7 @@
     document.head.appendChild(css);
     var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
     function cartIcon() {
-        var all = document.querySelectorAll('header .cart-icon-btn, .cart-icon-btn');
+        var all = document.querySelectorAll('header .cart-icon-btn:not(.profile-icon-btn):not(#profileBtn), .cart-icon-btn:not(.profile-icon-btn):not(#profileBtn)');
         for (var i = 0; i < all.length; i++) { var r = all[i].getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) return all[i]; }
         return null;
     }
@@ -28,7 +29,7 @@
         if (btn.dataset.fxOrig == null) btn.dataset.fxOrig = btn.innerHTML;
         clearTimeout(btn._fxT);
         btn.classList.remove('added'); btn.classList.add('nwfx-added', 'nwfx-pop');
-        btn.innerHTML = HEART + 'Added';
+        btn.innerHTML = '<span class="nwfx-in">' + HEART + '<span>Added</span></span>';
         setTimeout(function () { btn.classList.remove('nwfx-pop'); }, 450);
         btn._fxT = setTimeout(function () { btn.classList.remove('nwfx-added'); if (btn.dataset.fxOrig != null) { btn.innerHTML = btn.dataset.fxOrig; delete btn.dataset.fxOrig; } }, 1400);
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

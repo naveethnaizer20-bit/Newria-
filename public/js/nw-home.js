@@ -181,18 +181,46 @@ window.NW_STORY_DEFAULT = {
     order();
     addEventListener('load', order);
 
-    /* phones: the first tap on a category opens its list, the second opens the category page */
-    var nav = document.getElementById('deskNav'), phone = matchMedia('(max-width: 899px)');
-    function shut() { if (nav) nav.querySelectorAll('.dn-item.open').forEach(function (i) { i.classList.remove('open'); }); }
-    if (nav) nav.addEventListener('scroll', shut, { passive: true });
+    /* category dropdowns (phone and laptop): tapping a category opens its list (Skin type, Product type, Brand,
+       New Arrivals, All products); tapping Skin type opens its own list underneath (All skin types, Oily...),
+       and tapping one of those opens that product page. Tapping the category again, or anywhere else, closes it. */
+    var nav = document.getElementById('deskNav');
+    function shut(keep) {
+        if (!nav) return;
+        nav.querySelectorAll('.dn-item.open').forEach(function (i) { if (i !== keep) { i.classList.remove('open'); i.querySelector('.dn-link').setAttribute('aria-expanded', 'false'); } });
+        nav.querySelectorAll('.dn-group.dn-open').forEach(function (g) { if (!keep || !keep.contains(g)) { g.classList.remove('dn-open'); g.querySelector('.dn-head').setAttribute('aria-expanded', 'false'); } });
+    }
+    if (nav) {
+        nav.classList.add('dn-cascade');
+        nav.querySelectorAll('.dn-item').forEach(function (it) {
+            var l = it.querySelector('.dn-link'); if (l && it.querySelector('.dn-menu')) { l.setAttribute('aria-haspopup', 'true'); l.setAttribute('aria-expanded', 'false'); }
+        });
+        nav.querySelectorAll('.dn-head').forEach(function (h) { h.setAttribute('aria-expanded', 'false'); });
+        nav.addEventListener('scroll', function () { if (matchMedia('(max-width: 899px)').matches) shut(); }, { passive: true });
+        /* laptop: the list also closes when the mouse leaves the category */
+        nav.querySelectorAll('.dn-item').forEach(function (it) { it.addEventListener('mouseleave', function () { if (matchMedia('(hover: hover) and (min-width: 900px)').matches) { it.classList.remove('open'); it.querySelectorAll('.dn-group.dn-open').forEach(function (g) { g.classList.remove('dn-open'); }); } }); });
+    }
     document.addEventListener('click', function (e) {
-        if (!phone.matches || !nav) return;
-        var link = e.target.closest && e.target.closest('#deskNav .dn-link'), item = link && link.parentElement;
-        if (link && item.querySelector('.dn-menu') && !item.classList.contains('open')) {
-            shut(); item.classList.add('open'); nav.classList.remove('dn-shut'); e.preventDefault(); e.stopPropagation(); return;
+        if (!nav) return;
+        var t = e.target.closest ? e.target : e.target.parentElement;
+        var head = t.closest('#deskNav .dn-head'), link = t.closest('#deskNav .dn-link');
+        if (head) {
+            var g = head.closest('.dn-group'), open = !g.classList.contains('dn-open');
+            g.parentElement.querySelectorAll('.dn-group.dn-open').forEach(function (x) { x.classList.remove('dn-open'); x.querySelector('.dn-head').setAttribute('aria-expanded', 'false'); });
+            if (open) { g.classList.add('dn-open'); head.setAttribute('aria-expanded', 'true'); }
+            e.preventDefault(); e.stopPropagation(); return;
         }
-        shut();
+        if (link && link.parentElement.querySelector('.dn-menu')) {
+            var item = link.parentElement, was = item.classList.contains('open');
+            shut(item); nav.classList.remove('dn-shut');
+            item.classList.toggle('open', !was); link.setAttribute('aria-expanded', was ? 'false' : 'true');
+            if (was) item.querySelectorAll('.dn-group.dn-open').forEach(function (x) { x.classList.remove('dn-open'); });
+            e.preventDefault(); e.stopPropagation(); return;
+        }
+        if (!t.closest('#deskNav .dn-menu')) shut();
+        else if (t.closest('#deskNav .dn-menu button')) setTimeout(shut, 0);   /* a page was chosen */
     }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
 
     /* phones: the home search bar sits in the top bar, above the categories */
     var sbox = document.querySelector('.search-container'), header = document.querySelector('body > header'), slot = document.getElementById('deskSearchSlot');

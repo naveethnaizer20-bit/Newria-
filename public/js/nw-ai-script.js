@@ -63,17 +63,19 @@ function place(){
   const r=room(),l=8+pos.x*r.w,t=8+pos.y*r.h;cat.style.left=l+'px';cat.style.top=t+'px';
   hi.style.left='8px';fitHi();
   const w=hi.offsetWidth,h=hi.offsetHeight;
-  hi.style.left=Math.max(8,Math.min(l+cat.offsetWidth-w,document.documentElement.clientWidth-w-8))+'px';
-  hi.style.top=(t>h+14?t-h-6:t+cat.offsetHeight+6)+'px';
+  /* the box sits as close to the middle of her head as the screen allows, with its small tail pointing at her */
+  const head=l+cat.offsetWidth*.45,hl=Math.max(8,Math.min(head-w/2,document.documentElement.clientWidth-w-8)),above=t>h+14;
+  hi.style.left=hl+'px';hi.style.setProperty('--tail',Math.max(16,Math.min(w-16,head-hl))+'px');hi.classList.toggle('up',!above);
+  hi.style.top=(above?t-h-6:t+cat.offsetHeight+6)+'px';
 }
 let drag=null,moved=false;
 cat.addEventListener('pointerdown',e=>{const r=cat.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};moved=false;cat.setPointerCapture(e.pointerId)});
 cat.addEventListener('pointermove',e=>{
-  if(!drag||(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8))return;moved=true;
+  if(!drag||(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8))return;moved=true;hi.classList.add('nwai-moving');
   const r=room(),c=v=>Math.max(0,Math.min(1,v));
   pos={x:c((e.clientX-drag.dx-8)/r.w),y:c((e.clientY-drag.dy-8)/r.h)};place();
 });
-const drop=()=>{if(drag&&moved)try{localStorage.setItem('newria_cat',JSON.stringify(pos))}catch(e){}drag=null};
+const drop=()=>{if(drag&&moved)try{localStorage.setItem('newria_cat',JSON.stringify(pos))}catch(e){}if(hi.classList.contains('nwai-moving')){hi.classList.remove('nwai-moving');place()}drag=null};
 cat.addEventListener('pointerup',drop);cat.addEventListener('pointercancel',drop);
 function toggle(on){box.hidden=!on;cat.style.display=on?'none':'';hi.hidden=true;fit();if(!on)openSide(false);if(on){if(matchMedia('(pointer:fine)').matches)input.focus()}else place()}
 cat.onclick=()=>{if(!moved){toggle(true);meow();setTimeout(purr,700);live(4000)}moved=false};

@@ -1845,9 +1845,20 @@
         });
     }
     async function adBanner() {
-        var b = open('Home banner', 'Add a laptop photo and a phone photo for each banner, then choose what it opens when tapped.');
+        var b = open('Home banner', 'Each banner has a laptop banner and a phone banner. For each, add a photo, zoom it to fill the box and choose what it opens when tapped.');
         var r = await api('orders', { action: 'bannerList' }); if (!r || !r.ok) return aErr(b, r);
-        var list = r.list.map(function (x) { return { img: x.img, imgPhone: x.imgPhone || '', link: x.link || 'product', brand: x.brand || '', name: x.name || '' }; });
+        var FIT0 = { lz: 1, lx: 50, ly: 50, pz: 1, px: 50, py: 50 };
+        var list = r.list.map(function (x) {
+            var p = x.phone || {};
+            return { img: x.img, imgPhone: x.imgPhone || '', link: x.link || 'product', brand: x.brand || '', name: x.name || '',
+                phone: { link: p.link || x.link || 'product', brand: p.brand != null ? p.brand : (x.brand || ''), name: p.name != null ? p.name : (x.name || '') },
+                fit: Object.assign({}, FIT0, x.fit || {}) };
+        });
+        /* a photo shown zoomed in and centred the way the banner will show it */
+        function fitImg(im, item, side) {
+            var f = item.fit || FIT0, z = f[side + 'z'], x = f[side + 'x'], y = f[side + 'y'];
+            im.style.objectPosition = x + '% ' + y + '%'; im.style.transform = 'scale(' + z + ')'; im.style.transformOrigin = x + '% ' + y + '%';
+        }
         var rows = el('div'), msg = el('p', 'ad-err'); msg.setAttribute('aria-live', 'polite');
         var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
         var add = el('button', 'ord-btn alt', '+ Add a banner'); add.type = 'button';
@@ -1871,12 +1882,12 @@
             view.append(el('b', '', 'Preview'), el('small', '', list.length ? 'Your banners, as customers will see them after you press Save banner.' : 'The banners on your website now (simple view).'));
             if (!all.length) return;
             at = (at + all.length) % all.length;
-            var one = all[at];
+            var one = all[at], src = list.length ? list[at] : null;
             [['Phone', 'phone', one.phone], ['Laptop', 'laptop', one.img]].forEach(function (k) {
                 var frame = el('div', 'nwb-pv ' + k[1] + (one.own ? ' own' : ''));
                 if (one.own) { var back = el('img', 'back'); back.src = k[2]; back.alt = ''; frame.append(back); }
                 else frame.style.background = 'linear-gradient(150deg,' + (one.a || '#fdebd3') + ',' + (one.b || '#f3c79c') + ')';
-                var im = el('img', 'full'); im.src = k[2]; im.alt = 'Banner preview, ' + k[0]; frame.append(im);
+                var im = el('img', 'full'); im.src = k[2]; im.alt = 'Banner preview, ' + k[0]; if (src) fitImg(im, src, k[1] === 'phone' ? 'p' : 'l'); frame.append(im);
                 if (!one.own && one.title) { var copy = el('span', 'copy'); copy.append(el('small', '', one.brand || ''), el('b', '', one.title)); frame.append(copy); }
                 view.append(el('small', 'cap', k[0]), frame);
             });
@@ -1897,48 +1908,71 @@
             list.forEach(function (item, n) {
                 var c = el('div', 'x-card nwb-edit');
                 c.append(el('b', '', 'Banner ' + (n + 1)));
-                /* the two photos */
-                var two = el('div', 'nwb-two');
-                [['Laptop photo', 'img', '1980 × 600 pixels'], ['Phone photo', 'imgPhone', '1080 × 1125 pixels']].forEach(function (k) {
-                    var box = el('div', 'nwb-ph ' + (k[1] === 'img' ? 'lap' : 'pho'));
-                    box.append(el('small', 'cap', k[0]));
-                    if (item[k[1]]) { var im = el('img', 'nwb-prevw'); im.src = item[k[1]]; im.alt = k[0] + ', banner ' + (n + 1); box.append(im); }
-                    else box.append(el('p', 'nwb-none', k[1] === 'imgPhone' ? 'No phone photo yet. Phones show the laptop photo until you add one.' : 'No photo'));
-                    box.append(el('small', 'nwb-size', 'Best size: ' + k[2]));
+                /* the laptop banner and the phone banner: each with its photo, zoom and what a tap opens */
+                [['Laptop banner', 'img', 'l', '1980 × 600 pixels', item], ['Phone banner', 'imgPhone', 'p', '1080 × 1125 pixels', item.phone]].forEach(function (k) {
+                    var side = k[2], tgt = k[4], sec = el('div', 'nwb-side ' + (side === 'l' ? 'lap' : 'pho'));
+                    sec.append(el('b', 'nwb-side-t', k[0]));
+                    var src = item[k[1]] || (side === 'p' ? item.img : '');
+                    var frame = el('div', 'nwb-zoombox ' + (side === 'l' ? 'lap' : 'pho'));
+                    if (src) { var bk = el('img', 'bk'); bk.src = src; bk.alt = ''; var im = el('img', 'fg'); im.src = src; im.alt = k[0] + ', banner ' + (n + 1); fitImg(im, item, side); frame.append(bk, im); }
+                    else frame.append(el('p', 'nwb-none', 'No photo'));
+                    sec.append(frame);
+                    if (side === 'p' && !item.imgPhone) sec.append(el('p', 'nwb-none', 'No phone photo yet. Phones show the laptop photo until you add one.'));
+                    sec.append(el('small', 'nwb-size', 'Best size: ' + k[3]));
                     var acts = el('div', 'nwb-acts');
-                    acts.append(small(item[k[1]] ? 'Change' : 'Add', function () { pick = { item: item, key: k[1] }; file.click(); }));
-                    if (k[1] === 'imgPhone' && item.imgPhone) acts.append(small('Remove', function () { item.imgPhone = ''; draw(); changed(); }));
-                    box.append(acts); two.append(box);
+                    acts.append(small(item[k[1]] ? 'Change photo' : 'Add photo', function () { pick = { item: item, key: k[1] }; file.click(); }));
+                    if (side === 'p' && item.imgPhone) acts.append(small('Remove photo', function () { item.imgPhone = ''; draw(); changed(); }));
+                    sec.append(acts);
+                    /* zoom in and move the photo so it fills the banner box */
+                    if (src) {
+                        var zw = el('div', 'nwb-zoom');
+                        [['Zoom', 'z', 100, 300, 1, function (v) { return v + '%'; }], ['Left and right', 'x', 0, 100, 1, null], ['Up and down', 'y', 0, 100, 1, null]].forEach(function (z) {
+                            var lab = el('label', 'nwb-rng'), key = side + z[1], i = el('input'); i.type = 'range'; i.min = z[2]; i.max = z[3]; i.step = z[4];
+                            var cur = z[1] === 'z' ? Math.round(item.fit[key] * 100) : item.fit[key]; i.value = cur;
+                            var val = el('span', 'v', z[5] ? z[5](cur) : cur + '%');
+                            i.oninput = function () {
+                                var v = Number(i.value); item.fit[key] = z[1] === 'z' ? v / 100 : v; val.textContent = z[5] ? z[5](v) : v + '%';
+                                var fg = frame.querySelector('.fg'); if (fg) fitImg(fg, item, side);
+                                changed();
+                            };
+                            i.onchange = function () { preview(); };
+                            i.setAttribute('aria-label', k[0] + ': ' + z[0]);
+                            lab.append(el('small', '', z[0]), i, val); zw.append(lab);
+                        });
+                        zw.append(small('Reset zoom', function () { item.fit[side + 'z'] = 1; item.fit[side + 'x'] = 50; item.fit[side + 'y'] = 50; draw(); changed(); }));
+                        sec.append(zw);
+                    }
+                    /* what a tap opens on this banner */
+                    sec.append(el('small', 'cap', 'When tapped, the ' + (side === 'l' ? 'laptop' : 'phone') + ' banner opens'));
+                    var opts = el('div', 'nwb-opts');
+                    [['product', 'A product'], ['brand', 'A brand'], ['none', 'Nothing']].forEach(function (o) {
+                        var x = small(o[1], function () { if (tgt.link !== o[0]) { tgt.link = o[0]; if (o[0] !== 'product') tgt.name = ''; if (o[0] === 'none') tgt.brand = ''; draw(); changed(); } });
+                        x.setAttribute('aria-pressed', tgt.link === o[0] ? 'true' : 'false'); if (tgt.link === o[0]) x.classList.add('on');
+                        opts.append(x);
+                    });
+                    if (side === 'p') opts.append(small('Same as laptop', function () { item.phone = { link: item.link, brand: item.brand, name: item.name }; draw(); changed(); }));
+                    sec.append(opts);
+                    if (tgt.link !== 'none') {
+                        var chosen = el('p', 'nwb-chosen', tgt.link === 'brand' ? (tgt.brand ? 'Opens: ' + tgt.brand : 'No brand chosen yet') : (tgt.name ? 'Opens: ' + tgt.brand + ' · ' + tgt.name : 'No product chosen yet'));
+                        var find = el('input', 'bd-find'); find.type = 'search'; find.placeholder = tgt.link === 'brand' ? 'Type a brand name' : 'Type a product or brand name';
+                        var hits = el('div', 'nwb-hits');
+                        find.oninput = function () {
+                            hits.textContent = '';
+                            var words = find.value.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return;
+                            if (tgt.link === 'brand') {
+                                brandNames().filter(function (nm) { var t = nm.toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 6)
+                                    .forEach(function (nm) { hits.append(small(nm, function () { tgt.brand = nm; tgt.name = ''; draw(); changed('Press Save banner to show it on the website.'); })); });
+                                return;
+                            }
+                            searchProducts.filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); })
+                                .slice(0, 6).forEach(function (p) {
+                                    hits.append(small(p.brand + ' · ' + p.name, function () { tgt.brand = p.brand; tgt.name = p.name; draw(); changed('Press Save banner to show it on the website.'); }));
+                                });
+                        };
+                        sec.append(chosen, find, hits);
+                    } else sec.append(el('p', 'nwb-chosen', 'This banner is only a picture. Tapping it does nothing.'));
+                    c.append(sec);
                 });
-                c.append(two);
-                /* what a tap opens */
-                c.append(el('small', 'cap', 'When tapped, the banner opens'));
-                var opts = el('div', 'nwb-opts');
-                [['product', 'A product'], ['brand', 'A brand'], ['none', 'Nothing']].forEach(function (o) {
-                    var x = small(o[1], function () { if (item.link !== o[0]) { item.link = o[0]; if (o[0] !== 'product') item.name = ''; if (o[0] === 'none') item.brand = ''; draw(); changed(); } });
-                    x.setAttribute('aria-pressed', item.link === o[0] ? 'true' : 'false'); if (item.link === o[0]) x.classList.add('on');
-                    opts.append(x);
-                });
-                c.append(opts);
-                if (item.link !== 'none') {
-                    var chosen = el('p', 'nwb-chosen', item.link === 'brand' ? (item.brand ? 'Opens: ' + item.brand : 'No brand chosen yet') : (item.name ? 'Opens: ' + item.brand + ' · ' + item.name : 'No product chosen yet'));
-                    var find = el('input', 'bd-find'); find.type = 'search'; find.placeholder = item.link === 'brand' ? 'Type a brand name' : 'Type a product or brand name';
-                    var hits = el('div', 'nwb-hits');
-                    find.oninput = function () {
-                        hits.textContent = '';
-                        var words = find.value.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return;
-                        if (item.link === 'brand') {
-                            brandNames().filter(function (nm) { var t = nm.toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 6)
-                                .forEach(function (nm) { hits.append(small(nm, function () { item.brand = nm; item.name = ''; draw(); changed('Press Save banner to show it on the website.'); })); });
-                            return;
-                        }
-                        searchProducts.filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); })
-                            .slice(0, 6).forEach(function (p) {
-                                hits.append(small(p.brand + ' · ' + p.name, function () { item.brand = p.brand; item.name = p.name; draw(); changed('Press Save banner to show it on the website.'); }));
-                            });
-                    };
-                    c.append(chosen, find, hits);
-                } else c.append(el('p', 'nwb-chosen', 'This banner is only a picture. Tapping it does nothing.'));
                 var move = el('div', 'nwb-acts');
                 if (n > 0) move.append(small('Move up', function () { list.splice(n - 1, 0, list.splice(n, 1)[0]); draw(); changed(); }));
                 move.append(small('Remove banner', function () { list.splice(n, 1); draw(); changed(); }));
@@ -1952,7 +1986,7 @@
             try {
                 var u = await api('orders', { action: 'productPhoto', data: await bannerShrink(f) });
                 if (!u || !u.ok) msg.textContent = (u && u.error) || 'Could not upload the photo.';
-                else if (want.add) { list.push({ img: u.url, imgPhone: '', link: 'product', brand: '', name: '' }); at = list.length - 1; draw(); msg.textContent = 'Photo added. Now add a phone photo and choose what it opens.'; }
+                else if (want.add) { list.push({ img: u.url, imgPhone: '', link: 'product', brand: '', name: '', phone: { link: 'product', brand: '', name: '' }, fit: Object.assign({}, FIT0) }); at = list.length - 1; draw(); msg.textContent = 'Photo added. Now add a phone photo and choose what it opens.'; }
                 else { want.item[want.key] = u.url; at = list.indexOf(want.item); draw(); changed('Photo added. Press Save banner to keep it.'); }
             } catch (e) { msg.textContent = 'That picture could not be read. Please try a JPG or PNG.'; }
             save.disabled = false;

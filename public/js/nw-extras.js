@@ -329,10 +329,7 @@
             c.type = a.type = 'button';
             c.onclick = function () { if (window.openContact) openContact(); };
             a.onclick = function () { var ai = document.getElementById('nwAi'); if (ai) ai.click(); };
-            /* Send us a message opens Contact us at the message form (see nw-messages.js) */
-            var m = el('button', '', 'Send us a message'); m.type = 'button';
-            m.onclick = function () { if (window.NewriaMessages) NewriaMessages.open(id === 'gift-vouchers' ? 'Gift vouchers' : 'Order question'); else if (window.openContact) openContact(); };
-            var line = el('p'); line.append(c, el('span', '', '·'), m, el('span', '', 'or'), a);
+            var line = el('p'); line.append(c, el('span', '', 'or'), a);
             h.append(el('p', 'nwe-help-t', 'Need help with your order?'), line);
             pg.append(h);
         });

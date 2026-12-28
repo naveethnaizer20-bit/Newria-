@@ -73,7 +73,16 @@
     var slides = [], dotsBox = root.querySelector('.nwb-dots');
     /* photos uploaded in the admin account replace the built-in banners */
     var mine = (window.nwBannerData || []).filter(function (b) { return b && b.img && ((b.link || 'product') !== 'product' || findIdx({ product: b.name, brand: b.brand }) >= 0); });
-    if (mine.length) BANNERS = mine.map(function (b) { return { product: b.name || b.brand || 'Newria', brand: b.brand || '', photo: b.img, phone: b.imgPhone || '', link: b.link || 'product' }; });
+    if (mine.length) BANNERS = mine.map(function (b) {
+        var c = { product: b.name || b.brand || 'Newria', brand: b.brand || '', photo: b.img, phone: b.imgPhone || '', link: b.link || 'product', fit: b.fit || null };
+        /* the phone banner opens its own choice (falls back to the laptop one if its product is gone) */
+        var p = b.phone || {};
+        c.alt = { product: p.name || p.brand || 'Newria', brand: p.brand || '', link: p.link || c.link };
+        if (c.alt.link === 'product' && findIdx(c.alt) < 0) c.alt = { product: c.product, brand: c.brand, link: c.link };
+        return c;
+    });
+    var phoneNow = matchMedia('(max-width: 599px)');
+    function chosen(c) { return c.alt && phoneNow.matches ? c.alt : c; }
     BANNERS.forEach(function (c, n) {
         var s = document.createElement('div'); s.className = 'nwb-slide'; if (c.cls) s.classList.add(c.cls);
         s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'slide'); s.setAttribute('aria-label', c.product + ', ' + (n + 1) + ' of ' + BANNERS.length);
@@ -85,6 +94,10 @@
             var pic = function (cls, alt) { return '<picture>' + (up ? '<source media="(max-width: 599px)" srcset="' + up + '">' : '') + '<img class="' + cls + '" alt="' + alt + '" src="' + u + '"></picture>'; };
             s.innerHTML = pic('nwb-back', '') + pic('nwb-full', c.link === 'none' ? 'Newria' : esc(c.brand + ' ' + (c.link === 'brand' ? '' : c.product)).replace(/"/g, '').trim());
             if (up) s.classList.add('has-phone');
+            /* how far the photo is zoomed in and where it is centred, set in the admin account */
+            if (c.fit) [['lz', 1], ['lx', 50], ['ly', 50], ['pz', 1], ['px', 50], ['py', 50]].forEach(function (k) {
+                var v = c.fit[k[0]] == null ? k[1] : c.fit[k[0]]; s.style.setProperty('--nwb-' + k[0], k[0].charAt(1) === 'z' ? String(v) : v + '%');
+            });
         } else if (c.poster) {
             s.classList.add('poster'); s.style.backgroundImage = 'url("' + String(c.poster).replace(/"/g, '%22') + '")'; s.innerHTML = btn;
         } else {
@@ -97,11 +110,18 @@
                 '<div class="nwb-copy">' + (c.label ? '<small class="nwb-brand">' + esc(c.label) + '</small>' : '') + '<h2>' + esc(c.title) + '</h2><p>' + esc(c.text) + '</p></div>' + btn;
             var im = s.querySelector('img'); if (im) im.onerror = function () { im.style.visibility = 'hidden'; };
         }
-        if (c.link !== 'none') {
+        /* a laptop banner and a phone banner can each open something different */
+        var label = function () {
+            var k = chosen(c);
+            if (k.link === 'none') { s.classList.remove('nwb-link'); s.removeAttribute('tabindex'); s.setAttribute('aria-label', 'Banner ' + (n + 1) + ' of ' + BANNERS.length); return; }
             s.classList.add('nwb-link'); s.tabIndex = 0;
-            s.setAttribute('aria-label', (c.link === 'brand' ? 'Shop ' + c.brand : 'Shop ' + (c.brand ? c.brand + ' ' : '') + c.product) + ', banner ' + (n + 1) + ' of ' + BANNERS.length);
-            s.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nwb-arrow, .nwb-dot')) return; shop(c); });
-            s.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shop(c); } });
+            s.setAttribute('aria-label', (k.link === 'brand' ? 'Shop ' + k.brand : 'Shop ' + (k.brand ? k.brand + ' ' : '') + k.product) + ', banner ' + (n + 1) + ' of ' + BANNERS.length);
+        };
+        if (c.link !== 'none' || (c.alt && c.alt.link !== 'none')) {
+            label();
+            if (c.alt) { if (phoneNow.addEventListener) phoneNow.addEventListener('change', label); else if (phoneNow.addListener) phoneNow.addListener(label); }
+            s.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nwb-arrow, .nwb-dot')) return; shop(chosen(c)); });
+            s.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shop(chosen(c)); } });
         }
         track.appendChild(s); slides.push(s);
         var d = document.createElement('button'); d.type = 'button'; d.className = 'nwb-dot'; d.setAttribute('aria-label', 'Show banner ' + (n + 1));
