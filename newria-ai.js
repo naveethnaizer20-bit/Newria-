@@ -713,7 +713,7 @@ module.exports = async function newriaAi(req, res) {
   if (!out || !out.reply || typeof out.reply !== 'string') return sendJson(res, lastStatus === 429 ? 503 : 502, { error: 'AI is busy, please try again.' });
 
   sendJson(res, 200, {
-    reply: str(out.reply, 6000),
+    reply: str(out.reply, 6000).replace(/^[ \t]*[-–—*][ \t]+/gm, '• '),   /* lists: the page would turn a dash into a comma */
     mood: MOODS.includes(out.mood) ? out.mood : 'happy',
     show: Array.isArray(out.show) ? out.show.slice(0, 4).map(n => n | 0) : [],
     suggest_add: Array.isArray(out.suggest_add) ? out.suggest_add.slice(0, 3).map(x => ({ id: x && x.id | 0, qty: Math.max(1, Math.min(10, (x && x.qty) | 0 || 1)) })) : [],
