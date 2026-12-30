@@ -1,6 +1,6 @@
 'use strict';
 /*
-  Newria AI – the brain for the chat cat on newria.com.lk  (Google Gemini, free tier)
+  Newria AI – the brain for the chat cat on newria.com.lk  (OpenAI first, Google Gemini as the backup)
   ---------------------------------------------------------------------------------
   Put this file next to server.js. It needs Node 18 or newer (for the built-in fetch).
 
@@ -29,6 +29,71 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.8-flash', process.env.GEMINI_BACKUP_MODEL || 'gemini-3.1-flash-lite'];
 const SHOP_PER_MIN = +process.env.NEWRIA_AI_PER_MIN || 10;
 const THINKING = process.env.NEWRIA_AI_THINKING || 'low';   /* low = quick answers. medium or high = slower but deeper thinking */
+
+/* ---- OpenAI answers first, Gemini is the backup ----
+   Set OPENAI_API_KEY in Render to switch it on. Without it, everything works with Gemini exactly as before.
+   Optional: OPENAI_MODEL = gpt-6-luna (the default). If OpenAI fails, is too slow or has no credit left, Gemini answers instead. */
+const OPENAI_URL = 'https://api.openai.com/v1/responses';
+const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6-luna';
+let openaiRest = 0;   /* after a failure, go straight to Gemini until this time so customers do not wait */
+
+/* Gemini's answer format, written the way OpenAI needs it */
+function openaiSchema(s, optional) {
+  const type = String(s.type).toLowerCase(), o = { type: optional && !s.enum ? [type, 'null'] : type };
+  if (s.description) o.description = s.description;
+  if (s.enum) o.enum = s.enum;
+  if (type === 'array') o.items = openaiSchema(s.items);
+  if (type === 'object') {
+    const need = s.required || [];
+    o.properties = {};
+    for (const k of Object.keys(s.properties)) o.properties[k] = openaiSchema(s.properties[k], !need.includes(k));
+    o.required = Object.keys(s.properties);
+    o.additionalProperties = false;
+  }
+  return o;
+}
+
+async function askOpenAI(payload, wait) {
+  const key = (process.env.OPENAI_API_KEY || '').trim();
+  if (!key || Date.now() < openaiRest) return null;
+  const g = payload.generationConfig, level = g.thinkingConfig && g.thinkingConfig.thinkingLevel;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), wait);
+  try {
+    const r = await fetch(OPENAI_URL, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, signal: ctl.signal,
+      body: JSON.stringify({
+        model: OPENAI_MODEL, store: false,
+        instructions: payload.systemInstruction.parts.map(p => p.text).join('\n'),
+        input: payload.contents.map(c => c.role === 'model'
+          ? { role: 'assistant', content: c.parts.map(p => p.text || '').join('\n') }
+          : { role: 'user', content: c.parts.map(p => p.inlineData
+            ? { type: 'input_image', image_url: 'data:' + p.inlineData.mimeType + ';base64,' + p.inlineData.data, detail: 'auto' }
+            : { type: 'input_text', text: p.text }) }),
+        reasoning: { effort: ['low', 'medium', 'high'].includes(level) ? level : 'low' },
+        max_output_tokens: g.maxOutputTokens + 2000,
+        text: { format: { type: 'json_schema', name: 'answer', strict: true, schema: openaiSchema(g.responseSchema) } }
+      })
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+      const why = (data && data.error) || {};
+      console.error('[newria-ai] OpenAI', r.status, why.code || '', why.message || '', '- using Gemini');
+      const noCredit = r.status === 401 || r.status === 403 || /quota|credit|billing|spend_limit|usage_limit/i.test((why.code || '') + ' ' + (why.type || ''));
+      if (noCredit) openaiRest = Date.now() + 5 * 60e3;
+      else if (r.status === 429 || r.status >= 500) openaiRest = Date.now() + 30e3;
+      return null;
+    }
+    const text = ((data && data.output) || []).filter(x => x.type === 'message').flatMap(x => x.content || [])
+      .filter(c => c.type === 'output_text').map(c => c.text).join('').trim();
+    if (!text || data.status === 'incomplete') { console.error('[newria-ai] OpenAI gave no full answer - using Gemini'); return null; }
+    const out = JSON.parse(text);
+    return out && typeof out === 'object' ? out : null;
+  } catch (e) {
+    console.error('[newria-ai] OpenAI', e && e.name === 'AbortError' ? 'was too slow' : e && e.message, '- using Gemini');
+    openaiRest = Date.now() + 30e3;
+    return null;
+  } finally { clearTimeout(t); }
+}
 
 const MOODS = ['sparkle', 'wag', 'kiss', 'shy', 'yawn', 'scared', 'nuzzle', 'happy', 'wink', 'meow', 'sad', 'teary', 'cry',
   'loved', 'loving', 'laugh', 'giggle', 'surprised', 'curious', 'excited', 'purr', 'angry'];
@@ -229,13 +294,18 @@ const ING_SCHEMA = {
 };
 
 async function askGemini(key, payload, firstWait) {
+  const began = Date.now(), first = await askOpenAI(payload, 20000);
+  if (first) return { out: first };
+  if (!key) return { out: null, status: 0 };
+  if (Date.now() - began > 5000) firstWait = 14000;   /* the page waits 45 seconds in total */
+  const secondWait = Date.now() - began > 5000 ? 9000 : 15000;
   let lastStatus = 0;
   const tries = MODELS.map(m => ({ model: m, think: true }));
   for (let i = 0; i < tries.length; i++) {
     const model = tries[i].model;
     if (!tries[i].think) delete payload.generationConfig.thinkingConfig;
     try {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), i === 0 ? firstWait : 15000);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), i === 0 ? firstWait : secondWait);
       const r = await fetch(API + encodeURIComponent(model) + ':generateContent', {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload), signal: ctl.signal
       });
@@ -567,7 +637,7 @@ function catalogText(shop) {
 module.exports = async function newriaAi(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'POST only' });
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return sendJson(res, 501, { error: 'Newria AI is not set up on this server yet.' });
+  if (!key && !process.env.OPENAI_API_KEY) return sendJson(res, 501, { error: 'Newria AI is not set up on this server yet.' });
 
   const ip = require('./ip')(req);
   if (!allowed(ip)) return sendJson(res, 429, { error: 'Too many messages. Please wait a minute.' });
@@ -607,8 +677,9 @@ module.exports = async function newriaAi(req, res) {
   const pic = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof body.image === 'string' ? body.image : '');
   if (pic && pic[2].length < 5.5e6) payload.contents[payload.contents.length - 1].parts.unshift({ inlineData: { mimeType: pic[1], data: pic[2] } });
 
-  let out = null, lastStatus = 0;
-  const tries = MODELS.map(m => ({ model: m, think: true }));
+  let lastStatus = 0, out = await askOpenAI(payload, 14000);
+  if (out && (typeof out.reply !== 'string' || !out.reply.trim())) out = null;
+  const tries = out || !key ? [] : MODELS.map(m => ({ model: m, think: true }));
   for (let i = 0; i < tries.length; i++) {
     const model = tries[i].model;
     if (!tries[i].think) delete payload.generationConfig.thinkingConfig;
