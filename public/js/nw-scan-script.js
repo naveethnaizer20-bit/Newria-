@@ -326,9 +326,9 @@
         return bs >= 30 ? best : null;
     }
     function productIngredients(e) {
-        var p = e.card && e.card.querySelector('.ingredients');
+        var p = e.card && NWCard.text(e.card, 'ing');
         if (!p) return [];
-        return splitIngredients(p.textContent.replace(/^\s*key ingredients:?/i, ''));
+        return splitIngredients(p.replace(/^\s*key ingredients:?/i, ''));
     }
 
     /* =====================================================================
@@ -425,7 +425,7 @@
         });
     }
     function pickFile(onPick, capture) {
-        var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.capture = 'environment';
+        var i = document.createElement('input'); i.type = 'file'; i.accept = capture ? 'image/*' : 'image/jpeg,image/png,image/webp,image/heic,image/heif'; if (capture) i.capture = 'environment';   /* gallery: photos only */
         i.onchange = function () { if (i.files[0]) onPick(URL.createObjectURL(i.files[0])); }; i.click();
     }
     async function startCamera(v) {

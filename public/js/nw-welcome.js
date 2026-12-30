@@ -16,7 +16,9 @@
             var go = el('button', 'nwp-go', 'Create my account'); go.type = 'button';
             go.onclick = function () { close(); if (typeof showPage === 'function') showPage('account-register'); window.scrollTo(0, 0); setTimeout(sync, 50); };
             var no = el('button', 'nwp-no', 'Maybe later'); no.type = 'button'; no.onclick = close;
-            card.append(el('span', 'bub b1'), el('span', 'bub b2'), x, el('p', 'nwp-logo', 'Newria'), el('span', 'nwp-kick', 'Welcome gift'), big,
+            var lg = el('p', 'nwp-logo', 'Newria'), hl = document.querySelector('header .logo');   /* the same Newria logo as the top bar, with its pink drop */
+            if (hl) { var cl = hl.cloneNode(true); cl.removeAttribute('id'); cl.removeAttribute('onclick'); cl.removeAttribute('role'); cl.setAttribute('aria-hidden', 'true'); cl.querySelectorAll('.ny-hat').forEach(function (h) { h.remove(); }); lg.textContent = ''; lg.append(cl); }
+            card.append(x, lg, el('span', 'nwp-kick', 'Welcome gift'), big,
                 el('p', 'nwp-p', 'Create your free Newria account and enjoy 10% off your first order. You also get first look at new arrivals, restocks and offers.'),
                 go, no, el('p', 'nwp-fine', 'For new Newria accounts, on your first order.'));
             scrim.append(card);

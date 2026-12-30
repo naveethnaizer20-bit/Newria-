@@ -46,7 +46,7 @@
         return box;
     }
     function picker(capture, onFile) {
-        var i = el('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', capture);
+        var i = el('input'); i.type = 'file'; i.accept = capture ? 'image/*' : 'image/jpeg,image/png,image/webp,image/heic,image/heif'; if (capture) i.setAttribute('capture', capture);   /* gallery: photos only */
         i.style.display = 'none'; i.onchange = function () { if (i.files && i.files[0]) onFile(i.files[0]); i.remove(); };
         document.body.append(i); i.click();
     }
@@ -280,7 +280,8 @@
         }
         ing.after(box);
     }
-    function decorateAll() { var l = noList(); document.querySelectorAll('.product-display-card').forEach(function (c) { decorate(c, l); }); }
+    function decorateAll() { var l = noList(); NWCard.again(function (c) { decorate(c, l); }); }
+    NWCard.each(function (c) { var l = noList(); if (l.length) decorate(c, l); });
 
     /* =========================================================
        7. Shade matcher

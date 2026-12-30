@@ -5,7 +5,7 @@
     var css = document.createElement('style');
     css.textContent =
         '.nwfx-added{background:#f3dde1!important;color:#1d1d1f!important;border-color:#f3dde1!important;transition:background .25s ease,color .25s ease!important}' +
-        '.nwfx-added svg{stroke:#d1263f!important;fill:#e0314b!important;display:inline-block!important;flex:none!important;vertical-align:middle!important;position:static!important;margin:0 6px 0 0!important;transform:none!important}' +
+        '.nwfx-added svg{stroke:#d1263f!important;fill:#e0314b!important;display:inline-block!important;flex:none!important;vertical-align:middle!important;position:static!important;margin:0 6px 0 0!important;transform:translateY(-2px)!important}' +
         '.nwfx-added .nwfx-in{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:1}' +
         '.nwfx-pop{animation:nwfxPop .42s cubic-bezier(.3,1.4,.5,1)}' +
         '@keyframes nwfxPop{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}' +
@@ -33,8 +33,14 @@
         setTimeout(function () { btn.classList.remove('nwfx-pop'); }, 450);
         btn._fxT = setTimeout(function () { btn.classList.remove('nwfx-added'); if (btn.dataset.fxOrig != null) { btn.innerHTML = btn.dataset.fxOrig; delete btn.dataset.fxOrig; } }, 1400);
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        /* the top bar slides back in first when it was hidden by scrolling, so the photo always lands in the cart */
+        var hdr = document.querySelector('body > header');
+        if (hdr && hdr.classList.contains('nw-hide') && window.nwShowTopbar) { nwShowTopbar(); return setTimeout(function () { fly(btn, card); }, 260); }
+        fly(btn, card);
+    };
+    function fly(btn, card) {
         /* the cart in the top bar, or the top right corner when the bar is scrolled away */
-        var to = cartIcon(), a = btn.getBoundingClientRect(), b = to ? to.getBoundingClientRect() : { left: innerWidth - 56, top: -10, width: 40, height: 40 };
+        var to = cartIcon(), a = btn.getBoundingClientRect(), tsv = to && to.querySelector('svg'), b = to ? (tsv || to).getBoundingClientRect() : { left: innerWidth - 56, top: -10, width: 40, height: 40 };
         var fly = document.createElement('div'); fly.className = 'nwfx-fly';
         var own = btn.closest && btn.closest('.nwe-card, .nw-card, .product-display-card'), ph = (own && own.querySelector('img')) || (card && card.querySelector('.product-photo, img'));
         if (ph && ph.complete && ph.naturalWidth) fly.style.backgroundImage = 'url("' + (ph.currentSrc || ph.src).replace(/"/g, '%22') + '")';
@@ -45,8 +51,9 @@
         var anim = fly.animate([
             { transform: 'translate(0,0) scale(.6)', opacity: 0 },
             { transform: 'translate(0,-24px) scale(1)', opacity: 1, offset: .18 },
-            { transform: 'translate(' + (x1 - x0) * .55 + 'px,' + Math.max(12 - y0, Math.min(y0, y1) - y0 - lift) + 'px) scale(.9)', opacity: 1, offset: .55 },
-            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0) + 'px) scale(.3)', opacity: .2 }
+            /* it moves under the cart first, then rises straight into it, so it never passes over the profile icon */
+            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0 + 90) + 'px) scale(.75)', opacity: 1, offset: .62 },
+            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0) + 'px) scale(.22)', opacity: .15 }
         ], { duration: 820, easing: 'cubic-bezier(.45,.05,.35,1)' });
         anim.onfinish = function () {
             fly.remove();

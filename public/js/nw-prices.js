@@ -42,6 +42,7 @@
         }
         if (!price) return;
         card.dataset.price = price;
+        if (NWCard.isLean(card)) return;
         var tag = card.querySelector('.price-tag'); if (tag) tag.textContent = Number(price).toLocaleString('en-US');
     }
     /* today's price of one line in the bag, or 0 */
@@ -69,6 +70,8 @@
             if (changed) { updateCartBadge(); renderCart(); }
         } catch (e) {}
     }
+    NWCard.each(function (card) { if (NWCard.ready) paint(card); });   /* a card built later shows today's price */
+    NWCard.ready = true;
     window.NewriaPrices = { apply: apply, current: current, options: options };
     syncBag();
 

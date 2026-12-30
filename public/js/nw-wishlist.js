@@ -58,13 +58,17 @@
     }
     function decorate(root) {
         root.querySelectorAll('.product-display-card[data-id]').forEach(function (c) {
+            if (NWCard.isLean(c)) return;
+            mark(c);
+        });
+        refresh(root);
+    }
+    function mark(c) {
             var b = c.querySelector('.nw-wish') || button(c.dataset.id, 'on-card'), tg = c.querySelector('.cd-toggle');
             if (tg && !tg.parentNode.classList.contains('nw-cdrow')) {
                 /* the bookmark shares the "View details / Hide details" line, at the right corner */
                 var row = el('div', 'nw-cdrow'); tg.parentNode.insertBefore(row, tg); row.append(tg, b);
             } else if (!b.parentNode) (c.querySelector('.product-info') || c).append(b);
-        });
-        refresh(root);
     }
     /* cloned cards keep the button, so one listener for the whole page does the work */
     window.addEventListener('click', function (e) {
@@ -114,6 +118,7 @@
     /* brand stories: the bookmark sits with the heart and Share */
     window.nwWishStory = function (id, acts, before) { var b = button(id, 'on-story'); paint(b, has(id)); acts.insertBefore(b, before.nextSibling); };
     /* only the open page gets its bookmarks now; every other page gets them when it opens */
+    NWCard.later(function (c) { mark(c); refresh(c); });
     decorate(document.querySelector('.page.active') || document.body); count();
     var watch = new MutationObserver(function (m) { m.forEach(function (x) { if (x.target.classList.contains('active')) { setTimeout(function () { decorate(x.target); count(); if (x.target.id === 'account-profile') sync(); }, 60); } else shut(); }); });
     document.querySelectorAll('.page').forEach(function (p) { watch.observe(p, { attributes: true, attributeFilter: ['class'] }); });

@@ -152,9 +152,9 @@
 
     /* "Add to routine" beside every Add to cart button */
     var fromRoutine = false;
-    document.querySelectorAll('.add-to-cart-btn').forEach(function (c) {
-        var b = h('button', 'atr-btn', 'Add to routine'); b.type = 'button'; c.after(b);
-    });
+    function atr(c) { var b = h('button', 'atr-btn', 'Add to routine'); b.type = 'button'; c.after(b); }
+    document.querySelectorAll('.add-to-cart-btn').forEach(function (c) { if (!c.closest('.product-display-card')) atr(c); });
+    NWCard.each(function (card) { card.querySelectorAll('.add-to-cart-btn').forEach(atr); });
     document.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('.atr-btn'); if (!b) return;
         e.preventDefault(); e.stopPropagation();

@@ -78,7 +78,7 @@
         return box;
     }
     function picker(capture, onFile) {
-        var i = el('input'); i.type = 'file'; i.accept = 'image/*'; if (capture) i.setAttribute('capture', capture);
+        var i = el('input'); i.type = 'file'; i.accept = capture ? 'image/*' : 'image/jpeg,image/png,image/webp,image/heic,image/heif'; if (capture) i.setAttribute('capture', capture);   /* gallery: photos only */
         i.style.display = 'none'; i.onchange = function () { if (i.files && i.files[0]) onFile(i.files[0]); i.remove(); };
         document.body.append(i); i.click();
     }
@@ -413,7 +413,7 @@
             row = el('button', 'pf-bdgs'); row.id = 'pfBadges'; row.type = 'button'; row.setAttribute('aria-label', earned.length + ' badges collected. See my badges');
             BADGES.filter(function (b) { return earned.indexOf(b[0]) >= 0; }).forEach(function (b) { var c = el('span', 'ic', b[1]); c.style.background = b[4]; row.append(c); });
             row.append(el('span', 'n', earned.length + (earned.length === 1 ? ' badge ›' : ' badges ›')));
-            row.onclick = function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+            row.onclick = function () { var to = sec; if (window.NWProfile) { NWProfile.tab('rewards'); to = document.getElementById('plTabs'); } to.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
             nm.after(row);
         }
     }

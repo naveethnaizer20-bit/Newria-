@@ -693,8 +693,10 @@
         sel = sel || cur || 'bow';
         var b = open('Newria AI wardrobe', 'Dress up Newria AI. It wears your outfit on the website.');
         var o = ofBy(sel), st = statusOf(o, w, pts), hero = el('div', 'x-card nw-wd-hero'), t = el('div');
-        var heroSub = sel === cur ? 'Newria AI is wearing this on the website now.' : (owned(sel, w, pts) ? 'Tap “Wear this outfit” to put it on.' : (o.points ? 'Unlocks when you reach ' + o.points + ' points.' : st[0] + '.'));
+        var cn = String(store('nw_catname') || '').trim().slice(0, 20) || 'Newria AI';   /* the name the customer gave Newria AI */
+        var heroSub = sel === cur ? cn + ' is wearing this now.' : (owned(sel, w, pts) ? 'Tap “Wear this outfit” to put it on.' : (o.points ? 'Unlocks when you reach ' + o.points + ' points.' : st[0] + '.'));
         t.append(el('b', '', o.name), el('small', '', heroSub)); hero.append(dressedPic(sel, '', 110), t); b.append(hero);
+        var heroBtns = el('div', 'nwx-btns nw-wd-hbtns'); hero.append(heroBtns);   /* Wear this outfit and No outfit sit with the outfit's name */
         var g = el('div', 'nw-wd-grid');
         OUTFITS.forEach(function (x) {
             var s = statusOf(x, w, pts), c = el('button', 'nw-wd-t' + (x.k === sel ? ' on' : '') + (s[1] === 'lock' ? ' locked' : '')); c.type = 'button';
@@ -707,11 +709,10 @@
         var a = el('label', 'x-card nw-wd-auto'), cb = el('input'); cb.type = 'checkbox'; cb.checked = w.auto !== false && !w.pick;
         cb.onchange = function () { var q = wardrobe(); if (cb.checked) { q.auto = true; q.pick = null; } else { q.auto = false; q.pick = wearing() || 'none'; } saveWardrobe(q); openWardrobe(sel); };
         a.append(el('span', '', 'Change outfits with the seasons automatically'), cb, el('span', 'nw-wd-sw')); b.append(a);
-        var r = el('div', 'nwx-btns'); r.style.justifyContent = 'center';
-        var wear = btn(sel === cur ? 'Wearing now ✓' : 'Wear this outfit', function () { var q = wardrobe(); q.pick = sel; q.auto = false; if (q.got.indexOf(sel) < 0 && !ofBy(sel).free) q.got.push(sel); saveWardrobe(q); openWardrobe(sel); });
+        var r = heroBtns;
+        var wear = btn(sel === cur ? 'Wearing now' : 'Wear this outfit', function () { var q = wardrobe(); q.pick = sel; q.auto = false; if (q.got.indexOf(sel) < 0 && !ofBy(sel).free) q.got.push(sel); saveWardrobe(q); openWardrobe(sel); });
         if (sel === cur || !owned(sel, w, pts)) wear.disabled = true;
         r.append(wear, btn('No outfit', function () { var q = wardrobe(); q.pick = 'none'; q.auto = false; saveWardrobe(q); openWardrobe(sel); }, 'alt'));
-        b.append(r);
         var sec = document.getElementById('nwWardrobe'); if (sec) renderWardrobe();
     }
     function renderWardrobe() {
@@ -719,7 +720,7 @@
         var sec = profileCard('nwWardrobe', ['nwCatName', 'nwBadges', 'nwPoints']); if (!sec) return;
         head(sec, 'Newria AI wardrobe', 'Dress up Newria AI. It wears your outfit on the website.');
         var k = wearing(), row = el('div', 'nw-wd-row'), t = el('div');
-        t.append(el('b', '', k ? ofBy(k).name : 'No outfit'), el('small', '', k ? 'Newria AI is wearing this now.' : 'Pick an outfit for Newria AI.'));
+        t.append(el('b', '', k ? ofBy(k).name : 'No outfit'), el('small', '', k ? (String(store('nw_catname') || '').trim().slice(0, 20) || 'Newria AI') + ' is wearing this now.' : 'Pick an outfit for Newria AI.'));
         row.append(dressedPic(k, '', 72), t); sec.append(row);
         var show = el('div', 'nw-wd-show');
         /* just six to tempt: three free, then three points outfits */
@@ -1529,7 +1530,7 @@
         d.append(el('p', 'nr-note', (bonus ? 'Your double points are added when your order is delivered.' : 'Your points are added when your order is delivered.') + (unlock ? ' Your new badge is on your profile now.' : ' Newria AI will also put a fresh bottle on My shelf for you.')));
         b.append(d);
         var go = el('button', 'nr-go', 'Track my order'); go.type = 'button'; go.onclick = close; b.append(go);
-        if (unlock) { var sb = btn('See my badges', function () { close(); showPage('account-profile'); setTimeout(function () { var s = document.getElementById('nwBadges'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }, 400); }, 'alt'); var rw = el('div', 'nwx-btns'); rw.style.justifyContent = 'center'; rw.append(sb); b.append(rw); }
+        if (unlock) { var sb = btn('See my badges', function () { close(); showPage('account-profile'); setTimeout(function () { var s = document.getElementById('nwBadges'); if (window.NWProfile) { NWProfile.tab('rewards'); s = document.getElementById('plTabs'); } if (s) s.scrollIntoView({ behavior: 'smooth' }); }, 400); }, 'alt'); var rw = el('div', 'nwx-btns'); rw.style.justifyContent = 'center'; rw.append(sb); b.append(rw); }
         setTimeout(function () { if (document.getElementById('nwShelf')) renderShelf(true); if (window.NewriaBadgesCheck) window.NewriaBadgesCheck(); }, 2500);
     }
     /* Newria AI's reminder on the home page, at most once every 3 days for each product */
@@ -1583,7 +1584,9 @@
         T.splice(1, 0, ['🧾', 'Supplier list', 'Daily order list to copy and send', function () { if (window.NewriaSupplierList) NewriaSupplierList(); }]);
         if (owner()) T.push(['✏️', 'Edit products', 'Add, remove and edit', function () { if (window.NewriaProductEditor) NewriaProductEditor(); }]);
         if (owner()) T.push(['🔐', 'Owner safe', 'WhatsApp number, email, Instagram and bank details', function () { if (window.NewriaSafe) NewriaSafe(); }]);
-        if (owner()) T.push(['🖼️', 'Home banner', 'Upload photos', adBanner]);
+        if (owner()) T.push(['🖼️', 'Home banner', 'Upload photos and videos', adBanner]);
+        if (owner()) T.push(['🗂️', 'Categories', 'Add, remove, rename and move', siteAdmin('cats')], ['🧩', 'Page layout', 'Change the homepage and other pages', siteAdmin('layout')], ['🧴', 'Category pictures', 'Moving product pictures', adTiles], ['🎬', 'TikToks', 'Add, remove and change the order', adTikToks],
+            ['📰', 'Latest news', 'Order, hide and add news', siteAdmin('news')], ['📝', 'Website words', 'Promises, About Us and working hours', siteAdmin('words')]);
         if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
         if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['✨', 'Website extras', 'Offers, kits, home rows, gifts, expiry, email list', adExtras], ['📊', 'Sales report', 'Daily sales and profit chart, best sellers, cost prices', adSales], ['🎟️', 'Gift vouchers', 'Codes, balances and where they were used', adVouchers], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
@@ -1850,7 +1853,7 @@
         var FIT0 = { lz: 1, lx: 50, ly: 50, pz: 1, px: 50, py: 50 };
         var list = r.list.map(function (x) {
             var p = x.phone || {};
-            return { img: x.img, imgPhone: x.imgPhone || '', link: x.link || 'product', brand: x.brand || '', name: x.name || '',
+            return { img: x.img, imgPhone: x.imgPhone || '', video: x.video || '', videoPhone: x.videoPhone || '', link: x.link || 'product', brand: x.brand || '', name: x.name || '',
                 phone: { link: p.link || x.link || 'product', brand: p.brand != null ? p.brand : (x.brand || ''), name: p.name != null ? p.name : (x.name || '') },
                 fit: Object.assign({}, FIT0, x.fit || {}) };
         });
@@ -1863,6 +1866,48 @@
         var file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
         var add = el('button', 'ord-btn alt', '+ Add a banner'); add.type = 'button';
         var save = el('button', 'ord-btn', 'Save banner'); save.type = 'button';
+        /* videos on the banner: optional, always with a photo behind them */
+        var vfile = el('input'), vwant = null; vfile.type = 'file'; vfile.accept = 'video/mp4,video/quicktime,video/webm,video/*'; vfile.hidden = true;
+        var addV = el('button', 'ord-btn alt', '+ Add a video banner'); addV.type = 'button'; addV.onclick = function () { vwant = { add: true }; vfile.click(); };
+        function sendVideo(f) {
+            return new Promise(function (ok) {
+                var x = new XMLHttpRequest(); x.open('POST', '/api/video'); x.setRequestHeader('Content-Type', 'application/x-newria-video');
+                x.upload.onprogress = function (e) { if (e.lengthComputable) msg.textContent = 'Uploading the video… ' + Math.round(e.loaded / e.total * 100) + '%. Please keep this page open.'; };
+                x.onload = function () { try { ok(JSON.parse(x.responseText)); } catch (e) { ok({ error: 'The video could not be uploaded. Please try a smaller one.' }); } };
+                x.onerror = function () { ok({ error: 'The upload stopped. Check your connection and try again.' }); }; x.send(f);
+            });
+        }
+        /* the first picture of the video becomes the banner photo, which shows until the video starts */
+        function firstPicture(f) {
+            return new Promise(function (ok) {
+                var v = document.createElement('video'), u = URL.createObjectURL(f), done = false, end = function (d) { if (done) return; done = true; clearTimeout(t); URL.revokeObjectURL(u); v.removeAttribute('src'); ok(d); }, t = setTimeout(function () { end(null); }, 12000);
+                v.muted = true; v.playsInline = true; v.preload = 'auto';
+                v.onerror = function () { end(null); };
+                v.onloadeddata = function () { v.currentTime = Math.min(0.4, (v.duration || 1) / 4); };
+                v.onseeked = function () {
+                    try { var c = document.createElement('canvas'), k = Math.min(1, 1980 / Math.max(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); c.toBlob(function (b2) { end(b2); }, 'image/jpeg', 0.92); } catch (e) { end(null); }
+                };
+                v.src = u; v.load();
+            });
+        }
+        vfile.onchange = async function () {
+            var f = vfile.files[0], w = vwant; vfile.value = ''; vwant = null; if (!f || !w) return;
+            if (f.size > 40 * 1024 * 1024) { msg.textContent = 'This video is too big. Please use one under 40 MB (about 15 to 20 seconds).'; return; }
+            save.disabled = add.disabled = addV.disabled = true; msg.textContent = 'Getting the video ready…';
+            var img = '';
+            if (w.add) {
+                var first = await firstPicture(f);
+                if (first) { var ph = await api('orders', { action: 'productPhoto', data: await bannerShrink(first) }); img = ph && ph.ok ? ph.url : ''; }
+            }
+            if (w.add && !img) msg.textContent = 'The first picture of the video could not be read. Add a banner with a photo first, then tap Add video on it.';
+            else {
+                var u = await sendVideo(f);
+                if (!u || !u.ok) msg.textContent = (u && u.error) || 'The video could not be uploaded.';
+                else if (w.add) { list.push({ img: img, imgPhone: '', video: u.url, videoPhone: '', link: 'none', brand: '', name: '', phone: { link: 'none', brand: '', name: '' }, fit: Object.assign({}, FIT0) }); at = list.length - 1; draw(); changed('Video banner added. Choose what it opens if you like, then press Save banner.'); }
+                else { w.item[w.key] = u.url; at = Math.max(0, list.indexOf(w.item)); draw(); changed('Video added. Press Save banner to keep it.'); }
+            }
+            save.disabled = add.disabled = addV.disabled = false;
+        };
         var pick = null;   /* what the next chosen photo is for: a new banner, or one banner's laptop or phone photo */
         add.onclick = function () { pick = { add: true }; file.click(); };
         function small(label, fn) { var x = el('button', 'ord-btn small alt', label); x.type = 'button'; x.onclick = fn; return x; }
@@ -1904,7 +1949,7 @@
         }
         function draw() {
             preview();
-            rows.textContent = ''; add.hidden = list.length >= 9;
+            rows.textContent = ''; add.hidden = addV.hidden = list.length >= 9;
             list.forEach(function (item, n) {
                 var c = el('div', 'x-card nwb-edit');
                 c.append(el('b', '', 'Banner ' + (n + 1)));
@@ -1922,7 +1967,12 @@
                     var acts = el('div', 'nwb-acts');
                     acts.append(small(item[k[1]] ? 'Change photo' : 'Add photo', function () { pick = { item: item, key: k[1] }; file.click(); }));
                     if (side === 'p' && item.imgPhone) acts.append(small('Remove photo', function () { item.imgPhone = ''; draw(); changed(); }));
+                    var vk = side === 'l' ? 'video' : 'videoPhone';
+                    acts.append(small(item[vk] ? 'Change video' : 'Add video', function () { vwant = { item: item, key: vk }; vfile.click(); }));
+                    if (item[vk]) acts.append(small('Remove video', function () { item[vk] = ''; draw(); changed(); }));
                     sec.append(acts);
+                    if (item[vk]) { var vv = el('video', 'fg nwb-advid'); vv.src = item[vk]; vv.muted = true; vv.loop = true; vv.playsInline = true; vv.autoplay = true; vv.setAttribute('muted', ''); vv.setAttribute('playsinline', ''); frame.append(vv); }
+                    sec.append(el('small', 'nwb-size', item[vk] ? 'This video plays silently on the banner. The photo shows until it starts.' : side === 'p' && item.video ? (item.imgPhone ? 'Phones show the phone photo. Add a phone video to play one here.' : 'Phones play the laptop video until you add one for phones.') : 'Video is optional: MP4, under 40 MB, about 15 to 20 seconds, without sound.'));
                     /* zoom in and move the photo so it fills the banner box */
                     if (src) {
                         var zw = el('div', 'nwb-zoom');
@@ -1975,6 +2025,7 @@
                 });
                 var move = el('div', 'nwb-acts');
                 if (n > 0) move.append(small('Move up', function () { list.splice(n - 1, 0, list.splice(n, 1)[0]); draw(); changed(); }));
+                if (n < list.length - 1) move.append(small('Move down', function () { list.splice(n + 1, 0, list.splice(n, 1)[0]); draw(); changed(); }));
                 move.append(small('Remove banner', function () { list.splice(n, 1); draw(); changed(); }));
                 c.append(move);
                 rows.append(c);
@@ -1998,7 +2049,175 @@
             save.disabled = false;
         };
         draw();
-        b.append(el('p', 'ord-sub', 'With no banners saved, the website shows its usual banners.'), view, rows, file, add, msg, save);
+        b.append(el('p', 'ord-sub', 'With no banners saved, the website shows its usual banners.'), view, rows, file, vfile, add, addV, msg, save);
+    }
+
+    /* readable in night mode; the window goes back to normal when another screen opens in it */
+    function night(b) { var p = b.closest('.x-panel'); if (!p) return; p.classList.add('hp-win'); p._win = b; new MutationObserver(function (m, o) { if (!p.contains(b)) { if (p._win === b) p.classList.remove('hp-win'); o.disconnect(); } }).observe(p, { childList: true }); }
+    /* message and Save stay in view at the bottom while scrolling */
+    function bar() { var d = el('div', 'hp-bar'); d.append.apply(d, arguments); return d; }
+    /* the big website screens live in their own file, which only the owner's phone or laptop ever loads */
+    var siteFile = null;
+    function siteAdmin(what) {
+        return function () {
+            window.NWAdminKit = { el: el, btn: btn, open: open, api: api, aErr: aErr, bar: bar, night: night, shrink: bannerShrink, picker: 0 };
+            siteFile = siteFile || new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'js/nw-siteadmin.js?d=' + Date.now(); s.onload = ok; s.onerror = function () { siteFile = null; no(); }; document.head.append(s); });
+            siteFile.then(function () { NWSiteAdmin[what](); }, function () { open('Please try again', 'This screen could not load. Check your connection and open it again.'); });
+        };
+    }
+    /* a cut out product picture: keeps the clear background, trims the empty space around it and makes it small. Resolves { data, clear } */
+    function cutShrink(file) {
+        return new Promise(function (ok, no) {
+            var url = URL.createObjectURL(file), im = new Image();
+            im.onload = function () {
+                URL.revokeObjectURL(url);
+                var k = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'), w = c.width = Math.max(1, Math.round(im.naturalWidth * k)), h = c.height = Math.max(1, Math.round(im.naturalHeight * k));
+                var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+                var d = x.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, empty = 0;
+                for (var i = 0; i < w * h; i++) { if (d[i * 4 + 3] > 12) { var px = i % w, py = (i / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; } else empty++; }
+                if (x1 < 0) return no(new Error('empty'));
+                var cw = x1 - x0 + 1, ch = y1 - y0 + 1, z = Math.min(1, 520 / ch, 520 / cw), o = document.createElement('canvas'), ox = o.getContext('2d');
+                for (var t = 0; t < 12; t++) {
+                    o.width = Math.max(1, Math.round(cw * z)); o.height = Math.max(1, Math.round(ch * z)); ox.imageSmoothingQuality = 'high'; ox.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+                    var out = o.toDataURL('image/webp', 0.9); if (out.indexOf('data:image/webp') !== 0) out = o.toDataURL('image/png');
+                    if (out.length < 280000) return ok({ data: out, clear: empty > w * h * 0.03 });
+                    z *= 0.85;
+                }
+                no(new Error('big'));
+            };
+            im.onerror = function () { URL.revokeObjectURL(url); no(new Error('bad')); };
+            im.src = url;
+        });
+    }
+    /* Category pictures: the moving product pictures in the Shop by category boxes */
+    async function adTiles() {
+        var b = open('Category pictures', 'The moving product pictures in the Shop by category boxes. Each box shows group 1, then slides to group 2.');
+        night(b);
+        var r = await api('orders', { action: 'homeParts' }); if (!r || !r.ok) return aErr(b, r);
+        var saved = r.tiles || {}, W = window.NWTiles;
+        var file = el('input'); file.type = 'file'; file.accept = 'image/png,image/webp,image/*'; file.hidden = true;
+        var tabs = el('div', 'nwb-opts hp-tabs'), body = el('div'), msg = el('p', 'ad-err'); msg.setAttribute('aria-live', 'polite');
+        var save = el('button', 'ord-btn', 'Save pictures'), back = el('button', 'ord-btn alt', 'Use the website’s own pictures'); save.type = back.type = 'button';
+        var key = 'skin', sets = [[], []], into = 0, dirty = false;
+        function small(t, fn, label) { var x = el('button', 'ord-btn small alt', t); x.type = 'button'; x.onclick = fn; if (label) x.setAttribute('aria-label', label); return x; }
+        function load(k) { key = k; dirty = false; var src = saved[k] || W.own[k] || []; sets = [0, 1].map(function (n) { return (src[n] || []).map(function (p) { return Object.assign({}, p); }); }); msg.textContent = ''; draw(); }
+        function touch(t) { dirty = true; msg.textContent = t || 'Press Save pictures to keep this change.'; }
+        function draw() {
+            tabs.textContent = '';
+            W.boxes.forEach(function (x) { var t = small(x[1], function () { if (dirty && !confirm('Leave without saving the changes to this category?')) return; load(x[0]); }); if (x[0] === key) t.classList.add('on'); t.setAttribute('aria-pressed', x[0] === key); tabs.append(t); });
+            body.textContent = '';
+            /* how the box will look */
+            var css = W.boxes.filter(function (x) { return x[0] === key; })[0][2].slice(1);
+            [0, 1].forEach(function (n) {
+                var c = el('div', 'x-card hp-set'), pv = el('div', 'db-tile hp-pv ' + css), im = el('div', 'db-imgs');
+                c.append(el('b', '', 'Group ' + (n + 1)));
+                if (sets[n].length) { W.fill(im, [sets[n]]); pv.append(im); c.append(pv); }
+                else c.append(el('p', 'nwb-none', n ? 'No pictures. The box will not slide, it only shows group 1.' : 'No pictures yet.'));
+                sets[n].forEach(function (p, i) {
+                    var row = el('div', 'hp-row'), th = el('img'); th.src = p.src; th.alt = '';
+                    var mid = el('div', 'hp-mid'); mid.append(el('span', '', p.alt || 'Picture ' + (i + 1)));
+                    if (p.size) { var sz = el('div', 'nwb-opts'); [['l', 'Small'], ['m', 'Medium'], ['t', 'Tall']].forEach(function (z) { var q = small(z[1], function () { p.size = z[0]; draw(); touch(); }); if (p.size === z[0]) q.classList.add('on'); q.setAttribute('aria-pressed', p.size === z[0]); sz.append(q); }); mid.append(sz); }
+                    var acts = el('div', 'nwb-acts');
+                    if (i) acts.append(small('Move left', function () { sets[n].splice(i - 1, 0, sets[n].splice(i, 1)[0]); draw(); touch(); }));
+                    acts.append(small('Remove', function () { sets[n].splice(i, 1); draw(); touch(); }, 'Remove ' + (p.alt || 'picture')));
+                    mid.append(acts); row.append(th, mid); c.append(row);
+                });
+                if (sets[n].length < 4) c.append(small('+ Add a picture', function () { into = n; file.click(); })); else c.append(el('small', 'nwb-size', 'This group is full (4 pictures). Remove one to add another.'));
+                body.append(c);
+            });
+            back.hidden = !saved[key];
+        }
+        file.onchange = async function () {
+            var f = file.files[0], n = into, k = key; file.value = ''; if (!f) return;
+            msg.textContent = 'Uploading the picture…'; save.disabled = true;
+            try {
+                var s = await cutShrink(f), u = await api('orders', { action: 'cutPhoto', data: s.data });
+                if (!u || !u.ok) msg.textContent = (u && u.error) || 'Could not upload the picture.';
+                else if (k === key && sets[n].length < 4) { sets[n].push({ src: u.url, alt: '', size: 'm' }); draw(); touch(s.clear ? 'Picture added. Choose its size, then press Save pictures.' : 'Picture added, but it still has a background. A cut out PNG looks best. Press Save pictures to keep it.'); }
+            } catch (e) { msg.textContent = 'That picture could not be read. Please try a PNG.'; }
+            save.disabled = false;
+        };
+        async function send(list) {
+            save.disabled = back.disabled = true;
+            var u = await api('orders', { action: 'tileSave', key: key, sets: list });
+            save.disabled = back.disabled = false;
+            if (!u || !u.ok) { msg.textContent = (u && u.error) || 'Could not save. Please try again.'; return; }
+            saved = u.tiles || {}; load(key); msg.textContent = 'Saved. It shows when the page is next loaded.';
+        }
+        save.onclick = function () { send(sets); };
+        back.onclick = function () { if (confirm('Put the website’s own pictures back in this category?')) send(null); };
+        load('skin');
+        b.append(el('p', 'ord-sub', 'Use product pictures with a clear background (a cut out PNG). Up to 4 pictures in each group.'), tabs, body, file, bar(msg, save, back));
+    }
+    /* TikToks: the Seen on TikTok videos on the home page */
+    async function adTikToks() {
+        var b = open('TikToks', 'The Seen on TikTok videos on the home page. The first one shows first.');
+        night(b);
+        var r = await api('orders', { action: 'homeParts' }); if (!r || !r.ok) return aErr(b, r);
+        var own = Array.isArray(r.tiktoks), list = (own ? r.tiktoks : window.NW_TIKTOKS || []).map(function (v) { return Object.assign({}, v); });
+        var rows = el('div'), msg = el('p', 'ad-err'); msg.setAttribute('aria-live', 'polite');
+        var file = el('input'), into = null; file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        var save = el('button', 'ord-btn', 'Save TikToks'), back = el('button', 'ord-btn alt', 'Use the website’s own TikToks'); save.type = back.type = 'button'; back.hidden = !own;
+        function small(t, fn, label) { var x = el('button', 'ord-btn small alt', t); x.type = 'button'; x.onclick = fn; if (label) x.setAttribute('aria-label', label); return x; }
+        function touch(t) { msg.textContent = t || 'Press Save TikToks to keep this change.'; }
+        /* add a new one */
+        var add = el('div', 'x-card'), url = el('input', 'bd-find'), find = el('input', 'bd-find'), hits = el('div', 'nwb-hits'), words = el('input', 'bd-find'), chosen = el('p', 'nwb-chosen', 'No product chosen yet'), go = el('button', 'ord-btn', 'Add this TikTok'), pick = null;
+        url.type = 'url'; url.placeholder = 'Paste the TikTok link'; url.setAttribute('aria-label', 'TikTok link'); find.type = 'search'; find.placeholder = 'Which product is it about?'; find.setAttribute('aria-label', 'Product'); words.type = 'text'; words.maxLength = 140; words.placeholder = 'Short line under the video'; words.setAttribute('aria-label', 'Short line under the video'); go.type = 'button';
+        find.oninput = function () {
+            hits.textContent = ''; var w = find.value.toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) return;
+            searchProducts.filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return w.every(function (z) { return t.indexOf(z) >= 0; }); }).slice(0, 6).forEach(function (p) {
+                hits.append(small(p.brand + ' · ' + p.name, function () { pick = { brand: p.brand, product: p.name }; chosen.textContent = 'Product: ' + p.brand + ' · ' + p.name; find.value = ''; hits.textContent = ''; }));
+            });
+        };
+        go.onclick = async function () {
+            if (!url.value.trim()) return touch('Paste the TikTok link first.');
+            if (!pick) return touch('Choose the product the video is about.');
+            go.disabled = true; touch('Checking the link…');
+            var u = await api('orders', { action: 'tiktokCheck', url: url.value.trim() }); go.disabled = false;
+            if (!u || !u.ok) return touch((u && u.error) || 'Could not check the link. Please try again.');
+            if (list.some(function (v) { return v.id === u.id; })) return touch('That video is already in the list.');
+            if (list.length >= 30) return touch('You can have up to 30 TikToks.');
+            list.unshift({ id: u.id, user: u.user, brand: pick.brand, product: pick.product, text: words.value.trim() || 'Watch the ' + pick.product + ' on TikTok.' });
+            url.value = words.value = ''; pick = null; chosen.textContent = 'No product chosen yet'; draw(); touch('Added at the top. You can add a thumbnail to it below. Press Save TikToks to show it on the website.');
+        };
+        add.append(el('b', '', 'Add a TikTok'), el('small', '', 'On TikTok tap Share, then Copy link, and paste it here.'), url, find, hits, chosen, words, go);
+        function draw() {
+            rows.textContent = '';
+            list.forEach(function (v, i) {
+                var c = el('div', 'x-card hp-tok'), hd = el('div', 'hp-th'), tx = el('div'); tx.append(el('b', '', (i + 1) + '. @' + v.user), el('small', '', v.brand + ' · ' + v.product), el('p', '', v.text)); hd.append(thumb(v), tx); c.append(hd);
+                var a = el('div', 'nwb-acts'), l = el('a', 'ord-btn small alt', 'Watch'); l.href = 'https://www.tiktok.com/@' + v.user + '/video/' + v.id; l.target = '_blank'; l.rel = 'noopener noreferrer'; a.append(l);
+                a.append(small(v.cover ? 'Change thumbnail' : 'Add thumbnail', function () { into = v; file.click(); }, (v.cover ? 'Change' : 'Add') + ' the thumbnail of the video by @' + v.user));
+                if (i < list.length - 1) a.append(small('Move down', function () { list.splice(i + 1, 0, list.splice(i, 1)[0]); draw(); touch(); }, 'Move down the video by @' + v.user));
+                if (i > 1) a.append(small('Show first', function () { list.unshift(list.splice(i, 1)[0]); draw(); touch(); }, 'Show first the video by @' + v.user));
+                if (v.cover) a.append(small('Remove thumbnail', function () { delete v.cover; draw(); touch(); }, 'Remove the thumbnail of the video by @' + v.user));
+                if (i) a.append(small('Move up', function () { list.splice(i - 1, 0, list.splice(i, 1)[0]); draw(); touch(); }, 'Move up the video by @' + v.user));
+                a.append(small('Remove', function () { list.splice(i, 1); draw(); touch(); }, 'Remove the video by @' + v.user)); c.append(a); rows.append(c);
+            });
+            if (!list.length) rows.append(el('p', 'nwb-none', 'No TikToks. The section is hidden on the home page until you add one.'));
+        }
+        /* the picture shown before the video is played: the one the owner added, else the saved one for that video */
+        function thumb(v) {
+            var t = el('div', 'hp-cover'), im = el('img'), ext = ['jpg', 'webp', 'png', 'jpeg'], k = 0; im.alt = '';
+            im.onload = function () { t.classList.add('has'); };
+            im.onerror = function () { if (v.cover || k >= ext.length) { im.remove(); return; } im.src = 'images/tiktok/' + v.id + '.' + ext[k++]; };
+            t.append(im); if (v.cover) im.src = v.cover; else im.onerror(); return t;
+        }
+        file.onchange = async function () {
+            var f = file.files[0], v = into; file.value = ''; into = null; if (!f || !v) return;
+            touch('Uploading the thumbnail…'); save.disabled = true;
+            try { var u = await api('orders', { action: 'productPhoto', data: await bannerShrink(f) }); if (!u || !u.ok) touch((u && u.error) || 'Could not upload the thumbnail.'); else { v.cover = u.url; draw(); touch('Thumbnail added. Press Save TikToks to show it on the website.'); } }
+            catch (e) { touch('That picture could not be read. Please try a JPG or PNG.'); }
+            save.disabled = false;
+        };
+        async function send(l) {
+            save.disabled = back.disabled = true; var u = await api('orders', { action: 'tiktokSave', list: l }); save.disabled = back.disabled = false;
+            if (!u || !u.ok) return touch((u && u.error) || 'Could not save. Please try again.');
+            if (l === null) { back.hidden = true; list = (window.NW_TIKTOKS || []).map(function (v) { return Object.assign({}, v); }); draw(); } else back.hidden = false;
+            touch('Saved. It shows when the page is next loaded.');
+        }
+        save.onclick = function () { send(list); };
+        back.onclick = function () { if (confirm('Put the website’s own TikToks back? Your list will be removed.')) send(null); };
+        draw(); b.append(add, rows, file, bar(msg, save, back));
     }
 
     async function adShop() {
@@ -2291,6 +2510,9 @@
             var q = await api('admin', { action: 'subscribersCsv' }); if (q && q.csv) download(new Blob([q.csv], { type: 'text/csv' }), 'newria-email-signups.csv');
         }));
 
+        var avc = card('Profile pictures', 'Customers who chose girl or boy on their profile see a cartoon picture. Switch this off to show only their initials everywhere.');
+        var aOn = toggle(avc, 'Show the girl and boy cartoon pictures', !(x.avatars && x.avatars.on === false));
+
         var vcd = card('Gift vouchers', 'Customers buy vouchers by bank transfer. Each code switches on only when you mark that order as paid. See every code in Admin › Gift vouchers.');
         var vOn = toggle(vcd, 'Sell gift vouchers on the website', !(x.vouchers && x.vouchers.on === false));
 
@@ -2359,7 +2581,7 @@
                 kits: [].map.call(krows.children, function (w) { return { id: w.dataset.kit, name: w.querySelector('.k-name').value, pct: w.querySelector('.k-pct').value, on: w.querySelector('.k-on').checked,
                     ids: [].map.call(w.querySelectorAll('.k-list [data-id]'), function (n) { return n.dataset.id; }) }; }),
                 gift: { on: gOn.checked, wrap: gWrap.value || 0, hide: gHide.checked, note: gNote.checked },
-                expiry: { def: eDef.value, per: per }, signup: { on: sOn.checked }, vouchers: { on: vOn.checked }, story: storyOut(), descs: DS
+                expiry: { def: eDef.value, per: per }, signup: { on: sOn.checked }, vouchers: { on: vOn.checked }, avatars: { on: aOn.checked }, story: storyOut(), descs: DS
             };
             var q = await api('admin', { action: 'saveExtras', extras: out });
             sv.disabled = false; msg.textContent = q && q.ok ? 'Saved ✓ It shows on the website when a page is next loaded.' : (q && q.error) || 'Could not save.';
@@ -2549,10 +2771,16 @@
     window.NewriaShare = shareSheet;
 
     /* ---------- profile page order ---------- */
-    var PROFILE_ORDER = ['#pfCard', '#nwAdmin', '.pf-continue', '#nwStaff', '#nwMyOrders', '#nwBadges', '#nwFirstWeek', '#nwFinish', '#nwCatName', '#nwWardrobe', '#nwStickers', '#nwShare', '#nwCal', '#nwShelf', '#nwBuddy', '#nwDiaryCard', '#nwGuard', '#nwYear'];
+    var PROFILE_ORDER = ['#pfCard', '#nwAdmin', '#nwStaff', '#plTabs', '#plDetails', '#nwMyOrders', '#nwBadges', '#plAi', '#plTools', '#plRoutine', '#nwCal', '#nwFirstWeek', '#nwFinish', '#nwCatName', '#nwWardrobe', '#nwStickers', '#nwShelf', '#nwGuard', '#nwDiaryCard', '#nwBuddy', '#nwShare', '#nwYear', '.pf-continue', '#plBack'];
     function orderProfile() {
         var page = document.getElementById('account-profile'); if (!page) return;
-        var want = []; PROFILE_ORDER.forEach(function (s) { var n = page.querySelector(':scope > ' + s); if (n) want.push(n); });
+        var want = [], P = PROFILE_ORDER, S = window.NWSite;
+        if (S && S.changed('account-profile')) {   /* the owner's layout (Admin > Page layout) */
+            var G = { ai: ['#plAi'], tools: ['#plTools'], routine: ['#plRoutine', '#nwCal'], guide: ['#nwFirstWeek', '#nwFinish'] }, a = P.indexOf('#plAi'), b = P.indexOf('#nwFinish'), mid = [];
+            S.arrange('account-profile', Object.keys(G).map(function (k) { return { key: k, els: [] }; })).forEach(function (u) { if (u.els[0]) { if (u.els[0].parentNode !== page) page.append(u.els[0]); u.els[0].classList.toggle('sb-off', !u.on); mid.push('#' + u.key); } else mid = mid.concat(G[u.key]); });
+            P = P.slice(0, a).concat(mid, P.slice(b + 1)); var off = S.offOf('account-profile').join(' '); if (page.dataset.off !== off) page.dataset.off = off;
+        }
+        P.forEach(function (s) { var n = page.querySelector(':scope > ' + s); if (n) want.push(n); });
         var have = [].filter.call(page.children, function (n) { return want.indexOf(n) >= 0; });
         if (have.every(function (n, i) { return n === want[i]; })) return;
         var anchor = want[0]; for (var i = 1; i < want.length; i++) { anchor.after(want[i]); anchor = want[i]; }

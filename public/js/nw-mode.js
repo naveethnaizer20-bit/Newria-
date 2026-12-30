@@ -9,6 +9,7 @@
     }
     set(root.classList.contains('nw-dark'));
     window.nwToggleMode = function () { set(!root.classList.contains('nw-dark'), true); };
+    window.nwSetMode = function (dark) { set(!!dark, true); };   /* Newria AI can switch it when asked */
     if (!pb) return;
     pb.removeAttribute('onclick'); pb.onclick = null;
     pb.setAttribute('title', 'Account (double tap for dark or light mode)');

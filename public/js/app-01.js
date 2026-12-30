@@ -426,7 +426,7 @@
         }
         const CO_RULES = {
             shipName:     v => /^\p{L}[\p{L} .'\-]+$/u.test(v.trim()) || 'Enter your full name using letters only',
-            shipPhone:    v => { const d = v.replace(/\D/g, ''), n = d.startsWith('94') ? d.slice(2) : d.startsWith('0') ? d.slice(1) : d; return (/^\+?[0-9\s-]{9,15}$/.test(v.trim()) && /^[1-9]\d{8}$/.test(n)) || 'Enter a valid Sri Lankan phone number'; },
+            shipPhone:    v => { const d = v.replace(/\D/g, ''), n = d.startsWith('94') ? d.slice(2) : d.startsWith('0') ? d.slice(1) : d; return (/^\+?[0-9\s-]{9,15}$/.test(v.trim()) && /^[1-9]\d{8}$/.test(n)) || 'Enter a valid phone number'; },
             shipEmail:    v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || 'Enter a valid email address',
             shipAddr1:    v => v.trim().length < 4 ? 'Please enter your address' : (addrMismatch(v) ? ADDR_MSG : true),
             shipAddr2:    v => addrMismatch(v) ? ADDR_MSG : true,
@@ -466,6 +466,15 @@
             if (!coEl('shipName').value) {
                 if (s) fillShipping(s);
                 else if (saved) fillShipping(saved);
+            }
+            /* signed in: the name, phone number and email from the customer's account fill any empty boxes, so they are not typed again
+               (the customer can still change them for this order) */
+            if (currentUser) {
+                const u = acctMergeLocal(currentUser), nn = acctNames(u);
+                const full = (u.name || [nn.first, nn.last].filter(Boolean).join(' ')).trim();
+                if (!coEl('shipName').value && full) coEl('shipName').value = full;
+                if (!coEl('shipPhone').value && u.phone) { coEl('shipPhone').value = u.phone; formatPhone(coEl('shipPhone')); }
+                if (!coEl('shipEmail').value && u.email) coEl('shipEmail').value = u.email;
             }
             coEl('saveInfo').checked = !!saved;
             updateShipSummary();
@@ -698,7 +707,8 @@
 
         // ---- Step 4: confirmation ----
         window.NewriaSlipLink = function (o) {
-            const s = o.shipping || {}, wa = String(CHECKOUT_CONFIG.orderWhatsApp || '').replace(/\D/g, '').replace(/^0/, '94');
+            /* the WhatsApp number set in the owner safe (Admin › Shop settings), or the one in the website's own settings */
+            const s = o.shipping || {}, wa = String(CHECKOUT_CONFIG.orderWhatsApp || (window.NEWRIA_SHOP || {}).whatsapp || '').replace(/\D/g, '').replace(/^0/, '94');
             const text = 'Hi Newria! Here is my payment slip for order ' + o.no + ' (' + coMoney(o.total) + ').' + (s.name ? '\nName: ' + s.name : '') + (s.phone ? '\nPhone: ' + s.phone : '') + '\n(The slip photo is attached)';
             if (wa) return { href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(text), label: 'Send my payment slip on WhatsApp', text: text };
             return { href: 'https://ig.me/m/newria.lk', label: 'Send my payment slip on Instagram', text: text, copy: true };
@@ -735,6 +745,7 @@
                     b.disabled = false;
                     if (!r.ok) { msg.className = 'slip-msg bad'; msg.textContent = r.error || 'Please try again.'; return; }
                     msg.className = 'slip-msg ' + (r.state === 'retry' ? 'bad' : 'ok'); msg.textContent = r.message;
+                    if (r.title) { const t = document.createElement('b'); t.className = 'slip-t'; t.textContent = r.title; msg.prepend(t); }
                     if (r.state === 'retry') b.textContent = 'Upload another photo'; else b.style.display = 'none';
                     if (opt.onDone) opt.onDone(r);
                 } catch (e) { b.disabled = false; msg.className = 'slip-msg bad'; msg.textContent = e.message || 'Please try again.'; }
@@ -769,7 +780,7 @@
             const byVoucher = !!(o.voucher && o.total === 0);   // a gift voucher paid for everything
             const slipCard = !slip || later || byVoucher ? ''
                 : o.method === 'bank'
-                    ? '<div class="co-card co-slip"><h4>Next step: upload your payment slip</h4><p>Please transfer <b>' + coMoney(o.total) + '</b> and add your order number <b class="co-slip-no">' + coEsc(o.no) + '</b> to the transfer remarks. Then upload a photo or screenshot of the slip here.</p><div id="coSlipUp"></div><p class="co-slip-or">or send it to us</p><a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + coEsc(slip.href) + '">' + coEsc(slip.label) + '</a>' + (slip.copy ? '<button type="button" class="co-btn secondary" onclick="NewriaSlipCopy(this)">Copy the message</button>' : '') + '<p class="co-slip-note">Your order will be confirmed once the Newria team has verified your transfer.</p></div>'
+                    ? '<div class="co-card co-slip"><h4>Next step: upload your payment slip</h4><p>Please transfer <b>' + coMoney(o.total) + '</b> and add your order number <b class="co-slip-no">' + coEsc(o.no) + '</b> to the transfer remarks. Then upload a photo or screenshot of the slip here.</p><div id="coSlipUp"></div><p class="co-slip-or">or send it to us</p><a class="co-btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + coEsc(slip.href) + '">' + coEsc(slip.label) + '</a>' + '<button type="button" class="co-btn secondary" onclick="NewriaSlipCopy(this)">Copy my message</button>' + '<p class="co-slip-note">Your order will be confirmed once the Newria team has verified your transfer.</p></div>'
                     : '<div class="co-card co-slip"><h4>Nothing to pay now</h4><p>Pay ' + coMoney(o.total) + ' in cash when your order arrives. If you already paid by bank transfer, upload the slip for order <b class="co-slip-no">' + coEsc(o.no) + '</b> so the rider does not collect cash.</p><div id="coSlipUp"></div></div>';
             coEl('orderConfirmBody').innerHTML =
                 '<div class="co-done"><div class="co-check"></div><h2>Thank you, ' + coEsc(first) + '!</h2><p>' + coEsc(byVoucher ? 'Your gift voucher paid for the whole order. The Newria team will confirm it soon.' : msg) + '</p><span class="co-orderno">Order ' + coEsc(o.no) + '</span><p style="font-size:11.5px">' + coEsc(when) + '</p></div>' +
@@ -1054,6 +1065,12 @@
                 `<path d="M43.8 59.6Q50 62.2 56.2 59.6Q50 66.5 43.8 59.6z" fill="#d98580"/>` +
                 `</g></svg>`;
         }
+        /* the gender the customer chose, for the picture: '' when the owner switched the cartoon pictures off in
+           Admin › Website extras, so only the customer's initials show */
+        function acctAvatarG(u) {
+            const X = (window.NEWRIA_SHOP || {}).extras || {};
+            return X.avatars && X.avatars.on === false ? '' : acctGender(u);
+        }
         function acctGender(u) {
             const g = String((u && u.gender) || '').trim().toLowerCase();
             return (g === 'male' || g === 'm') ? 'male' : (g === 'female' || g === 'f') ? 'female' : '';
@@ -1140,7 +1157,7 @@
             profGenderDraft = g ? (g === 'male' ? 'Male' : 'Female') : '';
             acctMarkGender();
             pfMarkEmpty();
-            setProfileAvatar(g, u);
+            setProfileAvatar(acctAvatarG(u), u);
         }
         // Date / Month / Year dropdowns (same options as the Create an account page)
         function pfBuildDob() {
@@ -1231,7 +1248,7 @@
             const btn = document.getElementById('profileBtn');
             const hav = document.getElementById('hdrAvatar');
             if (currentUser) currentUser = acctMergeLocal(currentUser);
-            const g = currentUser ? acctGender(currentUser) : '';
+            const g = currentUser ? acctAvatarG(currentUser) : '';
             let ini = '';
             if (currentUser && !g) { const nn = acctNames(currentUser); ini = (nn.last ? nn.first.charAt(0) + nn.last.charAt(0) : nn.first.slice(0, 2)).toUpperCase(); }
             if (g) document.body.dataset.g = g; else delete document.body.dataset.g;
@@ -1717,11 +1734,12 @@
             const base = card.dataset.baseVol;
             const price = sizePrice(card, opt, base, vol);
             card.dataset.vol = vol; card.dataset.price = price;
+            if (NWCard.isLean(card)) return;
             const tag = card.querySelector('.price-tag'); if (tag) tag.textContent = price.toLocaleString('en-US');
             card.querySelectorAll('.size-chip').forEach(c => c.classList.toggle('active', c.dataset.vol === vol));
         }
         (function initSizes() {
-            document.querySelectorAll('.product-display-card').forEach(card => {
+            NWCard.each(card => {
                 if (NW_MK[card.dataset.id]) return;
                 const item = [...card.querySelectorAll('.meta-item')].find(m => m.querySelector('span') && m.querySelector('span').textContent.trim() === 'Volume');
                 if (!item) return;
@@ -1729,13 +1747,20 @@
                 const listed = strong.textContent.trim();
                 const opt = SIZE_OPTIONS[sizeKey(card)];
                 const sizes = opt ? opt.sizes : [listed];
-                card.dataset.basePrice = card.dataset.price;
+                if (!card.dataset.basePrice) card.dataset.basePrice = card.dataset.price;
                 card.dataset.baseVol = listed;
                 if (sizes.indexOf(listed) === -1) sizes.unshift(listed);
                 const wrap = document.createElement('div');
                 wrap.className = 'vol-chips';
                 wrap.innerHTML = sizes.map(v => '<button type="button" class="size-chip" data-vol="' + v + '">' + v + '</button>').join('');
                 strong.replaceWith(wrap);
+                setCardSize(card, listed);
+            }, card => {   /* a card not built yet: only its size and price */
+                if (NW_MK[card.dataset.id]) return;
+                const listed = NWCard.words(card.dataset.id).vol;
+                if (!listed) return;
+                card.dataset.basePrice = card.dataset.price;
+                card.dataset.baseVol = listed;
                 setCardSize(card, listed);
             });
             document.addEventListener('click', function (e) {
@@ -1770,7 +1795,7 @@
         };
         const SHADE_OPTIONS = {"laneige|neo cushion": [["13N1 Ivory", "#F2D6C2"], ["17C1 Cool Vanilla", "#EDCDB8"], ["21C1 Cool Beige", "#E6BC9C"], ["21N1 Beige", "#E0B48C"], ["23N1 Sand", "#D3A079"], ["25N1 Tan", "#C28B60"]], "laneige|neo cushion glow": [["13N1 Ivory", "#F2D6C2"], ["21N1 Beige", "#E0B48C"], ["23N1 Sand", "#D3A079"], ["25N1 Tan", "#C28B60"], ["31N1 Brown", "#A86F49"]], "huda beauty|faux filter luminous matte foundation": [["Fair", "#F3D9C6"], ["Light", "#EBC8A8"], ["Light Medium", "#DDB38C"], ["Medium", "#CC9A72"], ["Tan", "#B7825A"], ["Deep", "#8F5C3C"], ["Rich", "#6B4029"]], "mac|studio fix fluid spf 15": [["NC15", "#EFCFB4"], ["NC20", "#E7C2A0"], ["NW20", "#E2BA98"], ["NC25", "#DDB28A"], ["NC30", "#D0A07A"], ["NW30", "#C9996F"], ["NC37", "#B98560"], ["NC42", "#A87350"], ["NC45", "#946045"], ["NC50", "#6F4331"]], "e.l.f. cosmetics|flawless finish foundation": [["Fair", "#F2D8C4"], ["Light", "#E8C6A8"], ["Medium", "#D3A47C"], ["Tan", "#BC8962"], ["Deep", "#8C5C3E"]], "e.l.f. cosmetics|halo glow liquid filter": [["1 Fair", "#F4DCC8"], ["2 Fair/Light", "#EDCFB6"], ["3 Light", "#E6C3A4"], ["4 Light/Medium", "#DCB38E"], ["5 Medium", "#CDA07A"], ["6 Medium/Tan", "#BC8B66"], ["7 Tan", "#A8775A"], ["8 Tan/Deep", "#8D5F44"], ["9 Deep", "#6E4531"]], "peripera|filter fit milk tone up cushion": [["Ivory", "#F1D9C8"], ["Natural Beige", "#E4BF9F"], ["Sand Beige", "#D2A57E"]], "mac|lustreglass lipstick": [["Syrup", "#B9507F"], ["Spice It Up!", "#8B4A3F"], ["Thanks, It's M·A·C!", "#B98580"], ["Hug Me", "#C4757B"], ["Posh Pit", "#C47A6C"], ["Beam There, Done That", "#B5527B"], ["Business Casual", "#C77D75"], ["Uncensored", "#5A3A35"]], "mac|lipglass": [["Love Child", "#7A4658"], ["Baby's a Vamp", "#8B2540"], ["Spite", "#7B5058"], ["Explicit", "#9A6A4A"], ["Lustrewhite", "#F1E3E3"]], "huda beauty|power bullet matte lipstick": [["Ladies Night", "#7E1F2E"], ["Wedding Day", "#C98A78"], ["Graduation Day", "#B8606B"], ["Promotion Day", "#C8283C"], ["Dirty Thirty", "#8A5368"], ["Prom Night", "#D2A08C"], ["Game Night", "#7A4332"]], "rom&nd|the juicy lasting tint": [["Fig Fig", "#A5465F"], ["Jujube", "#B03A3A"], ["Cherry Bomb", "#C41E3A"], ["Pink Pumpkin", "#DD6E58"], ["Nudy Peanut", "#C07F6B"], ["Apple Brown", "#9A4A3B"], ["Mulled Peach", "#D88062"], ["Almond Rose", "#C4707A"], ["Bare Grape", "#A5617C"], ["Papaya Jam", "#E2705A"]], "rom&nd|zero velvet tint": [["Joyful", "#A8433A"], ["Persired", "#D9533A"], ["Burnt Heart", "#B9566F"], ["Witty", "#B5504F"], ["Deep Soul", "#7A3030"], ["Fizz", "#E0705F"], ["Burny Nude", "#B5705F"], ["Vintage Taupe", "#A98476"], ["Nerd Pink", "#D8708A"]], "rom&nd|blur fudge tint": [["Pomelococo", "#D49A82"], ["Musky", "#B5806E"], ["Peach Down", "#E09A84"], ["Bad Berry", "#8E3B55"]], "rom&nd|glasting melting balm": [["Coco Nude", "#C99A86"], ["Lovey Pink", "#DC8FA0"], ["Kaya Fig", "#9B5A64"], ["Kitten Peach", "#E8A184"]], "rom&nd|better than cheek": [["Nutty Nude", "#C89479"], ["Mango Chip", "#E8A267"], ["Berry Dawn", "#B5586E"], ["Ginger Night", "#B0644A"]], "peripera|ink velvet": [["Good Brick", "#B2432F"], ["Inktude Rose", "#C0707A"], ["Celeb Deep Rose", "#A5495E"], ["Well-Made Nude", "#BE8A7A"]], "peripera|ink airy velvet": [["Sold Out Red", "#C0272D"], ["Dry Rose Brown", "#A5645F"], ["Heart Grapefruit", "#E26A5E"]], "peripera|ink mood glowy tint": [["Rose In Mind", "#C95F78"], ["Pink Youth", "#E0788F"], ["Brown Heaven", "#A56A55"], ["Follow Rose", "#B9566A"]], "huda beauty|easy bake loose baking & setting powder": [["Pound Cake", "#F1E2C6"], ["Cherry Blossom", "#F0D8D0"], ["Banana Bread", "#E7D0A8"], ["Cupcake", "#EAD2C4"], ["Sugar Cookie", "#E9D5BC"]], "mac|eye brows styler": [["Lingering", "#6B5646"], ["Stud", "#4B3B31"], ["Spiked", "#2E2622"], ["Fling", "#8A6E57"], ["Taupe", "#7C6B5E"], ["Strut", "#5E4A3A"]], "huda beauty|#bombbrows microshade brow pencil": [["Blonde", "#B79A6E"], ["Light Brown", "#8D6E4F"], ["Medium Brown", "#6B5240"], ["Dark Brown", "#44342B"], ["Black", "#1F1B1A"]], "e.l.f. cosmetics|instant lift brow pencil": [["Neutral Brown", "#7B6250"], ["Taupe", "#7D6E63"], ["Ash Brown", "#675C54"], ["Auburn", "#7A4A35"], ["Deep Brown", "#43342C"]], "peripera|speedy skinny brow": [["Light Brown", "#8D6E4F"], ["Natural Brown", "#6B5240"], ["Dark Brown", "#44342B"]], "rom&nd|han all sharp brow": [["Light Brown", "#8D6E4F"], ["Natural Brown", "#6B5240"], ["Ash Brown", "#675C54"]], "laneige|glaze craze tinted lip serum": [["Sugar Glaze", "#D9B5A0"], ["Peach Glaze", "#EE9C80"], ["Cinnamon Sugar", "#C48691"], ["Chocolate Frosting", "#8A5642"], ["Strawberry Sprinkles", "#E5707F"], ["Maple Glaze", "#B8774E"], ["Raspberry Jam", "#C8304A"]], "laneige|lip glowy balm": [["Berry", "#D2607F"], ["Sweet Candy", "#EE8FB0"], ["Mango", "#F2A23C"], ["Blueberry", "#8D86C9"], ["Vanilla", "#F3E3CF"]], "laneige|lip sleeping mask": [["Berry", "#D2607F"], ["Vanilla", "#F3E3CF"], ["Sweet Candy", "#EE8FB0"], ["Peach Iced Tea", "#F2B48A"]], "e.l.f. cosmetics|lip plumping gloss": [["Petal Pressed", "#E9B3BE"], ["Mocha Twist", "#A9705E"], ["Pink Cosmo", "#E98AB0"], ["Rose", "#D9788C"], ["Chocolate Glaze", "#7A4636"], ["Mauve Lady", "#B8809A"]], "e.l.f. cosmetics|velvet matte lipstick": [["Bold Berry", "#8E2E55"], ["Flirty Flamingo", "#E56A86"]], "rom&nd|dewyful water tint": [["In Coral", "#EE7A66"], ["Salty Peach", "#F09A7E"], ["If Rose", "#D87286"], ["Chili Up", "#D2452F"], ["Taffy", "#D98A96"], ["Thulian", "#E08AA8"], ["Cherry Way", "#B8203F"], ["Berry Divine", "#A8305F"]], "rom&nd|zero matte lipstick": [["All The Jazz", "#D9633A"], ["Red Hit", "#C4262E"]], "huda beauty|silk balm": [["Bold Gold", "#E8C77A"], ["Goth Gloss", "#8E8C92"]]};
         (function initShades() {
-            document.querySelectorAll('.product-display-card').forEach(card => {
+            const shades = card => {
                 if (NW_MK[card.dataset.id]) return;
                 const key = sizeKey(card);
                 const list = SHADE_OPTIONS[key];
@@ -1791,7 +1816,8 @@
                     '</div><div class="shade-name"></div>';
                 vol.after(item);
                 setCardShade(card, list[0][0]);
-            });
+            };
+            NWCard.each(shades, card => { if (SHADE_OPTIONS[sizeKey(card)] || SINGLE_SHADE[sizeKey(card)]) NWCard.build(card); });
             document.addEventListener('click', function (e) {
                 const chip = e.target.closest && e.target.closest('.shade-chip');
                 if (!chip) return;
@@ -1847,7 +1873,7 @@
                     '</div><div class="shade-name"></div>';
                 card.querySelector('.meta-grid').appendChild(item);
             }
-            document.querySelectorAll('.product-display-card').forEach(card => {
+            NWCard.each(card => {
                 const opts = NW_MK[card.dataset.id]; if (!opts) return;
                 const item = metaItem(card, ['Volume', 'Version', 'Pack', 'Colour']);
                 if (item) {
@@ -1859,7 +1885,7 @@
                 opts.forEach((o, i) => { const r = 'ipo'.indexOf(o[1][best(o[1])][2]); if (r < rank) { rank = r; oi = i; } });
                 shadeRow(card, oi);
                 set(card, oi, best(opts[oi][1]));
-            });
+            }, card => { if (NW_MK[card.dataset.id]) NWCard.build(card); });
             document.addEventListener('click', function (e) {
                 const chip = e.target.closest && e.target.closest('.mk-opt, .mk-shade');
                 if (!chip) return;
@@ -2002,7 +2028,7 @@
             vitamins: ['supp', 'products-supp-vitamins'], collagen: ['supp', 'products-supp-collagen'], gluta: ['supp', 'products-supp-gluta']
         };
         const KIND_CAT = k => (KIND[k] || ['skin'])[0];
-        const skinOf = c => { const m = [...c.querySelectorAll('.meta-item')].find(x => x.querySelector('span') && x.querySelector('span').textContent.trim() === 'Skin Type'); return m ? m.querySelector('strong').textContent.trim().toLowerCase() : ''; };
+        const skinOf = c => { if (NWCard.isLean(c)) return NWCard.text(c, 'skin').trim().toLowerCase(); const m = [...c.querySelectorAll('.meta-item')].find(x => x.querySelector('span') && x.querySelector('span').textContent.trim() === 'Skin Type'); return m ? m.querySelector('strong').textContent.trim().toLowerCase() : ''; };
         const _kindCards = {};
         // Every product of one kind. For skincare, products made for the chosen skin type come first, then "all skin types".
         function productsFor(kind, skin, need) {

@@ -38,19 +38,20 @@
         if (card.dataset.availSheet === undefined) { if (v === undefined) return; card.dataset.availSheet = card.dataset.avail || ''; }
         var a = v === 0 ? 'o' : v === 1 ? 'i' : v === 2 ? 'p' : card.dataset.availSheet;
         card.dataset.avail = a;
+        if (NWCard.isLean(card)) return;
         var st = card.querySelector('.mk-status'), row = card.querySelector('.price-row'), b = card.querySelector('.add-to-cart-btn');
         if (a === 'o' || a === 'p') { if (!st && row) { st = el('div'); row.before(st); } if (st) { st.className = 'mk-status mk-' + a; st.textContent = a === 'o' ? 'Out of stock' : 'Pre order'; } }
         else if (st) st.remove();
         if (b) { b.disabled = a === 'o'; b.innerHTML = CART_ICON + (a === 'o' ? 'Out of stock' : a === 'p' ? 'Pre order' : 'Add'); }
     }
     function stockLine(card) {
-        var old = card.querySelector('.st-line'); if (old) old.remove();
+        var lean = NWCard.isLean(card), old = !lean && card.querySelector('.st-line'); if (old) old.remove();
         markCard(card);
         var q = stock[keyOf(card)];
         if (card.dataset.avail === 'p') { card.classList.remove('st-out'); return; }
         if (card.dataset.avail === 'o') q = 0;   /* marked out of stock: by the admin, on the website or for this shade */
         card.classList.toggle('st-out', q === 0);
-        if (typeof q !== 'number') return;
+        if (typeof q !== 'number' || lean) return;
         var line = el('div', 'st-line ' + (q === 0 ? 'out' : q <= 5 ? 'low' : 'in'));
         line.append(el('span', '', q === 0 ? 'Out of stock' : q <= 5 ? 'Only ' + q + ' left' : 'In stock'));
         if (q === 0) line.append(btn('Notify me', function (e) { e.stopPropagation(); notifyMe(card); }));
@@ -59,6 +60,8 @@
     window.NewriaStockLine = stockLine;
     function stockAll() { document.querySelectorAll('.product-display-card').forEach(stockLine); }
     function loadStock() { return api('stock').then(function (r) { if (r && r.stock) { stock = r.stock; sold = r.sold || {}; if (window.NewriaPrices) NewriaPrices.apply(r.prices); if (window.nwMk) nwMk.apply(stock); stockAll(); refreshBars(); } }); }
+    NWCard.each(function (c) { if (stockOn) stockLine(c); });
+    var stockOn = true;
     stockAll();   /* products listed as out of stock get Notify me straight away */
     loadStock();
     /* keep the stock line below the rating line when ratings arrive later */
@@ -230,7 +233,7 @@
     var SKINS = [['dry', 'Dry'], ['oily', 'Oily'], ['combination', 'Combination'], ['sensitive', 'Sensitive'], ['normal', 'Normal']];
     var PRICES = [['u6', 'Under 6,000', 0, 5999], ['6to12', '6,000 to 12,000', 6000, 12000], ['a12', 'Above 12,000', 12001, 1e9]];
     function skinsOf(card) {
-        var t = ''; card.querySelectorAll('.meta-item').forEach(function (m) { if (/skin type/i.test(m.textContent)) t += ' ' + ((m.querySelector('strong') || {}).textContent || ''); });
+        var t = ''; if (NWCard.isLean(card)) t = ' ' + NWCard.text(card, 'skin'); else card.querySelectorAll('.meta-item').forEach(function (m) { if (/skin type/i.test(m.textContent)) t += ' ' + ((m.querySelector('strong') || {}).textContent || ''); });
         t = t.toLowerCase(); if (!t.trim()) return null;
         if (/\ball\b/.test(t)) return ['all'];
         return SKINS.map(function (s) { return s[0]; }).filter(function (s) { return t.indexOf(s) > -1 || (s === 'oily' && /acne/.test(t)); });
@@ -321,6 +324,7 @@
                 return (a.__ix || 0) - (b.__ix || 0);
             });
             var ref = bar; sorted.forEach(function (c) { if (ref.nextSibling !== c) ref.after(c); ref = c; }); ref.after(none);
+            requestAnimationFrame(NWCard.near);
             none.classList.toggle('pf-hide', shown > 0);
             count.textContent = shown === all.length ? all.length + (all.length === 1 ? ' product' : ' products') : 'Showing ' + shown + ' of ' + all.length;
             fb.textContent = active() ? 'Filter (' + (B.length + S.length + P.length + (st.instock ? 1 : 0)) + ')' : 'Filter';
@@ -337,7 +341,7 @@
     /* every listing page gets the sort / filter / count bar, including the ones whose cards are added only when first opened */
     document.querySelectorAll('main.page').forEach(function (p) {
         if (!window.MutationObserver || p.id === 'search-results-page') return;
-        if (!/^products-|^brand-/.test(p.id) && !p.querySelector(':scope > .product-display-card')) return;
+        if (!/^products-|^brand-|^cat-/.test(p.id) && !p.querySelector(':scope > .product-display-card')) return;
         new MutationObserver(function () { if (p.classList.contains('active')) { setup(p); if (p.querySelector(':scope > .pf-bar')) steady(p); } }).observe(p, { attributes: true, attributeFilter: ['class'] });
     });
     pageCheck();

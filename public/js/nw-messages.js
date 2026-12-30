@@ -68,6 +68,7 @@
         var n = field('name', 'Name', 'Your name', 'text'); f.name.maxLength = 60; f.name.autocomplete = 'name';
         var m = field('email', 'Email', 'Your email address', 'email'); f.email.maxLength = 120; f.email.autocomplete = 'email'; f.email.required = true;
         var p = field('phone', 'Phone number', '07X XXX XXXX', 'tel'); f.phone.maxLength = 20; f.phone.autocomplete = 'tel';
+        f.phone.inputMode = 'tel'; f.phone.addEventListener('input', function () { if (typeof formatAcctPhone === 'function') formatAcctPhone(f.phone); });   /* spaced and limited to the right number of digits */
         /* what it is about: soft pills to tap */
         var sw = el('div', 'nwm-field nwm-about'); sw.append(el('small', '', 'What is it about?'));
         var chips = el('div', 'nwm-chips'); chips.setAttribute('role', 'radiogroup'); chips.setAttribute('aria-label', 'What is it about?');
@@ -102,7 +103,7 @@
         var u = me(), last = thread || {};
         if (!f.name.value) f.name.value = (u && (u.name || [u.firstName, u.lastName].filter(Boolean).join(' '))) || last.name || '';
         if (!f.email.value) f.email.value = (u && u.email) || '';
-        if (!f.phone.value && u && u.phone) f.phone.value = u.phone;
+        if (!f.phone.value && u && u.phone) f.phone.value = typeof fmtAcctPhone === 'function' ? fmtAcctPhone(u.phone) : u.phone;
     }
     async function openView(subject) {
         if (!view) build();
@@ -120,6 +121,7 @@
         var email = f.email.value.trim(), text = f.text.value.trim();
         note.className = 'nwm-note';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { note.textContent = 'Please enter a valid email address.'; f.email.focus(); return; }
+        if (f.phone.value.trim() && typeof acctPhoneOk === 'function' && !acctPhoneOk(f.phone.value)) { note.textContent = 'Please enter a valid phone number, for example 077 123 4567.'; f.phone.focus(); return; }
         if (text.length < 2) { note.textContent = 'Please write your message.'; f.text.focus(); return; }
         sendB.disabled = true; note.textContent = 'Sending…';
         var r = await api({ action: 'send', name: f.name.value.trim(), email: email, phone: f.phone.value.trim(), subject: f.subject.value || 'Something else', text: text });

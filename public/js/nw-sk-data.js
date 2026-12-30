@@ -6,19 +6,27 @@
   function card(p) {
     var n = esc(p[1]), b = esc(p[2]), price = p[3];
     var ph = '<div class="visual-container"><img class="product-photo" style="--r:0.75" src="images/products/' + nwSlug(p[2] + ' ' + p[1]) + '-1.webp" alt="' + b + ' ' + n + '" width="720" height="960" loading="lazy" decoding="async"></div>';
+    return '<div class="product-display-card nw-sk nw-lz" data-id="' + p[0] + '" data-name="' + n + '" data-brand="' + b + '" data-price="' + price + '" data-sizes="' + esc(p[7]) + '"><div class="product-visuals">' + ph +
+      '</div><div class="nw-dots" data-i="0"></div></div>';
+  }
+  /* the rest of the card, made when it is needed (js/nw-lean.js) */
+  function info(p) {
+    var n = esc(p[1]), b = esc(p[2]), price = p[3];
     var ing = p[5] ? '<p class="ingredients"><b>Key ingredients:</b> ' + esc(p[5]) + '</p>' : '<p class="ingredients"><b>Key ingredients:</b> See the product pack for the full list.</p>';
     var vol = p[7] ? '<div class="meta-item"><span>' + 'Volume' + '</span><strong>' + esc(p[7].split(' / ')[0]) + '</strong></div>' : '';
-    return '<div class="product-display-card nw-sk" data-id="' + p[0] + '" data-name="' + n + '" data-brand="' + b + '" data-price="' + price + '" data-sizes="' + esc(p[7]) + '"><div class="product-visuals">' + ph +
-      '</div><div class="nw-dots" data-i="0"></div><div class="product-info"><span class="brand-label">' + b + '</span><h3 class="product-name">' + n + '</h3><p class="description">' + esc(p[4]) + '</p>' + ing + (p[11] ? '<p class="common"><b>Typical base ingredients:</b> ' + esc(p[11]) + '. See the pack for the full list.</p>' : '') +
+    return '<div class="product-info"><span class="brand-label">' + b + '</span><h3 class="product-name">' + n + '</h3><p class="description">' + esc(p[4]) + '</p>' + ing + (p[11] ? '<p class="common"><b>Typical base ingredients:</b> ' + esc(p[11]) + '. See the pack for the full list.</p>' : '') +
       '<div class="meta-grid"><div class="meta-item"><span>Skin Type</span><strong>' + esc(p[6]) + '</strong></div>' + vol + '</div><div class="price-row"><div class="price-tag">' + price.toLocaleString('en-US') +
-      '</div><button class="add-to-cart-btn" onclick="addToCart(this)">' + CART + 'Add</button></div><hr class="divider"><div class="texture-section"><div class="texture-blob blue"></div><div class="texture-text"><h4>Texture</h4><p>' + esc(p[8]) + '</p></div></div></div></div>';
+      '</div><button class="add-to-cart-btn" onclick="addToCart(this)">' + CART + 'Add</button></div><hr class="divider"><div class="texture-section"><div class="texture-blob blue"></div><div class="texture-text"><h4>Texture</h4><p>' + esc(p[8]) + '</p></div></div></div>';
   }
   var css = document.createElement('style');
   css.textContent = '.product-display-card.nw-sk{content-visibility:auto;contain-intrinsic-size:auto 760px}';
   document.head.appendChild(css);
   /* All Products gets every card straight away (search reads it). Brand and type pages fill when first opened. */
   var all = document.getElementById('products-skincare-allproducts');
-  if (all) all.insertAdjacentHTML('beforeend', D.map(card).join(''));
+  D.forEach(function (p) {
+    NWCard.row(p[0], { html: function () { return info(p); }, text: function () { return { desc: p[4], ing: 'Key ingredients: ' + (p[5] || 'See the product pack for the full list.'), texture: p[8], vol: p[7].split(' / ')[0].trim(), skin: p[6] }; } });
+  });
+  if (all) { all.insertAdjacentHTML('beforeend', D.map(card).join('')); [].forEach.call(all.querySelectorAll('.nw-lz'), NWCard.lean); }
   var lists = {};
   D.forEach(function (p) {
     ['products-type-' + p[9], 'brand-skincare-' + p[10]].forEach(function (id) { (lists[id] = lists[id] || []).push(p[0]); });
@@ -28,8 +36,9 @@
   function fill(page) {
     var ids = lists[page.id]; if (!ids) return;
     delete lists[page.id];
-    var frag = document.createDocumentFragment();
-    ids.forEach(function (id) { var c = all.querySelector('.product-display-card[data-id="' + id + '"]'); if (c) frag.appendChild(c.cloneNode(true)); });
+    var frag = document.createDocumentFragment(), at = {};
+    [].forEach.call(all.querySelectorAll('.product-display-card'), function (c) { if (!at[c.dataset.id]) at[c.dataset.id] = c; });
+    ids.forEach(function (id) { var c = at[id]; if (c) frag.appendChild(c.cloneNode(true)); });
     page.appendChild(frag);
   }
   var watch = new MutationObserver(function (changes) {

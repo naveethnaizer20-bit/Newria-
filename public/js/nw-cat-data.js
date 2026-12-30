@@ -5,19 +5,25 @@
   function card(p) {
     var n = esc(p[1]), b = esc(p[2]), price = p[3];
     var ph = '<div class="visual-container"><img class="product-photo" style="--r:0.75" src="images/products/' + nwSlug(p[2] + ' ' + p[1]) + '-1.webp" alt="' + b + ' ' + n + '" width="720" height="960" loading="lazy" decoding="async"></div>';
+    return '<div class="product-display-card nw-xprod nw-lz" data-id="' + p[0] + '" data-name="' + n + '" data-brand="' + b + '" data-price="' + price + '"><div class="product-visuals">' + ph +
+      '</div><div class="nw-dots" data-i="0"></div></div>';
+  }
+  /* the rest of the card, made when it is needed (js/nw-lean.js) */
+  function info(p) {
+    var n = esc(p[1]), b = esc(p[2]), price = p[3];
     var ing = p[5] ? '<p class="ingredients"><b>Key ingredients:</b> ' + esc(p[5]) + '</p>' : '';
     var vol = p[7] ? '<div class="meta-item"><span>Volume</span><strong>' + esc(p[7]) + '</strong></div>' : '';
-    return '<div class="product-display-card nw-xprod" data-id="' + p[0] + '" data-name="' + n + '" data-brand="' + b + '" data-price="' + price + '"><div class="product-visuals">' + ph +
-      '</div><div class="nw-dots" data-i="0"></div><div class="product-info"><span class="brand-label">' + b + '</span><h3 class="product-name">' + n + '</h3><p class="description">' + esc(p[4]) + '</p>' + ing + (p[12] ? '<p class="common"><b>Typical base ingredients:</b> ' + esc(p[12]) + '. See the pack for the full list.</p>' : '') +
+    return '<div class="product-info"><span class="brand-label">' + b + '</span><h3 class="product-name">' + n + '</h3><p class="description">' + esc(p[4]) + '</p>' + ing + (p[12] ? '<p class="common"><b>Typical base ingredients:</b> ' + esc(p[12]) + '. See the pack for the full list.</p>' : '') +
       '<div class="meta-grid"><div class="meta-item"><span>Type</span><strong>' + esc(p[6]) + '</strong></div>' + vol + '</div><div class="price-row"><div class="price-tag">' + price.toLocaleString('en-US') +
-      '</div><button class="add-to-cart-btn" onclick="addToCart(this)">' + CART + 'Add</button></div><hr class="divider"><div class="texture-section"><div class="texture-blob blue"></div><div class="texture-text"><h4>Texture</h4><p>' + esc(p[8]) + '</p></div></div></div></div>';
+      '</div><button class="add-to-cart-btn" onclick="addToCart(this)">' + CART + 'Add</button></div><hr class="divider"><div class="texture-section"><div class="texture-blob blue"></div><div class="texture-text"><h4>Texture</h4><p>' + esc(p[8]) + '</p></div></div></div>';
   }
   var lists = {}, html = {};
   function list(page, id) { (lists[page] = lists[page] || []).push(id); }
-  D.forEach(function (p) { (html[p[9]] = html[p[9]] || []).push(card(p)); list(p[10], p[0]); list(p[11], p[0]); });
+  D.forEach(function (p) { NWCard.row(p[0], { html: function () { return info(p); }, text: function () { return { desc: p[4], ing: p[5] ? 'Key ingredients: ' + p[5] : '', texture: p[8], vol: p[7].trim(), skin: '' }; } }); (html[p[9]] = html[p[9]] || []).push(card(p)); list(p[10], p[0]); list(p[11], p[0]); });
   /* The "All Products" pages get their cards straight away (search reads them). Other pages fill when first opened. */
-  Object.keys(html).forEach(function (id) { var el = document.getElementById(id); if (el) el.insertAdjacentHTML('beforeend', html[id].join('')); });
-  function find(id) { return document.querySelector('.product-display-card[data-id="' + id + '"]'); }
+  Object.keys(html).forEach(function (id) { var el = document.getElementById(id); if (el) { el.insertAdjacentHTML('beforeend', html[id].join('')); [].forEach.call(el.querySelectorAll('.nw-lz'), function (c) { if (!NWCard.isLean(c)) NWCard.lean(c); }); } });
+  var first = NWCard.index();
+  function find(id) { return first[id]; }
   REUSE.forEach(function (r) {
     var c = find(r[0]); if (!c) return;
     list(r[1][0], r[0]); list(r[1][1], r[0]);
@@ -29,9 +35,11 @@
   function fill(page) {
     var ids = lists[page.id]; if (!ids) return;
     delete lists[page.id];
+    first = NWCard.index();
+    var have = {}; [].forEach.call(page.querySelectorAll('.product-display-card'), function (c) { have[c.dataset.id] = 1; });
     ids.forEach(function (id) {
       var c = find(id);
-      if (c && !page.querySelector('[data-id="' + id + '"]')) page.appendChild(c.cloneNode(true));
+      if (c && !have[id]) { have[id] = 1; page.appendChild(c.cloneNode(true)); }
     });
   }
   var watch = new MutationObserver(function (changes) { changes.forEach(function (m) { if (m.target.classList.contains('active')) fill(m.target); }); });

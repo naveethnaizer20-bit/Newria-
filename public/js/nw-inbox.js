@@ -79,10 +79,39 @@
         ov.onclick = function (e) { if (e.target === ov) shut(); };
         if (!o) card.append(el('p', '', 'We could not load this receipt. Please try again.'));
         else {
-            card.append(el('h3', '', 'Newria'), el('p', 'nwin-sub', 'Receipt · Order ' + o.no + ' · ' + day(o.at)));
-            var tb = el('div', 'nwin-lines');
+            /* a receipt laid out like a printed one: the shop, the order details, who it is for, every item, totals and payment */
+            card.classList.add('nwrc');
+            var top = el('div', 'nwrc-top'), lg = document.querySelector('header .logo');
+            if (lg) { var cl = lg.cloneNode(true); cl.removeAttribute('id'); cl.removeAttribute('onclick'); cl.querySelectorAll('.ny-hat').forEach(function (h) { h.remove(); }); cl.classList.add('nwrc-logo'); top.append(cl); }
+            else top.append(el('h3', '', 'Newria'));
+            top.append(el('span', 'nwrc-pill', 'E-RECEIPT'));
+            card.append(top);
+            var when = new Date(o.at || Date.now());
+            var stat = o.paid ? 'Paid' : o.status === 'cancelled' ? 'Cancelled' : o.method === 'cod' ? 'Pay on delivery' : o.method === 'bank' ? 'Awaiting bank transfer' : 'Awaiting payment';
+            var meta = el('div', 'nwrc-meta'), mt = function (k, v, c) { var d = el('div'); d.append(el('small', '', k), el('b', c || '', v)); meta.append(d); };
+            mt('Order number', o.no);
+            mt('Date', when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+            mt('Payment method', PAY[o.method] || o.method);
+            mt('Payment status', stat, 'nwrc-st ' + (o.paid ? 'ok' : o.status === 'cancelled' ? 'no' : 'wait'));
+            card.append(meta);
+            var sh = o.shipping || {};
+            if (sh.name) {
+                var who = el('div', 'nwrc-who'); who.append(el('small', '', 'Billed and delivered to'), el('b', '', sh.name));
+                [sh.phone, sh.email, [sh.address1, sh.address2].filter(Boolean).join(', '), [sh.city, sh.district, sh.postal].filter(Boolean).join(', ')].filter(Boolean).forEach(function (t) { who.append(el('span', '', t)); });
+                card.append(who);
+            }
+            var tb = el('div', 'nwin-lines nwrc-items');
+            var head = el('div', 'nwrc-h'); head.append(el('span', '', 'Item'), el('span', '', 'Amount')); tb.append(head);
+            (o.items || []).forEach(function (i) {
+                var d = el('div', 'nwrc-it'), t = el('span'); t.append(el('b', '', (i.brand ? i.brand + ' ' : '') + i.name), el('small', '', i.qty + ' × ' + money(i.price)));
+                /* the product photo, like the e-receipt email */
+                var ph = el('span', 'nwrc-ph'), src = String(i.img || '');
+                if (/^(images|media)\/[\w\-./%]+\.(jpe?g|png|webp|gif)$/i.test(src.replace(/^\/+/, '')) && !/photo-coming-soon/.test(src)) {
+                    var im = el('img'); im.src = '/' + src.replace(/^\/+/, ''); im.alt = ''; im.loading = 'lazy'; im.onerror = function () { im.remove(); }; ph.append(im);
+                }
+                d.append(ph, t, el('span', '', money(i.price * i.qty))); tb.append(d);
+            });
             var line = function (a, b, c) { var d = el('div', c || ''); d.append(el('span', '', a), el('span', '', b)); tb.append(d); };
-            (o.items || []).forEach(function (i) { line(i.qty + ' × ' + (i.brand ? i.brand + ' ' : '') + i.name, money(i.price * i.qty)); });
             line('Subtotal', money(o.subtotal), 'sum');
             if (o.discount) line('Discount', '− ' + money(o.discount));
             if (o.points) line('Points used', '− ' + money(o.points));
@@ -90,9 +119,10 @@
             if (o.giftFee) line('Gift wrap', money(o.giftFee));
             if (o.voucherPaid) line('Gift voucher', '− ' + money(o.voucherPaid));
             line('Total', money(o.total), 'total');
-            line('Payment', PAY[o.method] || o.method);
-            line('Payment status', o.paid ? 'Paid' : o.status === 'cancelled' ? 'Cancelled' : 'Not yet confirmed');
             card.append(tb);
+            var S = window.NEWRIA_SHOP || {}, foot = el('div', 'nwrc-foot');
+            foot.append(el('b', '', 'Thank you for shopping with Newria'), el('span', '', 'newria.com.lk' + (S.email ? ' · ' + S.email : '') + (S.whatsapp ? ' · WhatsApp +' + String(S.whatsapp).replace(/\D/g, '') : '')), el('span', '', 'This e-receipt was issued for order ' + o.no + '. Please keep it for your records.'));
+            card.append(foot);
             var pr = el('button', 'nwin-btn', 'Print or save'); pr.type = 'button';
             pr.onclick = function () { document.body.classList.add('nwin-print'); window.print(); setTimeout(function () { document.body.classList.remove('nwin-print'); }, 500); };
             card.append(pr);

@@ -39,7 +39,7 @@
     }
     function offerCards(root) {
         if (!Object.keys(OFFERS).length) return;
-        (root || document).querySelectorAll('.product-display-card[data-id]').forEach(function (c) { if (offerOf(c)) showOffer(c); });
+        (root || document).querySelectorAll('.product-display-card[data-id]').forEach(function (c) { if (offerOf(c) && !NWCard.isLean(c)) showOffer(c); });
     }
     /* sizes and shades change the price: show the offer price again straight after */
     document.addEventListener('click', function (e) {
@@ -199,6 +199,7 @@
         }
         if (HOME.kits !== false && KITS.length) secs.push(kitSection());
         secs.forEach(put);
+        if (window.nwHomeLayout) nwHomeLayout();
     }
     /* stars on the other home page rows (Recommended products, Recently viewed) */
     function rateHome() {
@@ -411,15 +412,17 @@
     }
 
     /* ---------- expiry date in product details ---------- */
-    function expiry(root) {
+    function expiry(root, only) {
         if (!EXP.def && !Object.keys(EXP.per || {}).length) return;
-        (root || document).querySelectorAll('.product-display-card[data-id]').forEach(function (c) {
-            if (c.querySelector('.nw-exp')) return;
+        (only || (root || document).querySelectorAll('.product-display-card[data-id]')).forEach(function (c) {
+            if (NWCard.isLean(c) || c.querySelector('.nw-exp')) return;
             var t = (EXP.per && EXP.per[keyOf(c.dataset.brand, c.dataset.name)]) || EXP.def; if (!t) return;
             var g = c.querySelector('.meta-grid'); if (!g) return;
             var m = el('div', 'meta-item nw-exp'); m.append(el('span', '', 'Expiry'), el('strong', '', t)); g.append(m);
         });
     }
+
+    NWCard.later(function (c) { if (offerOf(c)) showOffer(c); expiry(null, [c]); });   /* cards built when they are needed */
 
     /* ---------- the cart: free delivery bar and delivery charge ---------- */
     var bagDistrict = 'Colombo';
@@ -678,7 +681,7 @@
             msg.textContent = ''; form.hidden = true; done.hidden = false; done.textContent = '';
             var b = (window.CHECKOUT_CONFIG || {}).bank || (typeof CHECKOUT_CONFIG !== 'undefined' ? CHECKOUT_CONFIG.bank : {}) || {};
             var dl = el('dl'); [['Bank', b.bank], ['Account name', b.accountName], ['Account no.', b.accountNumber], ['Branch', b.branch]].forEach(function (x) { if (x[1]) { dl.append(el('dt', '', x[0]), el('dd', '', x[1])); } });
-            var go = el('button', 'co-btn', 'Go to My orders'); go.type = 'button'; go.onclick = function () { showPage('account-profile'); setTimeout(function () { var m = document.getElementById('nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900); };
+            var go = el('button', 'co-btn', 'Go to My orders'); go.type = 'button'; go.onclick = function () { showPage('account-profile'); setTimeout(function () { if (window.NWProfile) NWProfile.tab('orders'); var m = document.getElementById(window.NWProfile ? 'plTabs' : 'nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900); };
             done.append(el('div', 'nwe-empty-ic', '🎟️'), el('h3', '', 'Thank you! Order ' + r.no),
                 el('p', '', 'Please transfer ' + money(r.amount) + ' and add ' + r.no + ' to the transfer remarks. Then upload your slip in My orders.'), dl,
                 el('p', 'nwe-gv-small', 'Your gift voucher code appears in My orders as soon as the Newria team confirms your payment.'), go);

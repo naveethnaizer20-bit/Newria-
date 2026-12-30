@@ -45,17 +45,8 @@ window.NW_STORY_DEFAULT = {
 
     var acct = el('section', 'nw-acct');
     acct.append(el('h2', '', 'More with a Newria account'), el('p', '', 'Create a free account for personal care tools, rewards and a simpler way to shop.'));
-    var list = el('ul');
-    [['🛡️', 'Allergy guard', 'Save the ingredients you avoid and see matches flagged on product labels.'],
-     ['🫙', 'My shelf', 'Track when opened products should be used by and reorder with one tap.'],
-     ['🏆', 'Challenges and rewards', 'Complete challenges, collect badges and earn points towards future orders.'],
-     ['🐱', 'Newria AI wardrobe', 'Unlock outfits and dress Newria AI for every season.'],
-     ['📔', 'Routines and skin diary', 'Plan your morning and night routines and keep private progress photos.'],
-     ['🧾', 'Orders and updates', 'Receipts, order notifications and your wishlist in one place.']].forEach(function (f) {
-        var li = el('li'); li.append(el('i', '', f[0]), el('b', '', f[1]), el('span', '', f[2])); list.append(li);
-    });
     var go = el('button', '', 'Create your free account'); go.type = 'button'; go.onclick = function () { openAccount(); };
-    acct.append(list, go);
+    acct.append(go);
 
     /* Recently viewed and Latest news stay hidden while they have nothing in them */
     ['nwRecent', 'nwNews'].forEach(function (id) {
@@ -96,10 +87,10 @@ window.NW_STORY_DEFAULT = {
         var pr = document.getElementById('nwPromise');
         if (!pr) { pr = el('section', 'nw-promise'); pr.id = 'nwPromise'; pr.setAttribute('aria-label', 'Why shop with Newria'); about.insertBefore(pr, about.firstChild); }
         pr.textContent = '';
-        [['authentic', '100% Authentic', 'Every product is genuine, from trusted Korean and global brands.'],
-         ['delivery', 'Islandwide Delivery', '1 to 3 days in Colombo, 3 to 5 days islandwide. Free over LKR ' + Number(over).toLocaleString('en-US') + '.'],
-         ['payment', 'Easy Payment Options', 'Choose the way to pay that suits you best at checkout.'],
-         ['trusted', 'Trusted Online Store', 'Track every order online and get friendly help from Newria AI and the Newria team whenever you need it.']].forEach(function (f) {
+        [['authentic', '100% Authentic', 'Genuine products imported from South Korea, the USA and Dubai.'],
+         ['delivery', 'Islandwide Delivery', 'Delivered to your door across Sri Lanka. Free over LKR ' + Number(over).toLocaleString('en-US') + '.'],
+         ['payment', 'Easy Payment Options', 'Pay the way that suits you best at checkout.'],
+         ['trusted', 'Trusted Online Store', 'Track every order and get friendly help whenever you need it.']].forEach(function (f) {
             var d = el('div', 'nw-pr'), i = el('span', 'nw-pr-ic'); i.innerHTML = IC[f[0]];
             d.append(i, el('h3', '', f[1]), el('p', '', f[2])); pr.append(d);
         });
@@ -108,7 +99,7 @@ window.NW_STORY_DEFAULT = {
         var ft = document.getElementById('nwFoot');
         if (!ft) { ft = el('div', 'nw-foot'); ft.id = 'nwFoot'; links.before(ft); }
         /* our promises sit under About Us, above the Get in touch card */
-        if (pr.nextElementSibling !== ft) ft.before(pr);
+        if (!window.nwHomeLayout && pr.nextElementSibling !== ft) ft.before(pr);
         ft.textContent = '';
         var old = links.previousElementSibling && links.previousElementSibling.classList && links.previousElementSibling.classList.contains('nw-reach') ? links.previousElementSibling : document.querySelector('#about-us .nw-reach');
         if (old) old.remove();
@@ -162,6 +153,7 @@ window.NW_STORY_DEFAULT = {
         f.append(so);
         touch.append(g, f);
         ft.append(touch, cols);
+        if (window.NWSite) NWSite.foot();   /* words and layout the owner changed */
 
     }
     reach();
@@ -170,6 +162,7 @@ window.NW_STORY_DEFAULT = {
     /* section order under the category tiles */
     var reco = document.getElementById('nwReco'), recent = document.getElementById('nwRecent'), news = document.getElementById('nwNews'), brands = home.querySelector('.hm-brands');
     function order() {
+        if (window.nwHomeLayout) { if (acct && !acct.parentNode) home.append(acct); return nwHomeLayout(); }   /* the approved home page layout (nw-homelayout.js) */
         var last = home.querySelector('.desk-banners'); if (!last) return;
         /* Our brands sits in its own white card: move the card as one piece */
         var box = brands && brands.closest('.nwe-brandbox');
@@ -196,26 +189,50 @@ window.NW_STORY_DEFAULT = {
             var l = it.querySelector('.dn-link'); if (l && it.querySelector('.dn-menu')) { l.setAttribute('aria-haspopup', 'true'); l.setAttribute('aria-expanded', 'false'); }
         });
         nav.querySelectorAll('.dn-head').forEach(function (h) { h.setAttribute('aria-expanded', 'false'); });
-        nav.addEventListener('scroll', function () { if (matchMedia('(max-width: 899px)').matches) shut(); }, { passive: true });
+        /* phones: swiping the category bar sideways closes an open list, but the tiny movement of a tap does not */
+        var navX = 0;
+        nav.addEventListener('scroll', function () { if (matchMedia('(max-width: 899px)').matches && Math.abs(nav.scrollLeft - navX) > 12) shut(); }, { passive: true });
         /* laptop: the list also closes when the mouse leaves the category */
         nav.querySelectorAll('.dn-item').forEach(function (it) { it.addEventListener('mouseleave', function () { if (matchMedia('(hover: hover) and (min-width: 900px)').matches) { it.classList.remove('open'); it.querySelectorAll('.dn-group.dn-open').forEach(function (g) { g.classList.remove('dn-open'); }); } }); });
     }
-    document.addEventListener('click', function (e) {
-        if (!nav) return;
-        var t = e.target.closest ? e.target : e.target.parentElement;
+    /* one handler for taps and clicks. iPhones sometimes skip the click after a tap on a menu that changes on hover,
+       so a finger tap is handled when the finger lifts, and the click that may follow it is ignored. */
+    function act(t, e) {
         var head = t.closest('#deskNav .dn-head'), link = t.closest('#deskNav .dn-link');
         if (head) {
             var g = head.closest('.dn-group'), open = !g.classList.contains('dn-open');
             g.parentElement.querySelectorAll('.dn-group.dn-open').forEach(function (x) { x.classList.remove('dn-open'); x.querySelector('.dn-head').setAttribute('aria-expanded', 'false'); });
             if (open) { g.classList.add('dn-open'); head.setAttribute('aria-expanded', 'true'); }
-            e.preventDefault(); e.stopPropagation(); return;
+            return true;
         }
         if (link && link.parentElement.querySelector('.dn-menu')) {
             var item = link.parentElement, was = item.classList.contains('open');
-            shut(item); nav.classList.remove('dn-shut');
+            shut(item); nav.classList.remove('dn-shut'); navX = nav.scrollLeft;
             item.classList.toggle('open', !was); link.setAttribute('aria-expanded', was ? 'false' : 'true');
             if (was) item.querySelectorAll('.dn-group.dn-open').forEach(function (x) { x.classList.remove('dn-open'); });
-            e.preventDefault(); e.stopPropagation(); return;
+            return true;
+        }
+        return false;
+    }
+    var tap = null, tapDone = 0;
+    document.addEventListener('pointerdown', function (e) {
+        tap = (e.pointerType === 'mouse' || !nav) ? null : { x: e.clientX, y: e.clientY, t: e.target };
+    }, true);
+    document.addEventListener('pointerup', function (e) {
+        if (!tap || e.pointerType === 'mouse') return;
+        var moved = Math.abs(e.clientX - tap.x) > 10 || Math.abs(e.clientY - tap.y) > 10, t = tap.t; tap = null;
+        if (moved || !t.closest) return;
+        if (t.closest('#deskNav .dn-head, #deskNav .dn-link') && act(t, e)) tapDone = Date.now();
+    }, true);
+    document.addEventListener('pointercancel', function () { tap = null; }, true);
+    document.addEventListener('click', function (e) {
+        if (!nav) return;
+        var t = e.target.closest ? e.target : e.target.parentElement;
+        /* the click that follows a finger tap we already handled is ignored, wherever it lands: the list may have
+           opened under the finger, and that click must not choose a page in it */
+        if (tapDone && Date.now() - tapDone < 700) { tapDone = 0; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+        if (t.closest('#deskNav .dn-head, #deskNav .dn-link')) {
+            if (act(t, e)) { e.preventDefault(); e.stopPropagation(); return; }
         }
         if (!t.closest('#deskNav .dn-menu')) shut();
         else if (t.closest('#deskNav .dn-menu button')) setTimeout(shut, 0);   /* a page was chosen */
@@ -249,9 +266,17 @@ window.NW_STORY_DEFAULT = {
    scrolled to, so they are already there instead of appearing while scrolling */
 (function () {
     var queue = [], pageId = '', busy = 0;
+    /* product lists: the browser itself tells us which cards are coming up (measuring every photo froze long lists) */
+    var io = window.IntersectionObserver ? new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+            if (!e.isIntersecting) return; io.unobserve(e.target);
+            [].forEach.call(e.target.querySelectorAll('.product-photo'), function (im) { if (im.loading === 'lazy') im.loading = 'eager'; });
+        });
+    }, { rootMargin: '100% 0px 400% 0px' }) : null;
     function collect() {
         var pg = document.querySelector('.page.active'); pageId = pg ? pg.id : '';
-        queue = pg ? [].slice.call(pg.querySelectorAll('img[loading="lazy"]')) : [];
+        if (io) { io.disconnect(); if (pg) [].forEach.call(pg.querySelectorAll('.product-display-card'), function (c) { io.observe(c); }); }
+        queue = pg ? [].slice.call(pg.querySelectorAll('img[loading="lazy"]')).filter(function (im) { return !(io && im.closest('.product-display-card')); }) : [];
     }
     function ahead() {
         busy = 0;
@@ -274,4 +299,31 @@ window.NW_STORY_DEFAULT = {
     new MutationObserver(function () { pageId = ''; soon(60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     document.querySelectorAll('.page').forEach(function (p) { new MutationObserver(function () { pageId = ''; soon(60); }).observe(p, { attributes: true, attributeFilter: ['class'] }); });
     if (document.readyState === 'complete') soon(300); else addEventListener('load', function () { soon(300); });
+    /* once the page is ready, the rest of this page's photos download quietly in small batches, so nothing is still
+       loading when the customer scrolls down (skipped when the phone asks to save data) */
+    var slow = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
+    function fill() {
+        if (slow || window.__nwScrolling) return setTimeout(fill, 600);
+        var pg = document.querySelector('.page.active'); if (!pg) return setTimeout(fill, 800);
+        var left = [].filter.call(pg.querySelectorAll('img[loading="lazy"]'), function (im) { return !(io && im.closest('.product-display-card')); });   /* product lists load as the customer goes down, see above */
+        for (var i = 0; i < Math.min(6, left.length); i++) left[i].loading = 'eager';
+        setTimeout(fill, left.length ? 350 : 1500);
+    }
+    if (document.readyState === 'complete') setTimeout(fill, 1200); else addEventListener('load', function () { setTimeout(fill, 1200); });
+})();
+
+/* the small category pictures on pages not opened yet: fetched quietly once the home page is ready, so they never slow the
+   opening of the website and are already there when a customer opens a category */
+(function () {
+    var c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+    function start() {
+        var seen = {}, list = [].map.call(document.querySelectorAll('.page:not(.active) .filter-card img[loading="lazy"], .page[id$="-category"]:not(.active) img[loading="lazy"]'), function (i) { return i.getAttribute('src'); })
+            .filter(function (u) { if (!u || seen[u]) return false; seen[u] = 1; return true; }), at = 0;
+        (function next() {
+            if (window.__nwScrolling) return setTimeout(next, 500);
+            for (var i = 0; i < 6 && at < list.length; i++) { var im = new Image(); im.decoding = 'async'; im.src = list[at++]; }
+            if (at < list.length) setTimeout(next, 200);
+        })();
+    }
+    if (document.readyState === 'complete') setTimeout(start, 2500); else addEventListener('load', function () { setTimeout(start, 2500); });
 })();

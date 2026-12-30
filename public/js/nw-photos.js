@@ -16,8 +16,9 @@
     var waiting = new Map(), timer = 0;
     function later() { clearTimeout(timer); timer = setTimeout(flush, 220); }
     function flush() {
-        var h = window.innerHeight;
-        waiting.forEach(function (v, card) { var r = card.getBoundingClientRect(); if (r.height && r.bottom > -100 && r.top < h + 100) build(card); });
+        var h = window.innerHeight, now = [];   /* measure every card first and only then add photos: mixing the two redraws the page again and again */
+        waiting.forEach(function (v, card) { var r = card.getBoundingClientRect(); if (r.height && r.bottom > -100 && r.top < h + 100) now.push(card); });
+        now.forEach(build);
     }
     function queue(card, first, ok) { if (card.classList.contains('nw-swipe') || waiting.has(card)) return; waiting.set(card, [first, ok]); later(); }
     function now(e) { var c = e.target.closest && e.target.closest('.product-display-card'); if (c && waiting.has(c)) build(c); }

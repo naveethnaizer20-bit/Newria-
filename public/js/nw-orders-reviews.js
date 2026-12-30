@@ -57,7 +57,8 @@
         return ul;
     }
     /* owner and staff: what Newria AI found on the payment slip */
-    var VERDICT = { pass: ['✅ AI check passed', 'pass'], check: ['⚠️ Please check this slip', 'check'], fail: ['❌ Slip does not match this order', 'fail'] };
+    /* two approvals: Newria AI is the first, the team's "Mark payment received" after checking the bank is the second */
+    var VERDICT = { pass: ['✅ First approval: Newria AI passed this slip. Check the bank, then tap Mark payment received', 'pass'], check: ['⚠️ Newria AI is not sure: please check this slip', 'check'], fail: ['❌ Newria AI turned this slip away: it does not match this order', 'fail'] };
     function slipCheck(sl, count) {
         var ck = sl.check || { verdict: 'check', reasons: [] }, v = VERDICT[ck.verdict] || VERDICT.check, r = sl.read || {};
         var b = el('div', 'slip-ai ' + v[1]);
@@ -130,7 +131,7 @@
         if (!opt.admin && o.status !== 'cancelled' && (o.method === 'bank' || (o.method === 'cod' && (o.paid || o.slip)))) {
             var sst = o.slip && !o.paid ? o.slip.state : '';
             var pay = el('div', 'ord-pay' + (o.paid || sst === 'checking' ? ' ok' : ''));
-            pay.append(el('span', '', o.paid ? 'Payment received ✓' + (o.method === 'cod' ? ' Nothing to pay on delivery.' : '') : sst === 'checking' ? o.slip.message : sst === 'retry' ? o.slip.message : 'Waiting for your payment slip'));
+            pay.append(el('span', '', o.paid ? 'Payment received ✓' + (o.method === 'cod' ? ' Nothing to pay on delivery.' : '') : sst === 'checking' ? o.slip.message : sst === 'retry' ? (o.slip.title ? o.slip.title + '. ' : '') + o.slip.message : 'Waiting for your payment slip'));
             if (!o.paid && sst !== 'checking' && window.NewriaSlipBox) {
                 var cont = opt.contact || ''; if (!cont) { var lo = localOrders().find(function (x) { return x.no === o.no; }); cont = lo ? lo.contact : ''; }
                 var sb = NewriaSlipBox(o, cont, { label: sst === 'retry' ? 'Upload another photo' : 'Upload my payment slip', onDone: function (r) { if (r.state === 'checking') { pay.className = 'ord-pay ok'; pay.firstChild.textContent = r.message; sb.remove(); } } });
@@ -266,7 +267,7 @@
         });
         go.className = 'ord-btn';
         box.append(n, c, err, go, out);
-        if (me()) box.append(btn('See all my orders', function () { close(); showPage('account-profile'); setTimeout(function () { var m = document.getElementById('nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth' }); }, 300); }, 'ord-btn alt'));
+        if (me()) box.append(btn('See all my orders', function () { close(); showPage('account-profile'); setTimeout(function () { if (window.NWProfile) NWProfile.tab('orders'); var m = document.getElementById(window.NWProfile ? 'plTabs' : 'nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth' }); }, 300); }, 'ord-btn alt'));
         box.append(btn('Close', close, 'ord-btn alt'));
     }
 
@@ -495,8 +496,9 @@
         line.classList.remove('rv-zero'); line.append(starsEl(s.a), el('b', '', String(s.a.toFixed ? s.a.toFixed(1) : s.a)), document.createTextNode('(' + s.c + ')'));
         line.setAttribute('aria-label', 'Rated ' + s.a + ' out of 5 from ' + s.c + (s.c === 1 ? ' review' : ' reviews') + '. Show reviews');
     }
-    function decorateAll(key) { document.querySelectorAll('.product-display-card').forEach(function (c) { if (!key || keyOf(c) === key) decorate(c); }); }
-    api('reviews').then(function (r) { if (r && r.summary) { summary = r.summary; decorateAll(); } });
+    function decorateAll(key) { NWCard.again(function (c) { if (!key || keyOf(c) === key) decorate(c); }); }
+    var asked = false; NWCard.each(function (c) { if (asked) decorate(c); });
+    api('reviews').then(function (r) { if (r && r.summary) { summary = r.summary; asked = true; decorateAll(); } });
     var rl = document.getElementById('searchResultsList');
     if (rl && window.MutationObserver) new MutationObserver(function () { rl.querySelectorAll('.product-display-card').forEach(function (c) { decorate(c); if (c.classList.contains('cd-open')) box(c); }); }).observe(rl, { childList: true });
 

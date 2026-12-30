@@ -22,8 +22,10 @@
         var h = Math.round(hdr.getBoundingClientRect().height) || hdr.offsetHeight;
         if (!h) { requestAnimationFrame(measure); return; }   /* never store 0: that is what let the bar cover the stories */
         hh = h;
-        root.style.setProperty('--nw-hh', h + 'px');
-        root.style.setProperty('--nw-bt', hidden ? '0px' : h + 'px');
+        /* only when a value really changes: a change on the whole page makes the phone restyle every element */
+        var bt = hidden ? '0px' : h + 'px';
+        if (measure.h !== h) { measure.h = h; root.style.setProperty('--nw-hh', h + 'px'); }
+        if (measure.bt !== bt) { measure.bt = bt; root.style.setProperty('--nw-bt', bt); }
     }
     function setHidden(v) { if (v === hidden) return; hidden = v; hdr.classList.toggle('nw-hide', v); measure(); }
     function onScroll() {
@@ -38,6 +40,8 @@
     function init() { placeSlot(); measure(); }
     try { new MutationObserver(function (l) { for (var i = 0; i < l.length; i++) { var t = l[i].target; if (t.classList && t.classList.contains('page')) return placeSlot(); } }).observe(document.querySelector('main.page') ? document.querySelector('main.page').parentNode : document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
     window.addEventListener('scroll', onScroll, { passive: true });
+    /* the add to cart effect brings the top bar back so the product can fly into the cart */
+    window.nwShowTopbar = function () { last = Math.max(0, window.pageYOffset || 0); setHidden(false); };
     window.addEventListener('resize', init);
     if (wide.addEventListener) wide.addEventListener('change', init);
     if (window.ResizeObserver) new ResizeObserver(function () { measure(); }).observe(hdr);

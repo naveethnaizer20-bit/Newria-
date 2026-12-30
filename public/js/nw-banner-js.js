@@ -74,7 +74,7 @@
     /* photos uploaded in the admin account replace the built-in banners */
     var mine = (window.nwBannerData || []).filter(function (b) { return b && b.img && ((b.link || 'product') !== 'product' || findIdx({ product: b.name, brand: b.brand }) >= 0); });
     if (mine.length) BANNERS = mine.map(function (b) {
-        var c = { product: b.name || b.brand || 'Newria', brand: b.brand || '', photo: b.img, phone: b.imgPhone || '', link: b.link || 'product', fit: b.fit || null };
+        var c = { product: b.name || b.brand || 'Newria', brand: b.brand || '', photo: b.img, phone: b.imgPhone || '', link: b.link || 'product', fit: b.fit || null, video: b.video || '', videoPhone: b.videoPhone || '' };
         /* the phone banner opens its own choice (falls back to the laptop one if its product is gone) */
         var p = b.phone || {};
         c.alt = { product: p.name || p.brand || 'Newria', brand: p.brand || '', link: p.link || c.link };
@@ -94,6 +94,7 @@
             var pic = function (cls, alt) { return '<picture>' + (up ? '<source media="(max-width: 599px)" srcset="' + up + '">' : '') + '<img class="' + cls + '" alt="' + alt + '" src="' + u + '"></picture>'; };
             s.innerHTML = pic('nwb-back', '') + pic('nwb-full', c.link === 'none' ? 'Newria' : esc(c.brand + ' ' + (c.link === 'brand' ? '' : c.product)).replace(/"/g, '').trim());
             if (up) s.classList.add('has-phone');
+            if (c.video || c.videoPhone) s._vid = c;
             /* how far the photo is zoomed in and where it is centred, set in the admin account */
             if (c.fit) [['lz', 1], ['lx', 50], ['ly', 50], ['pz', 1], ['px', 50], ['py', 50]].forEach(function (k) {
                 var v = c.fit[k[0]] == null ? k[1] : c.fit[k[0]]; s.style.setProperty('--nwb-' + k[0], k[0].charAt(1) === 'z' ? String(v) : v + '%');
@@ -129,7 +130,7 @@
     });
     if (!slides.length) { root.hidden = true; return; }
 
-    var cur = 0, timer = null, dots = dotsBox.children;
+    var paused = false, cur = 0, timer = null, dots = dotsBox.children;
     function show(n, user) {
         cur = (n + slides.length) % slides.length;
         slides.forEach(function (s, i) {
@@ -138,14 +139,44 @@
             dots[i].classList.toggle('on', on); if (on) dots[i].setAttribute('aria-current', 'true'); else dots[i].removeAttribute('aria-current');
         });
         if (user) restart();
+        play();
+    }
+    /* Banner videos: silent, played only while their banner is on the screen. The photo shows first and stays if the video cannot play
+       (low power mode, data saver, reduced motion or a slow connection), so the banner is never empty and the page opens just as fast. */
+    var ready = document.readyState === 'complete';
+    function calm() { var n = navigator.connection; return (n && n.saveData) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    function play() {
+        slides.forEach(function (s, i) {
+            if (!s._vid) return;
+            var v = s.querySelector('.nwb-vid'), live = ready && i === cur && !document.hidden && root.offsetParent && root.__seen !== false && !calm();
+            if (!live) { if (v) { v.pause(); if (i !== cur) { v.classList.remove('go'); s._wait = 0; } } return; }
+            var src = phoneNow.matches ? (s._vid.videoPhone || (s._vid.phone ? '' : s._vid.video)) : s._vid.video;   /* a phone photo without a phone video stays a photo on phones */
+            if (!src) { if (v) v.remove(); return; }
+            if (!v || v.dataset.src !== src) {
+                if (v) v.remove();
+                v = document.createElement('video'); v.className = 'nwb-vid'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true;
+                v.preload = 'auto'; v.loop = slides.length < 2; v.dataset.src = src; v.src = src;
+                v.addEventListener('playing', function () { v.classList.add('go'); });
+                v.addEventListener('ended', function () { s._wait = 0; if (i === cur && !paused && slides.length > 1) show(cur + 1); });
+                v.addEventListener('error', function () { s._wait = 0; v.classList.remove('go'); });
+                s.append(v);
+            }
+            if (v.paused) { if (v.ended) v.currentTime = 0; s._wait = Date.now() + 30000; var p = v.play(); if (p && p.catch) p.catch(function () { s._wait = 0; }); }
+        });
+    }
+    if (slides.some(function (s) { return s._vid; })) {
+        if (!ready) window.addEventListener('load', function () { setTimeout(function () { ready = true; play(); }, 300); });
+        document.addEventListener('visibilitychange', play);
+        if (phoneNow.addEventListener) phoneNow.addEventListener('change', play);
+        if (window.IntersectionObserver) new IntersectionObserver(function (e) { root.__seen = e[e.length - 1].isIntersecting; play(); }, { threshold: 0.2 }).observe(root);
     }
     /* The banner changes in sync with the category and Learn & Layer product images: each time they swap batches, the banner moves to the next poster */
-    var paused = false;
     function stop() { paused = true; }
     function restart() { paused = false; }
     document.addEventListener('nw-batch-swap', function () {
         if (paused || document.hidden || slides.length < 2) return;
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (slides[cur]._wait > Date.now()) return;   /* a video plays to its end first (30 seconds at most) */
         show(cur + 1);
     });
     root.querySelector('.nwb-prev').addEventListener('click', function () { show(cur - 1, true); });

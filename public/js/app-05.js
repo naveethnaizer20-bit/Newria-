@@ -11,7 +11,7 @@ const all={};
 document.querySelectorAll('.page .product-display-card[data-id]').forEach(c=>{
   const id=c.dataset.id,img=$('img.product-photo',c),page=c.closest('.page').id;if(!img)return;/* one entry per id; duplicates of a product are merged in drawRecent */
   const makeup=/(^|-)lip/.test(page);
-  if(!all[id])all[id]={id,card:c,page,makeup,brand:c.dataset.brand,name:c.dataset.name,img:img.getAttribute('src'),price:c.dataset.price,desc:($('.description',c)||{}).textContent||''};
+  if(!all[id])all[id]={id,card:c,page,makeup,brand:c.dataset.brand,name:c.dataset.name,img:img.getAttribute('src'),price:c.dataset.price,get desc(){return NWCard.text(this.card,'desc')}};
   if(/brand/.test(page)){all[id].card=c;all[id].page=page}
 });
 const logo={};
@@ -373,13 +373,14 @@ document.addEventListener('click',()=>{clearTimeout(stopT);stopT=setTimeout(look
 
 /* latest news: swipeable posts */
 const news=$('#nwNews');let loaded=0;
-const NEWS_MOODS=[[/sunscreen|spf|sun\b/i,'☀️','Sun smart alert'],[/toner|essence|ampoule/i,'💧','Hydration news'],[/serum|niacin|vitamin|retinol/i,'✨','Glow alert'],[/lip|tint|gloss|lipstick|blush|makeup|foundation/i,'💄','Makeup moment'],[/mask|pad|cleans|foam/i,'🫧','Skin care scoop'],[/cream|moistur|barrier|ceramide/i,'🧴','Barrier boost'],[/gift|holiday|sale|deal|\$\d|christmas/i,'🎁','Gift worthy'],[/derm|doctor|expert|science|study/i,'🔬','Expert says'],[/olive young|k-beauty|korean|korea/i,'🇰🇷','K beauty buzz']];
+const NEWS_MOODS=[[/sunscreen|spf|sun\b/i,'☀️','Sun smart alert'],[/toner|essence|ampoule/i,'💧','Hydration news'],[/serum|niacin|vitamin|retinol/i,'✨','Glow alert'],[/lip|tint|gloss|lipstick|blush|makeup|foundation/i,'💋','Lip care news'],[/mask|pad|cleans|foam/i,'🫧','Skin care scoop'],[/cream|moistur|barrier|ceramide/i,'🧴','Barrier boost'],[/gift|holiday|sale|deal|\$\d|christmas/i,'🎁','Gift worthy'],[/derm|doctor|expert|science|study/i,'🔬','Expert says'],[/olive young|k-beauty|korean|korea/i,'🇰🇷','K beauty buzz']];
 const NEWS_TINTS=[['#ffe9f1','#ffc6dc'],['#e8f0ff','#c4d8ff'],['#fff2dc','#ffd9a0'],['#e6f7ea','#bfe8c8'],['#f1e9ff','#d8c6ff'],['#e3f6f8','#b8e6ec']];
 const NEWS_BRANDS=['COSRX','SKIN1004','Beauty of Joseon','Anua','Dr. Althea','Laneige','Medicube','Aestura','Torriden','Round Lab','mixsoon','Mediheal','belif','Haruharu Wonder','ma:nyo','rom&nd','Peripera','Huda Beauty','MAC','e.l.f.','Rhode'];
 function newsCard(n,i){
   const mood=NEWS_MOODS.find(m=>m[0].test(n.title))||[0,'📰','Fresh off the press'],tint=NEWS_TINTS[i%NEWS_TINTS.length];
   const brand=n.brand||NEWS_BRANDS.find(b=>n.title.toLowerCase().includes(b.toLowerCase()))||'';
   const a=el('a','nw-post');a.href=n.link||('https://news.google.com/search?q='+encodeURIComponent(n.title));a.target='_blank';a.rel='noopener noreferrer';
+  if(n.link&&!/^https?:/.test(n.link)){a.href='#';a.removeAttribute('target');a.onclick=e=>{e.preventDefault();NWSite.goTo(n.link)}}
   a.style.setProperty('--a',tint[0]);a.style.setProperty('--b',tint[1]);
   const top=el('div','nw-post-top'),emo=el('span','nw-post-emo',mood[1]);
   top.append(emo,el('span','nw-post-tag',mood[2]));if(brand)top.append(el('span','nw-post-brand',brand));
@@ -395,8 +396,11 @@ async function loadNews(){
   if(!items.length){const r2=await acctApi('stories',{action:'news'});items=r2.ok&&r2.news||[]}
   const MK=/\blip|hair|body|supplement|collagen|vitamin/i,isMk=n=>MK.test(n.title);
   items=items.filter(n=>!/make ?up|mascara|foundation|eyeshadow|lipstick|rom&nd|peripera|dr\.? ?jart/i.test(n.title+' '+(n.brand||'')));
+  window.NW_NEWS=items.slice();
+  if(window.NWSite)items=NWSite.newsHide(items);
   items.sort((a,b)=>new Date(b.date)-new Date(a.date));
   {const mk=items.filter(isMk),sk=items.filter(n=>!isMk(n)),mix=[];while((mk.length||sk.length)&&mix.length<12){if(sk.length)mix.push(sk.shift());if(mk.length&&mix.length<12)mix.push(mk.shift())}items=mix}
+  if(window.NWSite)items=NWSite.newsOrder(items);   /* the owner's own posts and order (Admin > Latest news) */
   if(!items.length){loaded=0;news.replaceChildren(el('p','nw-empty','Beauty and self care news will appear here shortly.'));return}
   news.replaceChildren(...items.map(newsCard));
 }
