@@ -75,6 +75,20 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 .bubbles{display:none!important}
 .bar{position:relative;z-index:1;border-image:linear-gradient(#fcf0f4 calc(100% - 1px),#f0dbe2 0) fill 0/0/0 100vmax;margin-bottom:18px}
 .doc{position:relative;z-index:1;box-shadow:0 1px 2px rgba(120,60,80,.04),0 10px 30px rgba(150,90,110,.07)!important}
+
+/* the end of the page: Help & policies as the same white drop downs as the home page, with the copyright line close to the bottom */
+.foot{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}body{padding-bottom:0!important}
+.foot nav.hp{display:block;margin:0 0 20px;text-align:left}.foot nav.hp::before{display:none}
+.hp-t{margin:0 0 12px!important;text-align:center;font-size:12px!important;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73!important}
+.hp details{background:#fff;padding:0 18px;border-bottom:1px solid #f1e6ea;box-shadow:0 8px 18px -14px rgba(150,90,110,.25)}
+.hp details:first-of-type{border-radius:18px 18px 0 0}.hp details:last-of-type{border-radius:0 0 18px 18px;border-bottom:0}
+.hp summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:15px 4px;cursor:pointer;font:600 15px/1.3 var(--sans);color:#1d1d1f}
+.hp summary::-webkit-details-marker{display:none}
+.hp summary::after{content:"";width:8px;height:8px;border-right:1.6px solid #1d1d1f;border-bottom:1.6px solid #1d1d1f;transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}
+.hp details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.hp ul{list-style:none;margin:0;padding:0 4px 16px;max-width:none}.hp li{margin:0;padding:0}
+.foot .hp li a{display:block;padding:7px 0;font:400 14px/1.4 var(--sans);color:#4b4b50;text-align:left;white-space:normal}
+.foot .hp a[aria-current]{color:#1d1d1f;font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -85,7 +99,7 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 </header>
 <main class="doc">
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated 27 December 2026</p>
+<p class="updated">Last updated 31 December 2026</p>
 <div class="divider"></div>
 <p class="lede">We only collect the information we need to deliver your orders, run your account and look after you. This page explains what that is, who sees it and how you can control it.</p>
 
@@ -122,7 +136,7 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 <li>Product ratings and reviews.</li>
 <li>Stories: the photo, star rating and review you post.</li>
 <li>Comments, stickers and likes on stories.</li>
-<li>Messages and emoji reactions in the Newria Community channel.</li>
+<li>Messages, photos and emoji reactions in the Newria Community channel.</li>
 </ul>
 <h3>Other things you send us</h3>
 <ul>
@@ -150,8 +164,8 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 <li>To keep accounting and tax records and to meet our legal obligations.</li>
 <li>To send you news or offers, only if you have agreed to receive them.</li>
 </ul></section><section><h2 id="ai">4. Newria AI and automatic checks</h2>
-<p>Newria AI uses Google&rsquo;s Gemini service to answer your chat questions and to run our scanners: reading product photos, checking ingredients and packaging, checking your routine from a photo of your products, reading batch codes and dates, matching your lip shade from a photo and finding similar products. What you send is passed to Google to produce the answer. We do not keep your chat conversations or these photos on our server.</p>
-<p>Before a review, story, comment or Community message appears, it is checked automatically by Gemini to make sure it follows our rules (for example no offensive language, no links or phone numbers and no unrelated content). If a post does not pass, it is not published and you are shown the reason so you can change it. If you think a post was blocked by mistake, contact us and a person on our team will look at it.</p>
+<p>Newria AI uses OpenAI to answer your chat questions and to run our scanners: reading product photos, checking ingredients and packaging, checking your routine from a photo of your products, reading batch codes and dates, matching your lip shade from a photo and finding similar products. If OpenAI is not available, Google&rsquo;s Gemini service answers instead. What you send, including any photo, is passed to OpenAI or Google to produce the answer. We do not keep your chat conversations or these photos on our server.</p>
+<p>Before a review, story, comment or Community message appears, it is checked automatically by Google&rsquo;s Gemini service to make sure it follows our rules (for example no offensive language, no links or phone numbers and no unrelated content). If a post does not pass, it is not published and you are shown the reason so you can change it. If you think a post was blocked by mistake, contact us and a person on our team will look at it.</p>
 <p>Please do not include personal details such as your address or phone number in chat messages, photos or posts.</p></section><section><h2 id="basis">5. Why we are allowed to use it</h2>
 <p>We use your personal information where it is needed to run your account and carry out your order (performance of a contract), where you have given your consent, where the law requires it and where it is in our legitimate interests to run, secure and improve our business and these interests are not overridden by your rights.</p></section><section><h2 id="sharing">6. Who we share it with</h2>
 <p>We do not sell your personal information. We share it only with those who need it to serve you:</p>
@@ -159,7 +173,7 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 <li><b>Newria staff</b>, who see order and delivery details so they can pack and send your order. Only the shop owner can see your account, change your points or handle your data requests.</li>
 <li><b>Couriers and delivery partners</b>, who receive your name, phone number, delivery address and, for cash on delivery orders, the amount to collect.</li>
 <li><b>Payment and banking providers</b>, to process card payments and to match bank transfers to your order.</li>
-<li><b>Service providers</b> that help us run the store. These include Render, which hosts the Site and stores account, order and Site data; Brevo, which sends our emails such as verification codes, password reset links and account emails; and Google, which provides Newria AI and the automatic checks described above. They may only use your information to provide their service to us.</li>
+<li><b>Service providers</b> that help us run the store. These include Render, which hosts the Site and stores account, order and Site data; Brevo, which sends our emails such as verification codes, password reset links and account emails; OpenAI, which provides Newria AI&rsquo;s answers and our scanners; and Google, which provides the backup for Newria AI and the automatic checks described above. They may only use your information to provide their service to us.</li>
 <li><b>Authorities and advisers</b>, where the law requires it or where we need to protect our legal rights.</li>
 </ul></section><section><h2 id="public">7. What other customers can see</h2>
 <p>Things you post are public. Anyone visiting the Site, including people who are not logged in, can see:</p>
@@ -172,7 +186,7 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 </ul>
 <p>The average star rating and number of reviews for each product are also shown on our product pages and may appear in Google search results. Your name and review text are not part of this.</p>
 <p>Your email address, phone number, address and orders are never shown to other customers.</p></section><section><h2 id="transfers">8. Transfers outside Sri Lanka</h2>
-<p>Our service providers, including Render, Brevo and Google, store or process data on servers outside Sri Lanka. Where this happens, we take reasonable steps to make sure your information is protected to a standard that meets the requirements of Sri Lankan law.</p></section><section><h2 id="retention">9. How long we keep it</h2>
+<p>Our service providers, including Render, Brevo, OpenAI and Google, store or process data on servers outside Sri Lanka. Where this happens, we take reasonable steps to make sure your information is protected to a standard that meets the requirements of Sri Lankan law.</p></section><section><h2 id="retention">9. How long we keep it</h2>
 <ul>
 <li><b>Your account</b>, including your Newria AI&rsquo;s name, Newria AI outfit, hidden stickers found, allergy guard list, opened product reminders and skincare calendar, is kept until you remove them or ask us to delete your account.</li>
 <li><b>Sticker codes</b> (which sticker set a device received) are kept so each visitor receives only one set. We remove the oldest codes over time.</li>
@@ -203,8 +217,13 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 <p>We may update this policy from time to time. The latest version will always be on this page with its &ldquo;Last updated&rdquo; date.</p></section><section><h2 id="contact">16. Contact us</h2><p>For any question about this policy or about your personal data, please get in touch.</p><p>Email us at <a href="mailto:newria.lk@gmail.com">newria.lk@gmail.com</a> or message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your phone / WhatsApp number here when ready --></section>
 </main>
 <footer class="foot">
-<nav aria-label="Help and policies"><a href="faq.html">FAQ</a><a href="shipping.html">Shipping Policy</a><a href="returns.html">Return/Exchange Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html" aria-current="page">Privacy Policy</a><a href="authenticity.html">Authenticity</a></nav>
-<p>&copy; Newria. All rights reserved.</p>
+<nav class="hp" aria-label="Help and policies">
+<p class="hp-t">Help &amp; policies</p>
+<details><summary>Discover</summary><ul><li><a href="/faq.html">FAQ</a></li><li><a href="/authenticity.html">Authenticity</a></li></ul></details>
+<details><summary>Shipping</summary><ul><li><a href="/shipping.html">Shipping Policy</a></li><li><a href="/?go=delivery">Delivery &amp; Returns</a></li><li><a href="/returns.html">Return / Exchange Policy</a></li></ul></details>
+<details><summary>Store Policies</summary><ul><li><a href="/privacy.html" aria-current="page">Privacy Policy</a></li><li><a href="/terms.html">Terms &amp; Conditions</a></li></ul></details>
+</nav>
+<p>&copy; 2027 Newria. All rights reserved.</p>
 </footer>
 <script src="/api/shop.js"></script><script src="/js/nw-contact.js"></script><script src="/js/nw-lang-dict.js" defer></script><script src="/js/nw-lang.js" defer></script></body>
 </html>
