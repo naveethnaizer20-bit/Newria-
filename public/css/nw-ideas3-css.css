@@ -426,3 +426,8 @@ body:is(.on-nwStkOffer,#nwz) #nwNightCard{display:none}
 .ad-vbars.many .ad-vbar i{border-radius:3px 3px 0 0}
 .ad-vbar small{display:block;height:16px;margin-top:4px;text-align:center;font-size:11px;color:#8a8a8a;white-space:nowrap;overflow:visible}
 #nwx .nwx-btns + .ad-stats{margin-top:12px}
+/* update 52: Wear this outfit and No outfit sit in the top card, with the outfit's name */
+.nw-wd-hero{flex-wrap:wrap}
+.nw-wd-hero>div:not(.nw-wd-hbtns){flex:1;min-width:0}
+.nw-wd-hero .nw-wd-hbtns{flex:1 1 100%;display:flex;gap:10px;margin:2px 0 0;justify-content:center}
+.nw-wd-hero .nw-wd-hbtns button{flex:1 1 0;max-width:220px;margin:0!important;min-width:0!important}

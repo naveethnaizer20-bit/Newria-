@@ -1,0 +1,36 @@
+/* Sections and categories the owner makes in the Admin dashboard (js/nw-site.js) */
+.sb-off,.sb-below,.sb-nomain>:is(.filter-grid,.product-display-card,.pf-bar){display:none!important}
+.page.active+.sb-below{display:block!important;max-width:1240px;margin:0 auto;padding:0 20px;box-sizing:border-box}
+.sb{box-sizing:border-box;overflow:hidden}
+.page:not(#home) .sb,.sb-below .sb,#about-us .sb{background:#fff;border-radius:24px;padding:20px 18px;margin:18px 0;box-shadow:0 6px 24px rgba(60,20,40,.05);text-align:left}
+.sb .sb-words h2{margin:0 0 8px;font:600 21px/1.3 var(--font-sans);color:#1d1d1f;text-align:left}
+.sb .sb-words p{margin:0;font:15px/1.6 var(--font-sans);color:#4b4b50;text-align:left;max-width:70ch}
+.sb-btn{margin-top:14px;border:0;border-radius:30px;background:#1d1d1f;color:#fff;font:600 14px/1.4 var(--font-sans);padding:10px 20px;cursor:pointer}
+.sb-img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;border-radius:18px;margin-bottom:14px}
+.sb-rail{margin-top:14px}
+.product-display-card~.sb,.page>.sb{grid-column:1/-1}
+@media (min-width:900px){.sb .sb-words h2{font-size:28px}.sb-pic:not(:has(.sb-rail)){display:flex;align-items:center;gap:34px}.sb-pic:not(:has(.sb-rail)) .sb-img{width:46%;margin:0;flex:none}.page:not(#home) .sb,.sb-below .sb,#about-us .sb{padding:30px}}
+/* the category boxes when there are more or fewer of them, or their order changed: every row fills the width */
+@media (min-width:900px){#home .desk-banners.db-flow{display:flex!important;flex-wrap:wrap}#home .desk-banners.db-flow>.db-tile{flex:1 1 calc(25% - 22px);min-width:240px;box-sizing:border-box}}
+@media (max-width:899px){#home .desk-banners.db-flow>.db-tile:last-child:nth-child(odd){grid-column:1/-1}}
+.dn-link.dn-plain::after{display:none}
+html.nw-dark :is(.page:not(#home),.sb-below,#about-us) .sb:not(.sb-bg){background:#211d24}
+html.nw-dark .sb:not(.sb-bg) .sb-words h2{color:#f3eff5}html.nw-dark .sb:not(.sb-bg) .sb-words p{color:#b9adb5}html.nw-dark .sb:not(.sb-bg) .sb-btn{background:#f3eff5;color:#1d1d1f}
+html.nw-dark .sb.sb-bg .sb-words h2{color:#1d1d1f}html.nw-dark .sb.sb-bg .sb-words p{color:#4b4b50}
+/* banner video */
+.nwb-slide .nwb-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s ease;pointer-events:none}
+.nwb-slide .nwb-vid.go{opacity:1}
+.nwb-zoombox .nwb-advid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Admin screens: Categories, Page layout, Latest news, Website words */
+.sa .sa-row{display:flex;gap:12px;align-items:center}.sa .sa-row.off{opacity:.62}
+.sa-mid{flex:1;min-width:0}.sa-mid b{display:block;overflow-wrap:anywhere}.sa-mid small{display:block;margin:2px 0 8px}.sa .nwb-acts{display:flex;flex-wrap:wrap;gap:6px}
+.sa-move{display:flex;flex-direction:column;gap:6px;flex:none}.sa-move .ord-btn{width:44px;min-height:40px;padding:0;font-size:17px;text-align:center;margin:0}.sa-move .ord-btn:disabled{opacity:.3}
+.sa-where{display:block;margin:12px 0 8px;font-size:15px}
+.sa-form>b{display:block;margin-bottom:8px}.sa-form small{display:block;margin:10px 0 4px}.sa-form select{margin-top:8px}
+.sa-check{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14.5px}.sa-check input{width:20px;height:20px;flex:none;accent-color:#1d1d1f}
+.sa-cols{display:flex;flex-wrap:wrap;gap:10px}.sa-col{width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.14);cursor:pointer;padding:0}.sa-col.on{outline:2.5px solid #1d1d1f;outline-offset:2px}
+.sa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:260px;overflow:auto}.sa-chips .ord-btn{white-space:normal;text-align:left}
+.sa-pic{display:block;width:100%;max-width:260px;border-radius:14px;margin-bottom:8px}
+html.nw-dark .sa-col.on{outline-color:#f3eff5}
+.nw-ownpage>.nwe-pdesc{margin-bottom:20px}.sa .ord-sub{margin:12px 0;font-size:14px;line-height:1.5}.sa>.bd-find{margin-bottom:12px}.sa .x-card{margin:12px 0 0}
+html.nw-dark #home>#nwTip.hl-on .tip-wx b{color:#1d1d1f}

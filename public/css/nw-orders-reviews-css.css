@@ -203,3 +203,27 @@ body.checkout-mode #nwWa{display:none}
 .rv-line.rv-zero .rv-stars{opacity:.55}
 .ord-foot{justify-content:flex-start;column-gap:8px}
 .ord-foot>.ord-more,.ord-foot .ord-btn.small{padding:8px 13px;font-size:12.5px}
+/* update 52: the e-receipt, laid out like a printed receipt */
+.nwin-rc.nwrc{padding:22px 22px 18px;font:400 13.5px/1.5 var(--font-sans)}
+.nwrc-top{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px dashed #e7dde1}
+.nwrc-top .nwrc-logo{font-size:30px;pointer-events:none;transform:none!important;margin:0}
+.nwrc-pill{background:#f3dde1;color:#8a3a57;border-radius:30px;padding:4px 12px;font:700 11px var(--font-sans);letter-spacing:.1em}
+.nwrc-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px 0;border-bottom:1px dashed #e7dde1}
+.nwrc-meta small,.nwrc-who small,.nwrc-h span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95}
+.nwrc-meta b{display:block;font-size:13.5px;color:#1d1d1f;font-weight:600;word-break:break-word}
+.nwrc-st.ok{color:#1d7a3e!important}.nwrc-st.wait{color:#a5612b!important}.nwrc-st.no{color:#a12d2d!important}
+.nwrc-who{display:flex;flex-direction:column;padding:12px 0;border-bottom:1px dashed #e7dde1;color:#4a4a4f}
+.nwrc-who b{color:#1d1d1f;font-size:14px}
+.nwrc-items{margin-top:8px}
+.nwrc-items .nwrc-h{display:flex;justify-content:space-between;padding:4px 0}
+.nwrc-items .nwrc-it{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #f0ecef}
+.nwrc-it b{display:block;font-weight:600;color:#1d1d1f}.nwrc-it small{color:#86868b}
+.nwrc-it>span:last-child{white-space:nowrap;font-weight:600}
+.nwrc-foot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #e7dde1;font-size:11.5px;color:#86868b}
+.nwrc-foot b{color:#1d1d1f;font-size:13px}
+/* the receipt stays a white paper in dark mode, so its text stays dark */
+html.nw-dark .nwin-rc.nwrc .nwrc-meta b:not(.nwrc-st),html.nw-dark .nwin-rc.nwrc .nwrc-who b,html.nw-dark .nwin-rc.nwrc .nwrc-it b,html.nw-dark .nwin-rc.nwrc .nwrc-foot b,html.nw-dark .nwin-rc.nwrc .nwrc-logo,html.nw-dark .nwin-rc.nwrc .nwrc-logo *,html.nw-dark .nwin-rc.nwrc .nwin-lines span{color:#1d1d1f!important}
+.nwrc-items .nwrc-it{align-items:center}
+.nwrc-it>span:nth-child(2){flex:1;min-width:0}
+.nwrc-ph{flex:none;width:44px;height:44px;border-radius:12px;background:#f6eef1;overflow:hidden;display:block}
+.nwrc-ph img{width:100%;height:100%;object-fit:contain;display:block;background:#f7f5f1}

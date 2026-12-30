@@ -67,3 +67,6 @@ html.nw-dark .co-step.active>span{color:#141215!important}
 html.nw-dark .ai-new{background:#2b2730!important;color:#f3eff5!important;border-color:#4a4350!important}
 html.nw-dark :is(.nwe-gv-f>span,.nwe-gv-small,.nwm-sub,.dr-big small){color:#b4adb9!important}
 html.nw-dark #nwStkOffer b{color:#1d1d1f!important}
+/* update 52: the customer's initials in the top bar stay readable in dark mode */
+html.nw-dark .profile-icon-btn.has-initials .hdr-avatar{background:#2b2730!important;color:#f3eff5!important;box-shadow:0 0 0 1.5px #f3eff5!important}
+html.nw-dark #nwFoot .nw-fhours b{color:#f3eff5!important}

@@ -17,4 +17,4 @@
 @media (min-width:900px){.product-display-card.nw-swipe.cd-open{--ph:380px}}
 
 /* smooth scrolling: long product lists are not faded in as one huge picture, and only the cards near the screen are drawn */
-.page:has(> .product-display-card){animation:none}
+.page.nw-cards{animation:none}

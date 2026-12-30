@@ -487,10 +487,16 @@ html body header .desk-nav.dn-cascade .dn-mega .dn-foot button.dn-x,html body he
 @media (max-width:420px){.nwb-rng{grid-template-columns:86px 1fr 42px}}
 
 /* ===== Update 51 (approved previews) ===== */
-/* homepage and the shopping pages: white with soft pink bubbles, a light blush top bar, white moving bar and search bars */
-html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation),html:not(.nw-dark) body:has(#account-reset.active){--bg-color:#fff;background:#fff!important}
-html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation)>header,html:not(.nw-dark) body:has(#account-reset.active)>header{border-image:linear-gradient(90deg,#fdf6f8,#fcf0f4 50%,#fdf6f8) fill 0/0/0 100vmax!important}
-html:not(.nw-dark) body:is(.on-home,.on-account-login,.on-account-register,.on-account-forgot,.on-account-profile,.on-cart-page,.on-checkout-details,.on-checkout-payment,.on-order-confirmation) .global-bubbles .sphere,html:not(.nw-dark) body:has(#account-reset.active) .global-bubbles .sphere{background:radial-gradient(circle at 30% 28%,#fff 0%,#fff7f9 40%,#f8e2e9 78%,#f3d3dd 100%)!important;box-shadow:14px 24px 40px rgba(194,87,122,.08),inset -10px -12px 24px rgba(240,200,213,.5),inset 6px 8px 16px rgba(255,255,255,.95)!important}
+/* one Newria look on every page: light blush top bar with a fine rose line, soft blush background with light from the top and a fine paper texture, no bubbles */
+html:not(.nw-dark) .global-bubbles{display:none!important}
+html:not(.nw-dark) body:not(.nw-x1){--bg-color:#fcf6f7!important;--text-dark:#1d1d1f!important;--text-gray:#6e6e73!important;--accent-pink:#d4869e!important;--shadow-soft:0 1px 2px rgba(120,60,80,.04),0 10px 30px rgba(150,90,110,.07)!important;--shadow-card:0 1px 2px rgba(120,60,80,.04),0 6px 18px rgba(150,90,110,.06)!important}
+html:not(.nw-dark) body:not(.nw-x1):not(.nw-x2):not(.nw-x3){background-color:#fcf6f7!important;background-image:url(../media/nw-grain.png),linear-gradient(180deg,#fff 0,#fffdfd 140px,rgba(252,246,247,0) 520px)!important;background-size:96px 96px,100% 100%!important;background-repeat:repeat,no-repeat!important;background-attachment:scroll,scroll!important}
+html:not(.nw-dark) body:not(.nw-x1):not(.nw-x2):not(.nw-x3)>header{background:#fcf0f4!important;border-image:linear-gradient(#fcf0f4 calc(100% - 1px),#f0dbe2 0) fill 0/0/0 100vmax!important;box-shadow:none!important}
+html:not(.nw-dark) body:not(.nw-x1):not(.nw-x2):not(.nw-x3) header .desk-nav{background:#fff!important;border-image:linear-gradient(#fff calc(100% - 1px),#f3e4e9 0) fill 0/0/0 100vmax!important}
+html:not(.nw-dark) body .fc-ico{background:#fcf0f4!important}
+html:not(.nw-dark) body:not(.nw-x1) :is(.meta-grid,.qty-controls){background:#fcf0f4!important}
+/* the Newria logo drop: the original soft pink on every page */
+.pink-droplet{background-color:#ffb3c1!important}
 
 /* the moving offer bar: one white background */
 html:not(.nw-dark) body>.nw-ship{background:#fff!important}
@@ -529,3 +535,37 @@ html:not(.nw-dark) .search-bar,html:not(.nw-dark) .page input[type=search],html:
 .nwp-x{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.9);font-size:18px;z-index:2}
 .nwp-fine{position:relative;font-size:11.5px;color:#9a929a;margin:12px 0 0}
 .nwp-side[hidden],.nwp-scrim[hidden]{display:none!important}
+
+/* ===== Update 52 ===== */
+/* category dropdowns: taps register straight away on phones, no hover tricks on touch screens, long lists scroll inside the menu */
+#deskNav .dn-link,#deskNav .dn-head,#deskNav .dn-menu button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+@media (hover:none){html body header .desk-nav.dn-cascade .dn-item:not(.open):hover>.dn-menu{display:none!important}}
+@media (max-width:899px){html body header .desk-nav.dn-cascade .dn-item.open>.dn-menu.dn-mega{max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
+/* smoother scrolling: home page sections further down are only drawn when they come near the screen */
+@supports (content-visibility:auto){#home>section:nth-of-type(n+4),#about-us>.nw-foot{content-visibility:auto;contain-intrinsic-size:auto 520px}}
+/* footer: an average gap under the About Us text, and the drop downs (Read our story, Discover, Shipping, Store Policies) on one white card */
+#about-us>p{margin-bottom:30px!important}
+#about-us .nw-fcols{margin-top:24px}
+html:not(.nw-dark) #about-us details.nw-fcol{background:#fff;padding-left:18px!important;padding-right:18px!important;border-bottom:1px solid #f1e6ea!important;border-top:0!important;margin:0!important}
+html:not(.nw-dark) #about-us details.nw-fcol summary{background:transparent!important}
+html:not(.nw-dark) #about-us .nw-fcols>details.nw-fcol:first-of-type{border-radius:18px 18px 0 0;margin-top:14px!important}
+html:not(.nw-dark) #about-us .nw-fcols>details.nw-fcol:last-of-type{border-radius:0 0 18px 18px;border-bottom:0!important}
+html:not(.nw-dark) #about-us .nw-fcols>details.nw-fcol{box-shadow:0 8px 18px -14px rgba(150,90,110,.25)}
+/* payment slip card: a soft pink outline that matches the website instead of the green one */
+html body .co-card.co-slip{border:1.5px solid #efc3d1!important;box-shadow:0 1px 2px rgba(120,60,80,.04),0 10px 30px rgba(150,90,110,.08)!important}
+html.nw-dark body .co-card.co-slip{border-color:#6b4756!important}
+/* "Or send it on WhatsApp" without an underline */
+html body .ord-pay a.ord-slip-alt{text-decoration:none!important;font-weight:600}
+/* an invalid slip: a short bold title, then the reason */
+.slip-msg.bad b.slip-t{display:block;margin-bottom:2px;font-weight:700}
+/* the 10% off side tab steps aside while a category list is open, so it never covers a choice in the list */
+body.nw-dnopen .nwp-side{opacity:0!important;pointer-events:none!important;transition:opacity .15s}
+/* the 10% off poster and side tab in the website's light pink and white look */
+html body .nwp-card{background:linear-gradient(180deg,#fcf0f4 0,#fcf0f4 104px,#f0dbe2 104px,#f0dbe2 105px,#fff 105px)!important;box-shadow:0 1px 2px rgba(120,60,80,.05),0 24px 60px rgba(90,40,60,.22)!important;padding-top:30px!important}
+html body .nwp-card .bub{display:none!important}
+html body .nwp-logo{margin:0 0 30px!important;display:flex;justify-content:center}
+html body .nwp-logo .logo{font-size:34px;pointer-events:none;margin:0;transform:none!important}
+html body .nwp-x{background:#fff!important;color:#1d1d1f!important;border:1px solid #efd6df!important}
+html body .nwp-side button.t{background:#fcf0f4!important;border:1px solid #efc3d1!important;border-left:0!important;box-shadow:0 1px 2px rgba(120,60,80,.05),0 8px 20px rgba(150,90,110,.14)!important}
+html body .nwp-side button.t span{color:#1d1d1f!important}
+html body .nwp-side button.x{width:24px!important;height:24px!important;top:-11px!important;right:-11px!important;font-size:13px!important}

@@ -1,0 +1,83 @@
+/* Customer profile layout (js/nw-profile.js) */
+#account-profile .pl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 16px 18px}
+.pl-stats button{border:0;border-radius:16px;background:#fcf3f6;padding:12px 4px;font:inherit;color:#1d1d1f;cursor:pointer}
+.pl-stats b{display:block;font:600 17px/1.4 var(--font-sans)}.pl-stats span{font:12px/1.4 var(--font-sans);color:#6e6e73}
+/* one box: the tabs on top, the open part right under them */
+#account-profile>.pl-tabs,#account-profile>#plDetails,#account-profile>#nwMyOrders,#account-profile>#nwBadges{max-width:none;width:100%;box-sizing:border-box;margin:0;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+#account-profile>.pl-tabs{display:flex;gap:8px;margin-top:22px;padding:18px 18px 4px;border-radius:28px 28px 0 0;border-bottom:0;box-shadow:none;overflow-x:auto;scrollbar-width:none}
+.pl-tabs::-webkit-scrollbar{display:none}
+.pl-tabs button{flex:none;border:1px solid #ecdde3;background:#fff;color:#1d1d1f;border-radius:30px;padding:9px 16px;font:600 14px/1.4 var(--font-sans);cursor:pointer}
+.pl-tabs button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+#account-profile>#plDetails,#account-profile>#nwMyOrders,#account-profile>#nwBadges{border-radius:0 0 28px 28px;border-top:0;padding:12px 18px 20px;box-shadow:0 14px 34px -6px rgba(0,0,0,.07)}
+#account-profile>#plDetails{padding:10px 0 6px}#plDetails>.acct-msg{margin:4px 18px 12px;text-align:left}
+#plDetails.pf-card>.pf-row:first-of-type{border-top:0}
+#account-profile:not([data-tab=orders])>#nwMyOrders,#account-profile:not([data-tab=rewards])>#nwBadges,#account-profile:not([data-tab=details])>#plDetails{display:none}
+#account-profile>#nwMyOrders .ord-head h3,#account-profile>#nwBadges>.nwx-row:first-child{display:none}
+#account-profile>#nwMyOrders:not(.pl-more)>.ord-card~.ord-card{display:none}
+#nwMyOrders>.pl-all,#nwMyOrders>.ord-more.ord-track{display:inline-block;margin:14px 8px 0 0;padding:10px 16px;border:1.4px solid #1d1d1f;border-radius:30px;background:#fff;color:#1d1d1f;font:600 13.5px/1.4 var(--font-sans);text-decoration:none;cursor:pointer}
+/* titles and boxes */
+.pl-sec h2{margin:30px 0 12px;padding:0 6px;font:600 21px/1.3 var(--font-sans);color:#1d1d1f}
+.pl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pl-tile{border-radius:22px;padding:16px 14px 12px;position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:206px;background:#fff;box-shadow:0 6px 20px rgba(60,20,40,.05);overflow:hidden;box-sizing:border-box}
+.pl-tile[hidden],.pl-sec[hidden]{display:none!important}
+.pl-tile h3{margin:0 0 4px;font:600 16.5px/1.2 var(--font-sans);color:#1d1d1f}.pl-tile p{margin:0 0 10px;font:12.5px/1.4 var(--font-sans);color:#4b4b50;overflow-wrap:anywhere}
+.pl-btn{border:0;border-radius:30px;background:#1d1d1f;color:#fff;font:600 12.5px/1.4 var(--font-sans);padding:8px 14px;cursor:pointer;position:relative;z-index:1}
+.pl-pic{margin-top:auto;align-self:center;display:flex;align-items:flex-end;gap:8px;height:72px;padding-top:10px}.pl-pic img{height:62px;width:auto}.pl-pic i{font-style:normal;font-size:46px;line-height:1.2}
+#plAi .pl-pic{height:96px}.pl-pic .nwx-cat{width:92px;height:92px}
+/* the calendar: this week and tonight, the rest behind See my full routine */
+#account-profile>#nwCal{max-width:none;width:100%;box-sizing:border-box;margin:0}
+#nwCal>.nwx-row,#nwCal:not(.pl-more)>.nwx-lbl,#nwCal:not(.pl-more)>.cal-rt,#nwCal:not(.pl-more)>.cal-next,#nwCal:not(.pl-more)>.cal-week~.nwx-sub{display:none!important}
+#account-profile>#nwFirstWeek,#account-profile>#nwFinish,#account-profile>#nwAdmin,#account-profile>#nwStaff{max-width:none;width:100%;box-sizing:border-box}
+/* a tool's own card stays out of the page until its box is tapped */
+#account-profile>:is(#nwCatName,#nwWardrobe,#nwStickers,#nwShelf,#nwGuard,#nwDiaryCard,#nwBuddy,#nwShare,#nwYear):not(.pl-open){display:none!important}
+html.pl-lock{overflow:hidden}
+#account-profile[data-open]{z-index:9000;animation:none}
+.pl-back{position:fixed;inset:0;z-index:20;background:rgba(20,20,22,.45)}.pl-back[hidden]{display:none}
+#account-profile>.pl-open{position:fixed!important;z-index:21;left:0;right:0;bottom:0;margin:0 auto!important;width:100%;max-width:480px!important;max-height:86vh;max-height:86dvh;overflow:auto;box-sizing:border-box;border-radius:26px 26px 0 0;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;padding:22px 18px calc(24px + env(safe-area-inset-bottom,0px))!important}
+.pl-x{position:sticky;top:0;float:right;z-index:2;margin:-6px 0 0 10px;width:36px;height:36px;border:0;border-radius:50%;background:#f4f0f2;color:#1d1d1f;font-size:20px;line-height:1;cursor:pointer}
+.pl-stats button:focus-visible,.pl-tabs button:focus-visible,.pl-btn:focus-visible,.pl-x:focus-visible,.pl-all:focus-visible{outline:2px solid #d9688c;outline-offset:2px}
+@media (max-width:959px){
+ #account-profile>*{max-width:none!important}
+ #account-profile>.pf-continue{margin:30px auto 24px;max-width:calc(100% - 40px)!important}
+ #plAi .pl-tile:last-child:nth-child(3){grid-column:1/-1;min-height:150px;padding-right:130px}#plAi .pl-tile:last-child:nth-child(3) .pl-pic{position:absolute;right:16px;bottom:16px}
+}
+@media (min-width:960px){
+ #account-profile{columns:auto;max-width:1020px}
+ #account-profile.active{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:26px}
+ #account-profile>*{grid-column:1/-1}
+ #account-profile>#pfCard{grid-column:1;grid-row:1/3;align-self:start;margin:0}
+ #account-profile>.pl-tabs{grid-column:2;grid-row:1;margin-top:0}
+ #account-profile>#nwMyOrders,#account-profile>#nwBadges{grid-column:2;grid-row:2}
+ .pl-tabs button[data-t=details]{display:none}
+ .pl-sec h2{margin:52px 0 18px;padding:0;font-size:30px}
+ .pl-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+ .pl-tile{padding:24px 24px 16px;min-height:250px}.pl-tile h3{font-size:21px}.pl-tile p{font-size:13.5px}.pl-pic,#plAi .pl-pic{height:96px}.pl-pic img{height:84px}.pl-pic i{font-size:62px}
+ #account-profile>#nwCal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;padding:24px}
+ #nwCal>*{grid-column:1/-1}#nwCal>.cal-week{grid-column:1;grid-row:3}#nwCal>.cal-key{grid-column:1;grid-row:4}#nwCal>.cal-tonight{grid-column:2;grid-row:3/6;margin-top:12px}#nwCal>.pl-eb{grid-column:1;grid-row:5}
+ #account-profile>.pf-continue{margin:34px auto 24px}
+ #account-profile>.pl-open{bottom:auto;top:50%;transform:translateY(-50%);border-radius:26px;max-height:84vh}
+ /* staff accounts: the dashboard sits beside the profile card, the orders below */
+ body.nw-admin #account-profile>#nwAdmin{grid-column:2;grid-row:1/3;margin-top:0}
+ body.nw-admin #account-profile>.pl-tabs{grid-column:1/-1;grid-row:auto;margin-top:22px}
+ body.nw-admin #account-profile>#nwMyOrders{grid-column:1/-1;grid-row:auto}
+}
+body.nw-admin #account-profile :is(.pl-stats,#plAi,#plTools,#plRoutine),body.nw-admin .pl-tabs button[data-t=rewards]{display:none!important}
+/* night mode */
+html.nw-dark .pl-stats button{background:#2a242c;color:#f3eff5}html.nw-dark .pl-stats span{color:#b9adb5}
+html.nw-dark #account-profile>:is(.pl-tabs,#plDetails,#nwMyOrders,#nwBadges,.pl-open),html.nw-dark #plAi .pl-tile{background:#211d24}
+html.nw-dark :is(.pl-tabs button,.pl-all),html.nw-dark #nwMyOrders>.ord-more.ord-track{background:#211d24!important;color:#f3eff5!important;border-color:#4a424e!important}
+html.nw-dark .pl-tabs button.on{background:#f3eff5!important;color:#1d1d1f!important;border-color:#f3eff5!important}
+html.nw-dark .pl-sec h2,html.nw-dark #plAi .pl-tile h3{color:#f3eff5}html.nw-dark #plAi .pl-tile p{color:#b9adb5}
+html.nw-dark #plTools .pl-tile h3{color:#1d1d1f!important}html.nw-dark #plTools .pl-tile p{color:#4b4b50!important}
+html.nw-dark .pl-btn{background:#f3eff5;color:#1d1d1f}html.nw-dark #plTools .pl-btn{background:#1d1d1f;color:#fff}
+html.nw-dark .pl-x{background:#3a333d;color:#f3eff5}
+ @media (min-width:960px){#account-profile[data-tab=orders]>#pfCard{align-self:stretch}}
+/* night mode: words on the light boxes inside the profile stay dark */
+html.nw-dark #account-profile :is(.pf-avatar,.ord-card,.ord-voucher,.bd-points,.cal-rt,.cal-rth,.cal-tonight,.cal-d:not(.today)),html.nw-dark #account-profile :is(.ord-top,.ord-voucher,.bd-hist,.cal-rth,.cal-tonight) :is(b,small,span:not(.ord-badge),summary){color:#1d1d1f!important}
+html.nw-dark #account-profile :is(.ord-top small,.ord-top small span,.ord-voucher small){color:#5f5f64!important}
+html.nw-dark #account-profile .cal-link{color:#f3eff5!important}
+@media (min-width:960px){body.nw-admin #account-profile>#pfCard{align-self:start!important}}
+/* every black button in the boxes is the same size (the size of Make my card) */
+.pl-tile .pl-btn{width:104px;height:32px;padding:0;text-align:center;white-space:nowrap;box-sizing:border-box}
+#account-profile[data-off~=ai]>#plAi,#account-profile[data-off~=tools]>#plTools,#account-profile[data-off~=routine]>:is(#plRoutine,#nwCal),#account-profile[data-off~=guide]>:is(#nwFirstWeek,#nwFinish){display:none!important}
+.pl-tile .pl-btn{font-size:12px;letter-spacing:-.1px}

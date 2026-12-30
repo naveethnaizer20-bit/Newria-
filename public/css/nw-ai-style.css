@@ -159,3 +159,17 @@ body.on-home header .desk-search-slot{display:block!important}
 .ai-ask button:disabled{opacity:.55;cursor:default}
 #nwAiBox.nw-kb{left:0;right:0;bottom:auto;top:var(--nw-t,0px);width:auto;height:var(--nw-h,100%);border-radius:0}
 .nw-kb .ai-side{border-radius:0}
+/* Newria AI feels the heat: sweat drops and rosy cheeks */
+.c-sweat{opacity:0;transition:opacity .3s}
+.wx-hot .c-sweat{opacity:1}
+.wx-hot .c-swd{animation:cSweat 1.6s ease-in infinite}
+.wx-hot .c-blush{opacity:.85}
+.wx-hot .c-head{animation:cDoze 2.4s ease-in-out infinite}
+@keyframes cSweat{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(12px);opacity:0}}
+/* Newria AI hears thunder: wide eyes and a little tremble */
+.wx-scared .c-scare{opacity:1}
+.wx-scared .c-lid{animation:none;opacity:0}
+.wx-scared .c-head{animation:cShake .16s linear 8}
+/* Newria AI feels the cold: rosy cheeks and a little shiver */
+.wx-cold .c-blush{opacity:.9}
+.wx-cold .c-head{animation:cShake .22s linear 10}

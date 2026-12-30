@@ -1,0 +1,83 @@
+/* Home page layout: tabs for the product rows, category boxes, trust badges and the account benefits (js/nw-homelayout.js) */
+#home .hl-hide,#home>.nwe-brandbox:not(.hl-on),#home>#nwTip:not(.hl-on),#home>.hm-help:not(.hl-on),#home>.brand-marquee:not(.hl-on){display:none!important}
+#home .hl-off{display:none!important}
+#home .hl-in{margin:0!important;border:0!important;box-shadow:none!important;padding:0!important;background:transparent!important}
+#home .hl-in .nwe-ht{display:none!important}
+#home .hl-in .nw-head{justify-content:flex-end!important;min-height:0!important;margin:0 0 6px!important}
+#home .hl-tabsec{padding-top:14px!important}
+.hl-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px}
+.hl-tabs button{flex:none;border:1px solid #ecdde3;background:#fff;color:#1d1d1f;border-radius:30px;padding:9px 16px;font:600 14px var(--font-sans);cursor:pointer}
+.hl-tabs button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+.hl-h{max-width:1100px;margin:26px auto 12px;padding:0 18px}
+.hl-h h2{margin:0;font:600 21px var(--font-sans);color:#1d1d1f}
+#home .hl-trust{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin:0 16px!important;padding:0!important;background:none!important;box-shadow:none!important;max-width:1100px}
+#home .hl-trust>*{background:#fff!important;border-radius:18px!important;box-shadow:var(--shadow-card)!important;padding:16px 14px!important;margin:0!important;text-align:left!important}
+#home .hl-trust h3{font-size:14.5px!important;margin:10px 0 4px!important}
+#home .hl-trust p{font-size:12.5px!important;line-height:1.45!important;margin:0!important}
+@media (min-width:900px){#home .hl-trust{grid-template-columns:repeat(4,1fr)!important;margin:0 auto!important;gap:14px!important}.hl-h{padding:0}#home .hl-trust>*{padding:20px!important}}
+@media (max-width:899px){
+ #home .desk-banners{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;padding:0 16px!important;margin-top:0!important}
+ #home .desk-banners .db-tile{min-height:0!important;height:auto!important;margin:0!important;padding:14px 12px 8px!important;border-radius:20px!important}
+ #home .desk-banners .db-text p{display:none!important}
+ #home .desk-banners .db-text h3{font-size:17px!important;margin:0 0 8px!important}
+ #home .desk-banners .db-btn{padding:6px 11px!important;font-size:11.5px!important;white-space:nowrap!important}
+ #home .desk-banners .db-tile{--u:calc((50vw - 46px) / 318)!important}
+ #home .desk-banners .db-imgs{margin-top:8px!important;overflow:hidden!important}
+ #home .nwe-kits{display:flex!important;overflow-x:auto!important;gap:12px!important;scroll-snap-type:x mandatory;scrollbar-width:none}
+ #home .nwe-kits>*{flex:0 0 84%!important;scroll-snap-align:start}
+}
+#home .nw-acct ul{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:14px 0 16px!important;padding:0!important}
+#home .nw-acct li{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;padding:12px!important;border-radius:14px!important;background:#fcf3f6!important;min-height:0!important;text-align:left!important}
+#home .nw-acct li i{font-size:18px!important;width:auto!important;height:auto!important;margin:0!important}
+#home .nw-acct li b{font-size:13.5px!important;line-height:1.25!important}
+#home .nw-acct li span{font-size:11.5px!important;line-height:1.4!important;color:#6e6e73!important;display:block!important}
+@media (min-width:900px){#home .nw-acct ul{grid-template-columns:repeat(6,1fr)!important;gap:10px!important}#home .nw-acct li{padding:14px 12px!important}#home .nw-acct{max-width:none!important;width:543px!important;padding-left:28px!important;padding-right:28px!important;border-radius:20px!important;box-shadow:0 4px 18px rgba(120,60,90,.06)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}}
+#home .nw-acct{padding-top:22px!important;padding-bottom:22px!important;margin-top:22px!important}
+/* smaller Shop buttons in the category boxes */
+@media (max-width:899px){#home .desk-banners .db-btn{padding:4px 9px!important;font-size:10.5px!important;border-radius:20px!important}}
+@media (min-width:900px){#home .hl-h{margin-bottom:0!important}#home .desk-banners{margin-top:0!important;padding-top:12px!important}}
+#home .desk-banners img.hl-broken{display:none!important}
+@media (min-width:900px){#home .hl-h{max-width:none!important;width:auto!important;margin:52px 0 18px!important;padding:0!important}#home .hl-h h2{font-size:30px!important}#home .desk-banners{padding-top:0!important}}
+
+html.nw-dark .hl-h h2{color:#f3eff5}
+html.nw-dark .hl-tabs button{background:#211d24;color:#f3eff5;border-color:#3a333d}
+html.nw-dark .hl-tabs button.on{background:#f3eff5;color:#1d1d1f;border-color:#f3eff5}
+html.nw-dark #home .hl-trust>*{background:#1f1b21!important}
+html.nw-dark #home .nw-acct li{background:#2a242c!important}
+html.nw-dark #home .nw-acct li span{color:#b9adb5!important}
+.hl-tabs button:focus-visible{outline:2px solid #d9688c;outline-offset:2px}
+/* pictures the owner uploads for the category boxes (Admin > Category pictures) */
+.db-tile .db-imgs img.cut.u-t,.db-tile .db-imgs img.cut.u-m,.db-tile .db-imgs img.cut.u-l{width:auto;margin:0;object-fit:contain;object-position:50% 100%}
+.db-tile .db-imgs img.cut.u-t{height:calc(166 * var(--u))}.db-tile .db-imgs img.cut.u-m{height:calc(132 * var(--u))}.db-tile .db-imgs img.cut.u-l{height:calc(84 * var(--u))}
+/* Admin: category pictures and TikToks */
+.hp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.hp-tabs .on,.hp-mid .on{background:#1d1d1f!important;color:#fff!important}
+.hp-set>b{display:block;margin-bottom:8px}
+.hp-pv.db-tile{--u:.62px!important;display:block!important;min-height:0!important;height:auto!important;padding:12px!important;margin:0 0 10px!important;border-radius:16px!important;box-shadow:none!important;cursor:default;pointer-events:none;overflow:hidden}
+.hp-pv.db-tile .db-imgs{position:relative;width:100%!important;height:130px!important;margin:0!important;overflow:hidden}
+.hp-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #f0e6ea}
+.hp-row>img{width:58px;height:66px;object-fit:contain;flex:none}
+.hp-mid{flex:1;min-width:0;font-size:13.5px}.hp-mid .nwb-opts,.hp-mid .nwb-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hp-tok p{margin:4px 0 8px;font-size:13.5px}
+html.nw-dark .hp-tabs .on,html.nw-dark .hp-mid .on{background:#f3eff5!important;color:#1d1d1f!important}
+html.nw-dark .hp-row{border-color:#3a333d}
+/* four wide pictures always fit inside the box, never cut at the edges */
+.db-tile .db-imgs .batch img.cut{min-width:0;flex:0 1 auto;object-fit:contain;object-position:50% 100%}
+@media (max-width:899px){#home .desk-banners .db-imgs .batch{gap:4px!important}}
+#nwx .ord-btn[hidden]{display:none!important}
+.hp-bar{position:sticky;bottom:0;z-index:3;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(245,241,235,0),#f7f4ef 14px)}
+.hp-bar .ord-btn{width:100%;margin:6px 0 0}.hp-bar .ad-err{margin:0;text-align:center}
+html.nw-dark .hp-bar{background:linear-gradient(rgba(24,20,26,0),#18141a 14px)}
+html.nw-dark #nwx .hp-win{background:#18141a}
+html.nw-dark #nwx .hp-win .x-head p,html.nw-dark #nwx .hp-win small,html.nw-dark #nwx .hp-win .ord-sub,html.nw-dark #nwx .hp-win .nwb-none{color:#b9adb5!important}
+html.nw-dark #nwx .hp-win .ord-btn.small{background:#2f2933!important;color:#f3eff5!important;border-color:#3a333d!important}
+html.nw-dark #nwx .hp-win .ord-btn.small.on{background:#f3eff5!important;color:#1d1d1f!important}
+html.nw-dark #nwx .hp-win .hp-bar>.ord-btn,html.nw-dark #nwx .hp-win .x-card>.ord-btn:not(.small){background:#f3eff5!important;color:#1d1d1f!important}
+html.nw-dark #nwx .hp-win .ad-err{color:#ffb3c7!important}
+.hp-th{display:flex;gap:12px;align-items:flex-start}.hp-th>div:last-child{flex:1;min-width:0}
+.hp-cover{flex:none;width:54px;aspect-ratio:9/14;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#fde4ea,#f5b5c5)}.hp-cover img{display:block;width:100%;height:100%;object-fit:cover;opacity:0}.hp-cover.has img{opacity:1}
+.hp-th b,.hp-th small{display:block}
+/* Shop by category: slightly bigger black buttons */
+@media (max-width:899px){#home .desk-banners .db-btn{padding:8px 13px!important;font-size:12.5px!important;line-height:1.3!important}}
+@media (min-width:900px){#home .desk-banners .db-btn{padding:12px 22px;font-size:14.5px}}
+#home .nw-acct>p{text-wrap:balance}
