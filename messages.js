@@ -112,6 +112,9 @@ module.exports = async function messages(req, res, user, ip) {
     const name = str(body.name, 60), email = str(body.email, 120).toLowerCase(), phone = str(body.phone, 20).replace(/[^\d+ ]/g, ''), text = str(body.text, 2000);
     const subject = SUBJECTS.includes(body.subject) ? body.subject : 'Something else';
     if (!isEmail(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
+    const chk = require('./emailcheck');
+    if (phone && !chk.lkPhone(phone) && !/^\+(?!94)\d[\d ]{7,17}$/.test(phone)) return send(res, 400, { error: 'Please enter a valid phone number, for example 077 123 4567.' });
+    if (!(await chk.mailOk(email))) return send(res, 400, { error: 'This email address does not seem to exist. Please check it so our reply reaches you.' });
     if (text.length < 2) return send(res, 400, { error: 'Please write your message.' });
     let t = findMine(d, user, body.key), key = validKey(body.key) ? body.key : null;
     if (!t) {

@@ -35,7 +35,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['admin.js', 'admin.json', 'roles.js', 'server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'slips.js', 'slips', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json', 'buddy.js', 'buddy.json', 'game.js', 'game.json', 'datastore.js', 'morning.js', 'morning.json', 'vouchers.js', 'vouchers.json', 'costs.json', 'backup-log.json', 'newria.db', 'newria.db-wal', 'newria.db-shm']);
+const PRIVATE_NAMES = new Set(['admin.js', 'admin.json', 'roles.js', 'server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'slips.js', 'slips', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json', 'buddy.js', 'buddy.json', 'game.js', 'game.json', 'datastore.js', 'morning.js', 'morning.json', 'vouchers.js', 'vouchers.json', 'homeparts.js', 'homeparts.json', 'sitedit.js', 'site.json', 'videos', 'costs.json', 'backup-log.json', 'newria.db', 'newria.db-wal', 'newria.db-shm']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -345,6 +345,15 @@ async function api(req, res, route) {
   if (route === 'prefs') return require('./prefs')(req, res, currentUser(req));          // cat name, allergy list, opened products (see prefs.js)
   if (route === 'admin') return require('./admin')(req, res, currentUser(req), { users: () => db.users, dropUser, save, sendReset, signOut: id => { db.sessions = db.sessions.filter(s => s.userId !== id); db.resets = db.resets.filter(r => r.userId !== id); save(); }, devices: id => db.sessions.filter(s => s.userId === id && s.expires > Date.now()).length });   // admin dashboard: insights, points, moderation, stickers, staff, customer data (see admin.js)
   if (route === 'secure') return require('./secure').handle(req, res, currentUser(req), { sendMail, adminSessions, revoke: revokeSession });   // emailed security codes and the owner safe (see secure.js)
+  if (route === 'video') {   /* videos on the home banner (sitedit.js) */
+    if (req.method === 'GET' || req.method === 'HEAD') return require('./sitedit').sendVideo(req, res, new URL(req.url, 'http://x').searchParams.get('v'));
+    const u = currentUser(req);
+    if (req.method !== 'POST' || !roles.isOwner(u)) { req.resume(); return send(res, 403, { error: 'Only the owner can upload a banner video.' }); }
+    /* a file type other sites cannot send without asking first */
+    if (!/^application\/x-newria-video$/.test(String(req.headers['content-type'] || ''))) { req.resume(); return send(res, 400, { error: 'Please choose a video.' }); }
+    if (limited('vid:' + u.id, 30, 3600e3)) { req.resume(); return send(res, 429, { error: 'Too many videos in one hour. Please try again later.' }); }
+    return require('./sitedit').upload(req, r => { if (!res.headersSent) send(res, r.error ? 400 : 200, r); });
+  }
   if (route === 'weather') return require('./weather')(req, res);                      // Colombo weather for the cat's daily tip (see weather.js)
   if (route === 'backup' && req.method === 'GET') {
     // Admin only: one file with all store data (accounts, orders, points, reviews, stock, stories, community) to keep as a backup
@@ -588,6 +597,36 @@ async function api(req, res, route) {
 // ---- static files (only ./public) ----
 const MIME = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 const packed = new Map();   // compressed copies kept in memory: file + encoding -> { tag, body }
+/* The home page is sent slimmer than the file on disk (the file itself stays as it is, the server reads its prices from it):
+   the price list only the server uses is left out, and the long details of products on pages not opened yet travel once in one
+   list instead of once per page (js/nw-lean.js puts them back on the cards). If anything looks unusual the full page is sent. */
+function slimHome(raw) {
+  try {
+    let html = raw.toString('utf8');
+    if (!html.includes('js/nw-lean.js')) return raw;
+    html = html.replace(/<!-- nw-price-list:[\s\S]*?-->/, '');
+    const info = {}, DIV = /<div\b|<\/div>/g;
+    let out = '', at = 0, cards = 0;
+    const card = /<div class="product-display-card"( data-id="([^"]+)"[^>]*)>/g;
+    for (let m; (m = card.exec(html));) {
+      let depth = 1, end = -1; DIV.lastIndex = card.lastIndex;
+      for (let d; (d = DIV.exec(html));) { depth += d[0] === '</div>' ? -1 : 1; if (!depth) { end = d.index; break; } }
+      const body = html.slice(card.lastIndex, end), i = body.indexOf('<div class="product-info">');
+      if (end < 0 || i < 0) return raw;
+      const details = body.slice(i).trimEnd();
+      if (info[m[2]] !== undefined && info[m[2]] !== details) { card.lastIndex = end; continue; }   // not the same everywhere: this card stays whole
+      info[m[2]] = details; cards++;
+      out += html.slice(at, m.index) + '<div class="product-display-card nw-lz"' + m[1] + '>' + body.slice(0, i);
+      at = end; card.lastIndex = end;
+    }
+    if (!cards) return raw;
+    out += html.slice(at);
+    const tag = '<script src="js/nw-lean.js';
+    out = out.replace(tag, () => '<script type="application/json" id="nwInfo">' + JSON.stringify(info).replace(/</g, '\\u003c') + '</script>' + tag);
+    return Buffer.from(out);
+  } catch (e) { console.error('slim page skipped:', e.message); return raw; }
+}
+const HOME_FILE = path.join(PUBLIC_DIR, 'index.html');
 const TEXT_TYPES = new Set(['.html', '.txt', '.css', '.js', '.json', '.svg']);
 // a page that does not exist: people get the branded Newria page, files and tools get plain text
 function notFound(req, res) {
@@ -611,7 +650,7 @@ function serveStatic(req, res, pathname) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return notFound(req, res);
     const ext = path.extname(file).toLowerCase();
-    const tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
+    const tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + (file === HOME_FILE ? 's' : '') + '"';
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : /[?&]v=[0-9a-f]{10}(&|$)/.test(req.url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'ETag': tag };
     if (TEXT_TYPES.has(ext)) headers.Vary = 'Accept-Encoding';
     // unchanged since the last visit: the browser uses its saved copy, so nothing is downloaded again
@@ -625,10 +664,25 @@ function serveStatic(req, res, pathname) {
     fs.readFile(file, (e, raw) => {
       if (e) { res.writeHead(500); return res.end(); }
       const done = (z, body) => { if (z) { res.writeHead(500); return res.end(); } packed.set(key, { tag, body }); out(body); };
+      if (file === HOME_FILE) raw = slimHome(raw);
       if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10 } }, done);
       else zlib.gzip(raw, done);
     });
   });
+}
+
+/* right after a deploy, the home page and its files are compressed ahead of time, one by one, so the first customer does not wait for it */
+function warmUp() {
+  let list = [];
+  try {
+    const html = fs.readFileSync(HOME_FILE, 'utf8');
+    list = ['/'].concat([...new Set([...html.matchAll(/(?:src|href)="((?:js|css)\/[\w.-]+\.(?:js|css)\?v=[0-9a-f]{10})"/g)].map(m => '/' + m[1]))]);
+  } catch (e) { return; }
+  const next = () => {
+    const u = list.shift(); if (!u) return;
+    http.get({ host: '127.0.0.1', port: PORT, path: u, headers: { 'Accept-Encoding': 'br' } }, r => { r.resume(); r.on('end', () => setTimeout(next, 30)); }).on('error', () => {});
+  };
+  next();
 }
 
 http.createServer((req, res) => {
@@ -647,6 +701,7 @@ http.createServer((req, res) => {
   serveStatic(req, res, url.pathname);
 }).listen(PORT, () => {
   console.log(`Newria running at ${BASE_URL}  (port ${PORT})`);
+  setTimeout(warmUp, 1500);
   console.log(apiReady ? 'Email: Brevo API configured.' : smtpReady ? 'Email: SMTP configured.' : 'Email: NOT configured. Reset links will print here in the console (dev mode).');
   monitor.start({ port: PORT, sendMail, notifyEmail: NOTIFY_EMAIL, mailReady: apiReady || smtpReady, publicDir: PUBLIC_DIR });
   require('./cartmail').start(() => db.users, roles);   // one cart reminder email 3 hours after a logged in customer leaves items in the cart (see cartmail.js)

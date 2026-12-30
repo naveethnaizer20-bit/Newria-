@@ -129,22 +129,23 @@ function save(ids, fields, catalog) {
 }
 
 /* one uploaded photo (the browser has already resized it). Returns its address, or { error }. */
-function addPhoto(data) {
-  const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/]+=*)$/.exec(String(data || ''));
+/* png = true also takes a cut out picture saved as PNG (iPhones cannot save WebP), used for the category boxes */
+function addPhoto(data, png) {
+  const m = (png ? /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+=*)$/ : /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/]+=*)$/).exec(String(data || ''));
   if (!m || m[2].length > 290000) return { error: 'That picture could not be read. Please try a JPG or PNG.' };
   const buf = Buffer.from(m[2], 'base64');
-  const ok = m[1] === 'webp' ? buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' : buf[0] === 0xff && buf[1] === 0xd8;
+  const ok = m[1] === 'webp' ? buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' : m[1] === 'png' ? buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a' : buf[0] === 0xff && buf[1] === 0xd8;
   if (!ok) return { error: 'That file is not a picture.' };
-  const name = crypto.randomBytes(12).toString('hex') + (m[1] === 'webp' ? '.webp' : '.jpg');
+  const name = crypto.randomBytes(12).toString('hex') + (m[1] === 'webp' ? '.webp' : m[1] === 'png' ? '.png' : '.jpg');
   fs.mkdirSync(PHOTOS, { recursive: true });
   fs.writeFileSync(path.join(PHOTOS, name), buf);
   return { ok: true, url: 'api/reviews?photo=' + name };
 }
 function sendPhoto(res, name) {
-  if (!/^[a-f0-9]{24}\.(webp|jpg)$/.test(String(name))) { res.writeHead(404); return res.end(); }
+  if (!/^[a-f0-9]{24}\.(webp|jpg|png)$/.test(String(name))) { res.writeHead(404); return res.end(); }
   fs.readFile(path.join(PHOTOS, name), (e, buf) => {
     if (e) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': name.endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, { 'Content-Type': name.endsWith('.webp') ? 'image/webp' : name.endsWith('.png') ? 'image/png' : 'image/jpeg', 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
     res.end(buf);
   });
 }
@@ -162,7 +163,7 @@ function banners() {
     /* the phone banner has its own "opens" choice; older banners use the laptop one */
     let ph = b.pLink ? side(b.pLink, b.pBrand, b.pId, b.pName) : l;
     if (ph.link === 'product' && b.pId && isRemoved(b.pId)) ph = l;
-    return { img: b.img, imgPhone: b.imgPhone || '', link, brand: l.brand, name: l.name, phone: ph, fit: b.fit || null };
+    return { img: b.img, imgPhone: b.imgPhone || '', video: b.video || '', videoPhone: b.videoPhone || '', link, brand: l.brand, name: l.name, phone: ph, fit: b.fit || null };
   });
 }
 /* how far a banner photo is zoomed in and where it is centred, for the laptop (l) and the phone (p) */
@@ -194,13 +195,16 @@ function saveBanners(list, catalog) {
     if (imgPhone && !PHOTO_URL.test(imgPhone)) return { error: 'One of the phone photos could not be saved. Please upload it again.' };
     const l = pick(b, 'laptop'); if (l.error) return l;
     const ph = pick((b || {}).phone || b, 'phone'); if (ph.error) return ph;
-    const row = Object.assign({ img, imgPhone }, l, { fit: cleanFit((b || {}).fit) });
+    const V = require('./sitedit').VIDEO_URL, video = String((b || {}).video || ''), videoPhone = String((b || {}).videoPhone || '');
+    if ((video && !V.test(video)) || (videoPhone && !V.test(videoPhone))) return { error: 'One of the videos could not be saved. Please upload it again.' };
+    const row = Object.assign({ img, imgPhone, video, videoPhone }, l, { fit: cleanFit((b || {}).fit) });
     row.pLink = ph.link; if (ph.brand) row.pBrand = ph.brand; if (ph.name) row.pName = ph.name; if (ph.id) row.pId = ph.id;
     rows.push(row);
   }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(BANNERS + '.tmp', JSON.stringify({ list: rows }));
   fs.renameSync(BANNERS + '.tmp', BANNERS);
+  require('./sitedit').tidy(rows.flatMap(r => [r.video, r.videoPhone]).filter(Boolean));
   return { ok: true, list: banners() };
 }
 module.exports = { banners, saveBanners, read, alias, mirror, names, pub, save, addPhoto, sendPhoto, add, remove, added, isRemoved, removedIds, removedList };

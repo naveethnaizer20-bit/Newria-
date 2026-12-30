@@ -271,14 +271,24 @@ function check(order, slip, all) {
   return { verdict, reasons: out };
 }
 
-/* what the customer sees (never the details of the check) */
+/* what the customer sees (never the details of the check).
+   Two approvals: first Newria AI checks the slip (this file), then the Newria team approves it in Admin by tapping
+   "Mark payment received". A slip with a clear problem is turned away straight away as an invalid payment slip. */
+const INVALID = 'Invalid payment slip';
 function customerState(slip) {
   const c = slip.check || {}, r = slip.read || {}, bad = (c.reasons || []).filter(x => x.lvl === 'bad').map(x => x.t).join(' ');
-  if (!r.is_payment_slip) return { state: 'retry', message: 'This is not a payment slip. Please upload your bank transfer slip.' };
-  if (r.readable === 'poor') return { state: 'retry', message: 'The slip is not clear enough to read. Please upload a clearer photo.' };
-  if (/less than the order total/.test(bad)) return { state: 'retry', message: 'The amount on this slip (' + money(r.amount) + ') is less than your order total.' };
-  if (/transfer failed/.test(bad)) return { state: 'retry', message: 'This slip says the transfer failed. Please upload a successful one.' };
-  return { state: 'checking', message: 'Thank you, your payment slip has been received. Your order will be confirmed once the Newria team has verified your transfer.' };
+  const no = (t, m) => ({ state: 'retry', title: INVALID, message: m });
+  if (!r.is_payment_slip) return no(INVALID, 'This picture is not a bank transfer slip. Please upload the slip or the screenshot from your bank app.');
+  if (r.readable === 'poor') return { state: 'retry', message: 'We could not read this slip clearly. Please upload a sharper photo or a screenshot.' };
+  if (/transfer failed/.test(bad)) return no(INVALID, 'This slip shows that the transfer did not go through.');
+  if (/before the order was placed/.test(bad)) return no(INVALID, 'This slip is dated before your order was placed. Please upload the slip for this payment.');
+  if (/in the future/.test(bad)) return no(INVALID, 'The date on this slip is not valid.');
+  if (/already sent for order|already used for order/.test(bad)) return no(INVALID, 'This slip has already been used for another order.');
+  if (/not your account/.test(bad)) return no(INVALID, 'This payment was not made to the Newria bank account. Please check the account details and try again.');
+  if (/different order/.test(bad)) return no(INVALID, 'This slip shows a different order number.');
+  if (/less than the order total/.test(bad)) return no(INVALID, 'The amount on this slip (' + money(r.amount) + ') is less than your order total.');
+  if (/was cancelled/.test(bad)) return no(INVALID, 'This order was cancelled.');
+  return { state: 'checking', message: 'Thank you. Your payment slip has been sent to the Newria team for approval. We will confirm your order as soon as it is approved.' };
 }
 
 /* the slip parts that go with an order */
@@ -346,7 +356,7 @@ module.exports = async function handleSlips(req, res, user) {
       o2.slips = (o2.slips || []).concat(slip);
       sweep(d); writeOrders(d);
       const state = customerState(slip);
-      if (o2.userId && state.state === 'retry') require('./notify').rejected(o2.userId, 'Your payment slip for order ' + o2.no, state.message);
+      if (o2.userId && state.state === 'retry') require('./notify').rejected(o2.userId, 'Your payment slip for order ' + o2.no, (state.title ? state.title + '. ' : '') + state.message);
       return send(res, 200, Object.assign({ ok: true }, state));
     }
 

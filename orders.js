@@ -305,6 +305,11 @@ module.exports = async function handleOrders(req, res, user) {
       }
       const stop = control.canOrder({ email: s.email || (user && user.email), phone: s.phone, method: str(o.method, 20), user, test: isAdmin(user) });
       if (stop) return send(res, 403, { error: stop });
+      /* the phone number must have the right number of digits, and the email must be able to receive the e-receipt */
+      const chk = require('./emailcheck');
+      if (!chk.lkPhone(s.phone)) return send(res, 400, { error: 'Please enter a valid phone number, for example 077 123 4567.', field: 'shipPhone' });
+      const shipEm = str(s.email || (user && user.email), 200).toLowerCase();
+      if (shipEm && !(await chk.mailOk(shipEm))) return send(res, 400, { error: 'This email address does not seem to exist. Please check it so your e-receipt reaches you.', field: 'shipEmail' });
       const set = control.settings();
       const now = Date.now();
       /* protection against fake orders (owner and staff test orders are not limited) */
@@ -585,6 +590,28 @@ module.exports = async function handleOrders(req, res, user) {
       const r = products.saveBanners(body.list, catalog());
       if (r.error) return send(res, 400, r);
       control.log(user.email, 'Changed the home banner photos');
+      return send(res, 200, r);
+    }
+
+    if (action === 'siteGet' || action === 'siteSave') {   /* categories, page layouts, words and news (sitedit.js) */
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can change the website.' });
+      const st = require('./sitedit');
+      if (action === 'siteGet') return send(res, 200, { ok: true, site: st.read() });
+      const r = st.save(String(body.part || ''), body.value, catalog());
+      if (r.error) return send(res, 400, r);
+      control.log(user.email, { cats: 'Changed the categories', words: 'Changed the website words', news: 'Changed the latest news' }[body.part] || 'Changed the layout of the page: ' + String((body.value || {}).page || '').slice(0, 60));
+      return send(res, 200, r);
+    }
+
+    if (action === 'homeParts' || action === 'tileSave' || action === 'cutPhoto' || action === 'tiktokSave' || action === 'tiktokCheck') {   /* category pictures and TikToks (homeparts.js) */
+      if (!require('./roles').isOwner(user)) return send(res, 403, { error: 'Only the owner can change the home page.' });
+      const hp = require('./homeparts');
+      if (action === 'homeParts') return send(res, 200, Object.assign({ ok: true }, hp.pub()));
+      const r = action === 'tileSave' ? hp.saveTile(String(body.key || ''), body.sets === undefined ? [] : body.sets) : action === 'cutPhoto' ? require('./products').addPhoto(body.data, true)
+        : action === 'tiktokSave' ? hp.saveTiktoks(body.list, catalog()) : await hp.checkTiktok(String(body.url || '').slice(0, 400));
+      if (r.error) return send(res, 400, r);
+      if (action === 'tileSave') control.log(user.email, 'Changed the category pictures: ' + String(body.key).slice(0, 10));
+      if (action === 'tiktokSave') control.log(user.email, 'Changed the TikToks on the home page');
       return send(res, 200, r);
     }
 

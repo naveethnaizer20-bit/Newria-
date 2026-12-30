@@ -9,6 +9,7 @@
  *   expiry  { def, per: { id: text } }  expiry text shown in product details
  *   signup  { on }  the email sign up in the footer
  *   vouchers { on } gift vouchers for sale (vouchers.js)
+ *   avatars { on }  the girl and boy cartoon pictures on customer profiles (off = only the customer's initials)
  *   bar     [text]  messages in the moving bar at the top of the home page ({free} = the free delivery amount)
  *   story   { lede, intro, sections: [{ title, text }], close }  "Read our story" in the footer (empty = the website's own text)
  *   descs   { pageId: text }  the short description under a shop page's title (empty = the website's own text)
@@ -23,7 +24,7 @@ const wj = (n, d) => { fs.mkdirSync(DATA_DIR, { recursive: true }); const f = pa
 const text = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const DEFAULTS = { home: { best: true, newArr: true, offers: true, kits: true, bestAdd: [], bestHide: [], newAdd: [], newHide: [] }, offers: [], kits: [], gift: { on: true, wrap: 0, hide: true, note: true }, expiry: { def: '', per: {} }, signup: { on: true }, vouchers: { on: true } };
+const DEFAULTS = { home: { best: true, newArr: true, offers: true, kits: true, bestAdd: [], bestHide: [], newAdd: [], newHide: [] }, offers: [], kits: [], gift: { on: true, wrap: 0, hide: true, note: true }, expiry: { def: '', per: {} }, signup: { on: true }, vouchers: { on: true }, avatars: { on: true } };
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });   /* YYYY-MM-DD */
 
 function read() {
@@ -36,6 +37,7 @@ function read() {
     expiry: { def: (s.expiry && s.expiry.def) || '', per: (s.expiry && s.expiry.per) || {} },
     signup: Object.assign({}, DEFAULTS.signup, s.signup || {}),
     vouchers: Object.assign({}, DEFAULTS.vouchers, s.vouchers || {}),
+    avatars: Object.assign({}, DEFAULTS.avatars, s.avatars || {}),
     bar: Array.isArray(s.bar) ? s.bar : [],
     story: cleanStory(s.story),
     descs: cleanDescs(s.descs)
@@ -77,7 +79,7 @@ function pub() {
   const c = cat(), per = {};
   Object.keys(x.expiry.per || {}).forEach(id => { const k = keyOf(id, c); if (k) per[k] = x.expiry.per[id]; });
   return { home: x.home, offers: activeOffers(x).map(o => ({ id: o.id, key: keyOf(o.id, c), pct: o.pct, until: o.until || '' })), kits: activeKits(x).map(k => ({ id: k.id, name: k.name, ids: k.ids, pct: k.pct })),
-    gift: x.gift, expiry: { def: x.expiry.def, per }, signup: x.signup, vouchers: x.vouchers, bar: x.bar, story: x.story, descs: x.descs };
+    gift: x.gift, expiry: { def: x.expiry.def, per }, signup: x.signup, vouchers: x.vouchers, avatars: x.avatars, bar: x.bar, story: x.story, descs: x.descs };
 }
 
 /* checked and saved from the Admin dashboard; ids are checked against the shop's products */
@@ -113,6 +115,7 @@ function save(b, catalog) {
   out.expiry = { def: text(e.def, 40), per };
   out.signup = { on: !(b.signup && b.signup.on === false) };
   out.vouchers = { on: !(b.vouchers && b.vouchers.on === false) };
+  out.avatars = b.avatars && typeof b.avatars === 'object' ? { on: b.avatars.on !== false } : read().avatars;   /* not sent: keep the saved choice */
   out.bar = (Array.isArray(b.bar) ? b.bar : []).map(t => text(t, 140)).filter(Boolean).slice(0, 8);   /* moving message bar at the top */
   out.story = b.story && typeof b.story === 'object' ? cleanStory(b.story) : read().story;   /* not sent: keep the saved story */
   out.descs = b.descs && typeof b.descs === 'object' ? cleanDescs(b.descs) : read().descs;   /* not sent: keep the saved descriptions */

@@ -34,6 +34,8 @@ function publicSettings() {
   const products = require('./products'), edited = products.pub();   /* product edits made in the Admin dashboard */
   if (Object.keys(edited).length) out.products = edited;
   if (products.banners().length) out.banners = products.banners();
+  try { const hp = require('./homeparts').pub(); if (hp.tiles) out.tiles = hp.tiles; if (hp.tiktoks) out.tiktoks = hp.tiktoks; } catch (e) { console.error('home parts:', e.message); }   /* Admin > Category pictures and TikToks */
+  try { const st = require('./sitedit').pub(); if (Object.keys(st).length) out.site = st; } catch (e) { console.error('site:', e.message); }   /* Admin > Categories, Page layout, Latest news */
   if (Object.keys(products.added()).length) out.added = products.added();
   if (products.removedIds().length) out.removed = products.removedIds();
   try { out.extras = require('./extras').pub(); } catch (e) { console.error('extras:', e.message); }   /* Admin > Website extras */

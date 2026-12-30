@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Today's weather for the "Ask the cat" daily tip.  GET /api/weather?district=Kandy -> { district, temp, humidity, uv, uvMax, rain, rainChance, at }
+ * Today's weather for the "Ask the cat" daily tip.  GET /api/weather?district=Kandy -> { district, temp, humidity, uv, uvMax, rain, rainChance, sky, thunder, wind, gust, fog, cloud, night, at }
  * Works for all 25 districts of Sri Lanka (the district from the customer's latest order); anything else falls back to Colombo.
  * Data: MET Norway Locationforecast (free, including commercial use, under CC BY 4.0: the tip card credits "MET Norway").
  * MET Norway asks every app to identify itself in the User-Agent header, so ours names Newria and its contact email.
@@ -47,8 +47,11 @@ async function refresh(name, w) {
         if (p != null && Date.parse(e.time) >= now - 3600e3) rainChance = Math.max(rainChance || 0, p);
       });
     });
+    const sky = String((((cur.data || {}).next_1_hours || {}).summary || {}).symbol_code || '');
+    let thunder = /thunder/.test(sky);   /* thunder now or in the next 3 hours, so Newria AI can react to it */
+    list.forEach(e => { const t = Date.parse(e.time); if (t >= now - 3600e3 && t <= now + 3 * 3600e3 && /thunder/.test(String((((e.data || {}).next_1_hours || {}).summary || {}).symbol_code || ''))) thunder = true; });
     w.cache = { district: name, temp: num(det.air_temperature), humidity: num(det.relative_humidity), uv: num(det.ultraviolet_index_clear_sky),
-      uvMax, rain: num(n1.precipitation_amount), rainChance, at: now };
+      uvMax, rain: num(n1.precipitation_amount), rainChance, sky, thunder, wind: num(det.wind_speed), gust: num(det.wind_speed_of_gust), fog: num(det.fog_area_fraction), cloud: num(det.cloud_area_fraction), at: now };
     w.at = now;
   } finally { clearTimeout(t); }
 }

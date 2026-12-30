@@ -100,6 +100,47 @@ function order(base, o, kind, first, extra) {
     '<a href="' + esc(base) + '/returns.html" style="color:#5a565c;text-decoration:none;margin:0 6px">Returns</a><a href="' + esc(base) + '/privacy.html" style="color:#5a565c;text-decoration:none;margin:0 6px">Privacy Policy</a>', h[0] + ' · Order ' + o.no);
 }
 
+/* the e-receipt sent when an order is placed: shop details, order details, who it is for, every item with its price,
+   totals and payment status, laid out like a printed receipt */
+function receipt(base, o, first, extra, shop) {
+  shop = shop || {}; const s = o.shipping || {};
+  const when = new Date(o.at || Date.now());
+  const date = when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Colombo' }) + ', ' +
+    when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Colombo' });
+  const status = o.paid ? 'Paid' : o.method === 'cod' ? 'Pay on delivery' : o.method === 'voucher' ? 'Paid with gift voucher' : o.method === 'bank' ? 'Awaiting bank transfer' : 'Awaiting payment';
+  const cell = (k, v) => '<td width="50%" valign="top" style="padding:8px 0;font-family:' + FONT + '"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95">' + esc(k) + '</div><div style="font-size:14px;color:#1d1d1f;font-weight:600;margin-top:2px">' + esc(v) + '</div></td>';
+  let inner = '<div style="text-align:center;margin:0 0 4px"><span style="display:inline-block;background:#f3dde1;color:#8a3a57;border-radius:30px;padding:5px 14px;font-family:' + FONT + ';font-size:12px;font-weight:700;letter-spacing:.08em">E-RECEIPT</span></div>' +
+    H1('Thank you for your order') + SUB('Hi ' + (first || 'there') + ', here is the receipt for your Newria order.');
+  inner += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #f0ecef;border-bottom:1px solid #f0ecef;margin:0 0 6px">' +
+    '<tr>' + cell('Order number', o.no) + cell('Date', date) + '</tr><tr>' + cell('Payment method', PAY[o.method] || 'Payment') + cell('Payment status', status) + '</tr></table>';
+  const addr = [s.address1, s.address2, [s.city, s.district].filter(Boolean).join(', '), s.postal].filter(Boolean).join(', ');
+  inner += '<div style="font-family:' + FONT + ';font-size:13.5px;line-height:1.6;color:#4a4a4f;margin:12px 0 4px"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95">Billed and delivered to</div>' +
+    '<b style="color:#1d1d1f">' + esc(s.name || '') + '</b><br>' + [s.phone, s.email || o.email, addr].filter(Boolean).map(esc).join('<br>') + '</div>';
+  inner += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px">' +
+    '<tr><td colspan="2" style="font-family:' + FONT + ';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95;padding-bottom:4px">Items</td><td align="right" style="font-family:' + FONT + ';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95;padding-bottom:4px">Amount</td></tr>' +
+    (o.items || []).map(i => {
+      const src = photo(base, i.img);
+      const pic = src ? '<img src="' + esc(src) + '" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border-radius:12px;background:#f7f5f1;object-fit:contain">' : '<div style="width:48px;height:48px;border-radius:12px;background:#f6eef1"></div>';
+      return '<tr><td width="48" style="padding:10px 0;border-top:1px solid #f0ecef" valign="middle">' + pic + '</td>' +
+        '<td style="padding:10px 12px;border-top:1px solid #f0ecef;font-family:' + FONT + '" valign="middle"><div style="font-size:14px;font-weight:600;color:#1d1d1f">' + esc((i.brand ? i.brand + ' ' : '') + String(i.name || '')) + '</div>' +
+        '<div style="font-size:12.5px;color:#86868b">' + esc(i.qty) + ' × ' + money(i.price) + '</div></td>' +
+        '<td align="right" valign="middle" style="padding:10px 0;border-top:1px solid #f0ecef;font-family:' + FONT + ';font-size:14px;font-weight:600;color:#1d1d1f;white-space:nowrap">' + money(i.price * i.qty) + '</td></tr>';
+    }).join('') + '</table>';
+  inner += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #f0ecef;margin-top:2px;padding-top:6px">' +
+    (o.subtotal ? row('Subtotal', money(o.subtotal)) : '') + (o.discount ? row('Discount', '− ' + money(o.discount)) : '') +
+    (o.points ? row('Points used', '− ' + money(o.points)) : '') + row('Delivery', o.delivery ? money(o.delivery) : 'Free') +
+    (o.gift && o.gift.fee ? row('Gift wrap', money(o.gift.fee)) : '') + (o.voucher && o.voucher.amount ? row('Paid with gift voucher', '− ' + money(o.voucher.amount)) : '') +
+    row('Total', money(o.total), true) + '</table>';
+  if ((extra || []).length) inner += box((extra || []).map(l => ['', l]));
+  inner += button(base + '/?track=1', 'Track my order');
+  const wa = String(shop.whatsapp || '').replace(/\D/g, '');
+  const contact = [shop.email ? '<a href="mailto:' + esc(shop.email) + '" style="color:#5a565c;text-decoration:none">' + esc(shop.email) + '</a>' : '', wa ? 'WhatsApp +' + esc(wa) : ''].filter(Boolean).join(' · ');
+  return page(base, inner, '<b style="color:#5a565c">Newria</b> · Korean and global beauty, delivered across Sri Lanka<br>' +
+    '<a href="' + esc(base) + '" style="color:#5a565c;text-decoration:none">newria.com.lk</a>' + (contact ? ' · ' + contact : '') + '<br>' +
+    'This e-receipt was issued for order ' + esc(o.no) + '. Please keep it for your records.<br>' +
+    '<a href="' + esc(base) + '/returns.html" style="color:#5a565c;text-decoration:none;margin:0 6px">Returns</a><a href="' + esc(base) + '/privacy.html" style="color:#5a565c;text-decoration:none;margin:0 6px">Privacy Policy</a>', 'Your Newria e-receipt · Order ' + o.no);
+}
+
 /* the one time "you left these in your cart" email */
 function cart(base, first, items, freeOver, offLink) {
   const total = items.reduce((t, i) => t + i.price * i.qty, 0);
@@ -111,4 +152,4 @@ function cart(base, first, items, freeOver, offLink) {
   return page(base, inner, 'You get this once because you have a Newria account.<br><a href="' + esc(offLink) + '" style="color:#5a565c;text-decoration:none;font-weight:500">Don\'t send cart reminders</a>', 'You left something in your Newria cart');
 }
 
-module.exports = { order, cart, money };
+module.exports = { order, receipt, cart, money };
