@@ -227,3 +227,4 @@ html.nw-dark .nwin-rc.nwrc .nwrc-meta b:not(.nwrc-st),html.nw-dark .nwin-rc.nwrc
 .nwrc-it>span:nth-child(2){flex:1;min-width:0}
 .nwrc-ph{flex:none;width:44px;height:44px;border-radius:12px;background:#f6eef1;overflow:hidden;display:block}
 .nwrc-ph img{width:100%;height:100%;object-fit:contain;display:block;background:#f7f5f1}
+.ord-badge.pending{background:#fff1d6;color:#7a4b00}

@@ -38,7 +38,7 @@
 .nw-trk .trk-b{right:8px;top:8px;background:#1d1d1f;color:#fff;max-width:60%;overflow:hidden;text-overflow:ellipsis}
 .nw-trk .trk-cat{position:absolute;width:66px;height:66px;transform:translate(-50%,-92%);transition:left .6s ease,top .6s ease}
 .nw-trk .trk-cat .nwx-cat{width:66px;height:66px}
-.nw-trk .trk-box{position:absolute;left:21px;top:42px;width:30px;height:30px;filter:drop-shadow(0 2px 2px rgba(60,30,30,.22))}
+.nw-trk .trk-box{position:absolute;left:23.6px;top:29.2px;width:36px;height:36px;filter:drop-shadow(0 2px 2px rgba(60,30,30,.22))}
 .nw-trk .trk-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#6e6e73;margin-top:6px}
 .nw-trk .trk-row b{color:#1d1d1f;font-weight:600}
 .nw-trk .trk-talk{display:flex;align-items:flex-end;gap:10px;margin-top:10px}
@@ -431,3 +431,13 @@ body:is(.on-nwStkOffer,#nwz) #nwNightCard{display:none}
 .nw-wd-hero>div:not(.nw-wd-hbtns){flex:1;min-width:0}
 .nw-wd-hero .nw-wd-hbtns{flex:1 1 100%;display:flex;gap:10px;margin:2px 0 0;justify-content:center}
 .nw-wd-hero .nw-wd-hbtns button{flex:1 1 0;max-width:220px;margin:0!important;min-width:0!important}
+
+/* the "sleepy time" card: right corner under the search bar and the category line (its top is set in nw-ideas3-js.js). It stays below the top bar's own drop downs and every popup */
+body #nwNightCard,body #nwNightCard.open{left:auto;right:12px;bottom:auto;top:12px;z-index:39;transition:top .25s ease;animation:nwside .45s cubic-bezier(.2,.9,.3,1.1)}
+@media(min-width:900px){body #nwNightCard,body #nwNightCard.open{left:auto;right:24px;bottom:auto}}
+/* the free sticker popup slides in from the right side, just above Newria AI */
+#nwStkOffer{left:auto;right:16px;bottom:120px;animation:nwside .5s cubic-bezier(.2,.9,.3,1.1)}
+@media(max-width:600px){#nwStkOffer{left:auto;right:12px;bottom:calc(108px + env(safe-area-inset-bottom,0px))}}
+@keyframes nwside{from{transform:translateX(calc(100% + 30px));opacity:0}}
+@media (prefers-reduced-motion:reduce){#nwNightCard,#nwNightCard.open,#nwStkOffer{animation:none}}
+body #nwNightCard .nt-top{padding-right:34px}

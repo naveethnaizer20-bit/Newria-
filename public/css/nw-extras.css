@@ -569,3 +569,27 @@ html body .nwp-x{background:#fff!important;color:#1d1d1f!important;border:1px so
 html body .nwp-side button.t{background:#fcf0f4!important;border:1px solid #efc3d1!important;border-left:0!important;box-shadow:0 1px 2px rgba(120,60,80,.05),0 8px 20px rgba(150,90,110,.14)!important}
 html body .nwp-side button.t span{color:#1d1d1f!important}
 html body .nwp-side button.x{width:24px!important;height:24px!important;top:-11px!important;right:-11px!important;font-size:13px!important}
+/* phones: the open category list sits on the top layer, so the sideways scrolling bar can never cut it off (iPhone Safari) */
+@media (max-width:899px){
+ html body header .desk-nav.dn-cascade .dn-item.open>.dn-menu.dn-mega[popover]{position:fixed!important;top:var(--dn-top,180px)!important;bottom:auto!important;left:12px!important;right:12px!important;margin:0!important;height:auto}
+ html body header .desk-nav.dn-cascade.dn-free{overflow:visible!important}
+}
+
+/* ===== Update 58 ===== */
+/* night mode: the title of the white order boxes stays readable */
+html.nw-dark #nwOrd>div :is(h3,h4){color:#1d1d1f!important}
+/* the copyright line sits close to the end of the page, on every page */
+#about-us .policy-copy{margin-bottom:0!important}
+body.on-home .about-section,body:not(.on-home) .about-section,html body #about-us{padding-bottom:14px!important}
+.nwe-copy{margin:0 0 14px;text-align:center;font:400 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#000}
+html.nw-dark .nwe-copy{color:#b9adb5}
+.nwe-help:has(+.nwe-copy){margin-bottom:22px}
+#checkout-details,#checkout-payment{padding-bottom:0!important}
+/* a little more air under the logo and the icons, on every page except the home page */
+html body:not(.on-home)>header{padding-bottom:10px!important}
+@media (min-width:900px){html body:not(.on-home)>header{min-height:88px;padding-top:17px!important;padding-bottom:26px!important;box-sizing:border-box}}
+/* My Newria AI boxes: space between the button and Newria AI */
+#plAi .pl-tile:not(:last-child) .pl-pic{padding-top:22px;height:108px}
+@media (min-width:960px){#plAi .pl-tile .pl-pic{padding-top:22px;height:108px}}
+/* scanner tools: the main button is the same size as Back */
+.nwx-btn.x-main{display:block;width:100%!important;box-sizing:border-box;padding:13px;font:600 14px var(--font-sans)}
