@@ -22,11 +22,15 @@
         try {
             var s = o.shipping || {};
             var payload = { no: o.no, items: (o.items || []).map(function (i) { return { id: i.id, name: i.name, brand: i.brand, price: i.price, qty: i.qty, img: i.img }; }),
-                subtotal: o.subtotal, discount: o.discount, discountCode: o.discountCode, points: o.points || 0, delivery: o.delivery, total: o.total, method: o.method, shipping: s, reorder: !!o.reorder, gift: o.gift || null, voucher: o.voucherCode || '', hold: window.nwHoldId ? window.nwHoldId() : '' };
-            var sent = api('orders', { action: 'create', order: payload }).then(function (r) { var ok = !!(r && r.ok && r._json); window.NewriaOrderWhy = ok ? '' : (r && r.error) || ''; return ok; }, function () { return false; });
-            var l = localOrders().filter(function (x) { return x.no !== o.no; });
-            l.push({ no: o.no, contact: s.phone || s.email || '', at: Date.now() });
-            try { localStorage.setItem(LKEY, JSON.stringify(l.slice(-20))); } catch (x) {}
+                subtotal: o.subtotal, discount: o.discount, discountCode: o.discountCode, points: o.points || 0, delivery: o.delivery, total: o.total, method: o.method, shipping: s, reorder: !!o.reorder, gift: o.gift || null, voucher: o.voucherCode || '', hold: window.nwHoldId ? window.nwHoldId() : '', short: !!o.short };
+            var sent = api('orders', { action: 'create', order: payload }).then(function (r) { var ok = !!(r && r.ok && r._json); window.NewriaOrderWhy = ok ? '' : (r && r.error) || '';
+                if (ok) {
+                    if (r.no) o.no = r.no;   /* the short order number from the shop server */
+                    var l = localOrders().filter(function (x) { return x.no !== o.no; });
+                    l.push({ no: o.no, contact: s.phone || s.email || '', at: Date.now() });
+                    try { localStorage.setItem(LKEY, JSON.stringify(l.slice(-20))); } catch (x) {}
+                }
+                return ok; }, function () { return false; });
             return sent;
         } catch (e) { return Promise.resolve(false); }
     }
@@ -90,8 +94,8 @@
         var c = el('div', 'ord-card' + (opt.admin && urgent(o) ? ' urgent' : '')), top = el('div', 'ord-top'), t = el('div');
         var when = el('small'); when.append(el('span', '', fmt(o.at, true)), document.createTextNode(' · '), el('span', '', money(o.total)));
         t.append(el('b', '', 'Order ' + o.no), when);
-        top.append(t, el('span', 'ord-badge ' + o.status, LABEL[o.status] || o.status));
-        c.append(top); if (o.kind !== 'voucher') c.append(steps(o));   /* a gift voucher is not posted, so no delivery steps */
+        top.append(t, el('span', 'ord-badge ' + (o.pending ? 'pending' : o.status), o.pending ? 'Pending payment' : LABEL[o.status] || o.status));
+        c.append(top); if (o.kind !== 'voucher' && !o.pending) c.append(steps(o));   /* a gift voucher is not posted, so no delivery steps */
         if (opt.admin && urgent(o)) {
             var hasSlip = !!(o.slips && o.slips.length), lastAt = hasSlip ? o.slips[o.slips.length - 1].at : o.at;
             c.append(el('div', 'ord-urgent', hasSlip ? '🔴 URGENT: slip uploaded ' + waited(lastAt) + ' ago. Check your bank and confirm the transfer'
@@ -114,7 +118,7 @@
             if (tags.childNodes.length) c.append(tags);
             if (o.slips && o.slips.length) c.append(slipCheck(o.slips[o.slips.length - 1], o.slips.length));
         }
-        if (!opt.admin && o.kind !== 'voucher' && window.NewriaTrackCat) { try { var tcat = NewriaTrackCat(o); if (tcat) c.append(tcat); } catch (e) {} }
+        if (!opt.admin && o.kind !== 'voucher' && !o.pending && window.NewriaTrackCat) { try { var tcat = NewriaTrackCat(o); if (tcat) c.append(tcat); } catch (e) {} }
         if (o.note && o.status !== 'cancelled') c.append(el('p', 'ord-note', o.note));
         if (!opt.admin && o.giftVoucher) {   /* the buyer's gift voucher code, once Newria has confirmed the payment */
             var g = o.giftVoucher, vb = el('div', 'ord-voucher');
@@ -170,7 +174,7 @@
         var foot = el('div', 'ord-foot'); foot.append(more);
         if (opt.mine && window.NewriaInbox) foot.append(btn('Receipt', function () { NewriaInbox.receipt(o.no, o); }, 'ord-btn small alt'));
         if (!opt.admin && o.request && o.request.state === 'declined' && o.request.answer) c.append(el('p', 'ord-note', 'Reason: ' + o.request.answer));
-        if (opt.mine && o.status !== 'cancelled' && o.kind !== 'voucher') foot.append(btn('Buy again', function () { buyAgain(o); }, 'ord-btn small'));
+        if (opt.mine && !o.pending && o.status !== 'cancelled' && o.kind !== 'voucher') foot.append(btn('Buy again', function () { buyAgain(o); }, 'ord-btn small'));
         c.append(foot);
         if (opt.admin) {
             var row = el('div', 'ord-admin'), sel = el('select'), note = el('input'), msg = el('small'), track2;
@@ -259,7 +263,7 @@
         var err = el('p', 'ord-err'), out = el('div');
         var go = btn('Track order', async function () {
             err.textContent = ''; out.textContent = '';
-            if (n.value.trim().length < 6 || c.value.trim().length < 5) { err.textContent = 'Please fill in both boxes.'; return; }
+            if (n.value.trim().length < 5 || c.value.trim().length < 5) { err.textContent = 'Please fill in both boxes.'; return; }
             go.disabled = true; go.textContent = 'Checking…';
             var r = await api('orders', { action: 'track', no: n.value.trim(), contact: c.value.trim() });
             go.disabled = false; go.textContent = 'Track order';
@@ -268,6 +272,17 @@
         go.className = 'ord-btn';
         box.append(n, c, err, go, out);
         if (me()) box.append(btn('See all my orders', function () { close(); showPage('account-profile'); setTimeout(function () { if (window.NWProfile) NWProfile.tab('orders'); var m = document.getElementById(window.NWProfile ? 'plTabs' : 'nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth' }); }, 300); }, 'ord-btn alt'));
+        box.append(btn('Close', close, 'ord-btn alt'));
+    }
+
+    /* a bank transfer that is not confirmed yet: opened from the notification box, to pay and upload the slip */
+    async function pendingScreen(no) {
+        var box = modal('Pending order', 'It becomes an order once your bank transfer is approved.'), wait = el('p', 'ord-empty', 'Loading…'); box.append(wait);
+        var r = await api('orders', { action: 'mine' }); wait.remove();
+        var o = r.ok && (r.pending || []).find(function (x) { return x.no === no; });
+        if (o) box.append(orderCard(o, { mine: true, open: true }));
+        else if (r.ok && (r.orders || []).some(function (x) { return x.no === no; })) box.append(el('p', 'ord-empty', 'Your payment is approved. You can follow this order in My orders.'));
+        else box.append(el('p', 'ord-empty', r.ok ? 'This order is no longer pending.' : 'We could not load this right now. Please try again.'));
         box.append(btn('Close', close, 'ord-btn alt'));
     }
 
@@ -289,7 +304,7 @@
         var r = await api('orders', { action: 'mine' }); mineBusy = false;
         sec.lastChild.remove();
         var list = (r.ok && r.orders) || [];
-        if (!list.length) { sec.append(el('p', 'ord-empty', r.ok ? 'No orders yet. Your orders will appear here with their delivery status.' : 'We could not load your orders right now.')); }
+        if (!list.length) { sec.append(el('p', 'ord-empty', r.ok ? (r.pending && r.pending.length ? 'You have ' + (r.pending.length === 1 ? 'a pending order' : r.pending.length + ' pending orders') + '. Open your notifications to see it.' : 'No orders yet. Your orders will appear here with their delivery status.') : 'We could not load your orders right now.')); }
         list.forEach(function (o) { sec.append(orderCard(o, { mine: true })); });
         sec.append(btn('Track an order with its number', function () { track(); }, 'ord-more ord-track'));
     }
@@ -577,6 +592,6 @@
         var w = b.querySelector('.rv-write'); w.after(f);
     }
 
-    window.NewriaOrders = { save: save, track: track, mine: renderMine, admin: adminScreen, urgent: urgent };
+    window.NewriaOrders = { save: save, track: track, pending: pendingScreen, mine: renderMine, admin: adminScreen, urgent: urgent };
     window.NewriaReviews = { get summary() { return summary; }, decorate: decorate };
 })();

@@ -625,8 +625,8 @@
                 if (btn) { btn.disabled = false; btn.textContent = label; }
             }
         }
-        // Order numbers are built from the date plus a random part, so customers ordering at the same time on different phones
-        // or computers each get their own number and two orders never share one. Format: #NW + YYMMDD + 5 characters.
+        // A long code for this one order, so a second try after a slow connection is recognised and never saved twice.
+        // The number the customer sees is short (#NW and 5 digits) and comes from the shop server when the order is saved.
         const _orderSeen = new Set();
         function nextOrderNo() {
             const d = new Date(), pad = x => String(x).padStart(2, '0');
@@ -659,6 +659,7 @@
             orderRetry = { sig: sig, no: order.no };
             const limit = p => Promise.race([Promise.resolve(p), new Promise(res => setTimeout(() => res(false), 20000))]);
             window.NewriaOrderWhy = '';
+            order.short = true;   // the shop server answers with the short order number (#NW and 5 digits)
             const ok = await limit(window.NewriaOrders ? NewriaOrders.save(order) : false);
             if (!ok) { orderWhy = window.NewriaOrderWhy || ''; return false; }
             orderRetry = null;
@@ -765,9 +766,9 @@
             const later = { card: 'card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method];
             const msg = o.method === 'cod' ? 'Your order is placed. No payment is needed now. Please keep ' + coMoney(o.total) + ' ready to pay in cash on delivery.'
                 : later ? 'Your order is reserved. We will message you a ' + later + ' payment link to complete your purchase. We confirm your order once the payment is approved.'
-                : 'Thank you for your order. Please transfer ' + coMoney(o.total) + ' and upload your payment slip below. Your order will be confirmed once the Newria team has verified your transfer.';
+                : 'Your order is pending. Please transfer ' + coMoney(o.total) + ' and upload your payment slip below. Your order will be confirmed once the Newria team has verified your transfer.';
             const methodLabel = { card: 'Card Payment', bank: 'Bank Transfer', cod: 'Cash On Delivery', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' }[o.method];
-            const status = o.method === 'cod' ? '<span class="co-status pending">Pay on delivery</span>' : later ? '<span class="co-status pending">Awaiting payment</span>' : '<span class="co-status pending">Awaiting transfer</span>';
+            const status = o.method === 'cod' ? '<span class="co-status pending">Pay on delivery</span>' : later ? '<span class="co-status pending">Awaiting payment</span>' : '<span class="co-status pending">Pending payment</span>';
             const when = o.date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const addrLines = [s.address1, s.address2, s.city + ', ' + s.district + ' ' + s.postal].filter(Boolean).map(coEsc).join('<br>');
             let wa = '';
@@ -1247,7 +1248,7 @@
             const dot = document.getElementById('acctDot');
             const btn = document.getElementById('profileBtn');
             const hav = document.getElementById('hdrAvatar');
-            if (currentUser) currentUser = acctMergeLocal(currentUser);
+            if (currentUser) { currentUser = acctMergeLocal(currentUser); nwWho(currentUser.id || currentUser.email); }
             const g = currentUser ? acctAvatarG(currentUser) : '';
             let ini = '';
             if (currentUser && !g) { const nn = acctNames(currentUser); ini = (nn.last ? nn.first.charAt(0) + nn.last.charAt(0) : nn.first.slice(0, 2)).toUpperCase(); }
@@ -1272,10 +1273,13 @@
                 showPage('account-login');
             }
         }
+        // Newria AI keeps a separate friendship and chat history for each account (js/nw-ai-script.js)
+        function nwWho(id) { window.__nwWho = String(id || ''); if (window.NewriaCat && NewriaCat.who) NewriaCat.who(window.__nwWho); }
         async function acctInit() {
             const r = await acctApi('me');
             currentUser = r.ok && r.user ? r.user : null;
             renderAccountState();
+            if (r.ok && !r.user) nwWho('');
             // Reset link from email: /?reset=TOKEN
             const token = new URLSearchParams(location.search).get('reset');
             if (token) {
@@ -1494,7 +1498,7 @@
             const r = await acctApi('forgot-password', { email });
             acctBusy('pwForgotBtn', false);
             if (!r.ok) return pwMsg(r.error);
-            pwMsg('A password reset link has been sent to ' + email + '. Check your inbox (and spam folder). The link is valid for 1 hour.', 'ok');
+            pwMsg('A password reset link has been sent to ' + email + '. Check your inbox. The link is valid for 1 hour.', 'ok');
         }
         async function acctForgot(e) {
             e.preventDefault();
@@ -1504,7 +1508,7 @@
             const r = await acctApi('forgot-password', { email });
             acctBusy('forgotBtn', false);
             if (!r.ok) return acctMsg('forgotMsg', r.error), false;
-            acctMsg('forgotMsg', 'If an account exists for ' + email + ', a reset link is on its way. Check your inbox (and spam folder). The link is valid for 1 hour.', 'ok');
+            acctMsg('forgotMsg', 'A password reset link has been sent to ' + email + '. Please check your inbox. This link is valid for 1 hour.', 'ok');
             return false;
         }
         async function acctReset(e) {
@@ -1527,7 +1531,7 @@
         async function acctLogout() {
             await acctApi('logout', {});
             acctSetEditing(false); acctMsg('profileMsg', ''); acctTogglePwForm(false);
-            currentUser = null; renderAccountState();
+            currentUser = null; renderAccountState(); nwWho('');
             showPage('home');
         }
         window.addEventListener('DOMContentLoaded', () => { pfBuildDob(); pfMarkEmpty(); acctSetEditing(false); acctInit(); });

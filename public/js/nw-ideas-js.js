@@ -107,6 +107,7 @@
 
     function guide(steps) { var ol = el('ol', 'x-guide'); steps.forEach(function (s) { ol.append(el('li', '', s)); }); return ol; }
     function backToScanner(after) {
+        after.classList.add('x-main');   /* the same size as the Back button */
         if (!window.__nwFromScan) return; window.__nwFromScan = 0;
         var bk = btn('Back', function () { close(); if (window.NewriaScanner) NewriaScanner.open(); }, 'alt x-back'); after.after(bk);   /* just under the main button, inside the white card */
     }
@@ -147,7 +148,8 @@
         if (!conf.classList.contains('active')) return;
         nudged = true; clearTimeout(nudgeT);
         try { var dd = coState.order && coState.order.shipping && coState.order.shipping.district; if (dd) { store('nw_wx_district', dd); renderTip(); } } catch (e) {}
-        if (C()) C().say('Yay! Order placed 🎉\nI’m doing a happy dance for you!', 'love', 6500);
+        var bankWait = false; try { bankWait = coState.order.method === 'bank' && coState.order.total > 0; } catch (e) {}
+        if (C()) C().say(bankWait ? 'Almost there! Upload your payment slip and we’ll take it from there 💕' : 'Yay! Order placed 🎉\nI’m doing a happy dance for you!', 'love', 6500);
         setTimeout(checkBadges, 2500);
     }).observe(conf, { attributes: true, attributeFilter: ['class'] });
 

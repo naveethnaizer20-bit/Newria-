@@ -13,7 +13,7 @@
     var money = function (n) { return 'LKR ' + Number(n || 0).toLocaleString('en-US'); };
     var day = function (t) { return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
     var PAY = { cod: 'Cash on delivery', bank: 'Bank transfer', card: 'Card payment', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy' };
-    var ICON = { order: '📦', receipt: '🧾', friend: '👯', challenge: '🏆', update: '📣', rejected: '⚠️' };
+    var ICON = { order: '📦', receipt: '🧾', pending: '⏳', friend: '👯', challenge: '🏆', update: '📣', rejected: '⚠️' };
 
     function dot(b, label) {
         if (!b) return;
@@ -63,6 +63,7 @@
     }
     function open(n) {
         if (n.go === 'receipt' && n.no) return receipt(n.no);
+        if (n.go === 'pending' && n.no && window.NewriaOrders && NewriaOrders.pending) return NewriaOrders.pending(n.no);
         if (n.go === 'orders' && window.NewriaOrders && NewriaOrders.mine) return NewriaOrders.mine();
         if (n.go === 'community') { var c = document.querySelector('[data-nwc-open]'); if (c) return c.click(); if (window.NewriaCommunity) return NewriaCommunity.open(); }
         if (n.go === 'account-profile') { var r = document.querySelector('#account-profile .bd-card, #account-profile .acct-card + div + div'); if (r) r.scrollIntoView({ behavior: 'smooth' }); }
@@ -71,7 +72,7 @@
     /* the e-receipt of one of the customer's own orders */
     async function receipt(no, known) {
         var o = known;
-        if (!o) { var r = await api('orders', { action: 'mine' }); o = r.ok && (r.orders || []).find(function (x) { return x.no === no; }); }
+        if (!o) { var r = await api('orders', { action: 'mine' }); o = r.ok && (r.orders || []).concat(r.pending || []).find(function (x) { return x.no === no; }); }
         var old = document.getElementById('nwReceipt'); if (old) old.remove();
         var ov = el('div'); ov.id = 'nwReceipt';
         var card = el('div', 'nwin-rc'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'Receipt');
@@ -87,7 +88,7 @@
             top.append(el('span', 'nwrc-pill', 'E-RECEIPT'));
             card.append(top);
             var when = new Date(o.at || Date.now());
-            var stat = o.paid ? 'Paid' : o.status === 'cancelled' ? 'Cancelled' : o.method === 'cod' ? 'Pay on delivery' : o.method === 'bank' ? 'Awaiting bank transfer' : 'Awaiting payment';
+            var stat = o.paid ? 'Paid' : o.status === 'cancelled' ? 'Cancelled' : o.method === 'cod' ? 'Pay on delivery' : o.method === 'bank' ? 'Pending payment' : 'Awaiting payment';
             var meta = el('div', 'nwrc-meta'), mt = function (k, v, c) { var d = el('div'); d.append(el('small', '', k), el('b', c || '', v)); meta.append(d); };
             mt('Order number', o.no);
             mt('Date', when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));

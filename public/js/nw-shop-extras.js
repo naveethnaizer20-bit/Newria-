@@ -247,9 +247,9 @@
     document.head.appendChild(cvCss);
     function steady(c) {
         if (c.tagName !== 'MAIN' || !c.classList.contains('active')) return;
-        var cards = cardsIn(c);
-        c.classList.toggle('nw-full', cards.length <= 200);
-        if (cards.length <= 200) return;
+        var cards = cardsIn(c), all = cards.length + waiting(c);
+        c.classList.toggle('nw-full', all <= 200);
+        if (all <= 200) return;
         var one = cards.find(function (x) { return !x.classList.contains('cd-open') && !x.classList.contains('pf-hide'); });
         if (!one) return;
         one.style.contentVisibility = 'visible';
@@ -268,16 +268,18 @@
         cvWidth = innerWidth; clearTimeout(cvTimer);
         cvTimer = setTimeout(function () { var a = document.querySelector('main.page.active'); if (a && a.querySelector(':scope > .pf-bar')) steady(a); }, 200);
     });
+    function waiting(c) { return window.NWLists ? NWLists.waiting(c) : 0; }   /* products of a long list that are still joining */
+    function whole(c) { if (window.NWLists) NWLists.finish(c); }
     function cardsIn(c) { return [].slice.call(c.querySelectorAll(':scope > .product-display-card')); }
     function setup(container) {
         var cards = cardsIn(container);
         if (!cards.length || container.querySelector(':scope > .pf-bar')) return;
         cards.forEach(function (c, i) { c.__ix = i; });
         var st = { sort: 'rec', brand: {}, skin: {}, price: {}, instock: false, open: false };
-        var bar = el('div', 'pf-bar'), sel = el('select'), fb = btn('Filter', function () { st.open = !st.open; panel.hidden = !st.open; fb.classList.toggle('on', st.open || active()); }, 'pf-fbtn'), count = el('span', 'pf-count'), panel = el('div', 'pf-panel'), none = el('p', 'pf-none pf-hide', 'No products match these filters.');
+        var bar = el('div', 'pf-bar'), sel = el('select'), fb = btn('Filter', function () { whole(container); if (stale) build(); st.open = !st.open; panel.hidden = !st.open; fb.classList.toggle('on', st.open || active()); }, 'pf-fbtn'), count = el('span', 'pf-count'), panel = el('div', 'pf-panel'), none = el('p', 'pf-none pf-hide', 'No products match these filters.');
         sel.setAttribute('aria-label', 'Sort products');
         [['rec', 'Sort: Recommended'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['rated', 'Top rated'], ['best', 'Best sellers'], ['new', 'Newest']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.append(op); });
-        sel.onchange = function () { st.sort = sel.value; apply(); };
+        sel.onchange = function () { whole(container); st.sort = sel.value; apply(); };
         fb.setAttribute('aria-expanded', 'false'); panel.hidden = true;
         bar.append(sel, fb, count, panel);
         container.insertBefore(bar, cards[0]);
@@ -288,8 +290,9 @@
             list.forEach(function (x) { var b = btn(x[1], function () { map[x[0]] = !map[x[0]]; b.classList.toggle('on', !!map[x[0]]); apply(); }); w.append(b); });
             panel.append(h, w);
         }
+        var stale = false;
         function build() {
-            panel.textContent = '';
+            stale = false; panel.textContent = '';
             var all = cardsIn(container), brands = {}, skins = {};
             /* the same brand can be written two ways (ROUND LAB / Round Lab): one chip, using the nicer spelling */
             all.forEach(function (c) { var b = c.dataset.brand; if (b) { var k = sq(b); if (!brands[k] || brands[k] === brands[k].toUpperCase()) brands[k] = b; } (skinsOf(c) || []).forEach(function (s) { skins[s] = 1; }); });
@@ -326,11 +329,17 @@
             var ref = bar; sorted.forEach(function (c) { if (ref.nextSibling !== c) ref.after(c); ref = c; }); ref.after(none);
             requestAnimationFrame(NWCard.near);
             none.classList.toggle('pf-hide', shown > 0);
-            count.textContent = shown === all.length ? all.length + (all.length === 1 ? ' product' : ' products') : 'Showing ' + shown + ' of ' + all.length;
+            var num = all.length + waiting(container); if (shown === all.length) shown = num;
+            count.textContent = shown === num ? num + (num === 1 ? ' product' : ' products') : 'Showing ' + shown + ' of ' + num;
             fb.textContent = active() ? 'Filter (' + (B.length + S.length + P.length + (st.instock ? 1 : 0)) + ')' : 'Filter';
             fb.classList.toggle('on', st.open || active()); fb.setAttribute('aria-expanded', String(st.open));
         }
         build(); apply(); steady(container);
+        /* the last products of a long list have joined: the Filter choices are renewed when the panel is opened, not while scrolling */
+        container.addEventListener('nw:all', function () {
+            if (!st.open && !active() && (!st.sort || st.sort === sel.options[0].value)) { stale = true; setTimeout(function () { steady(container); }, 600); }
+            else { build(); apply(); steady(container); }
+        });
         bars.push({ container: container, build: build, apply: apply });
     }
     function refreshBars() { bars = bars.filter(function (b) { return b.container.isConnected && b.container.querySelector(':scope > .pf-bar'); }); bars.forEach(function (b) { b.build(); b.apply(); }); }

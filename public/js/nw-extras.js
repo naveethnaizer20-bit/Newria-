@@ -7,11 +7,11 @@
     'use strict';
     var S = window.NEWRIA_SHOP || {}, X = S.extras || {};
     var HOME = X.home || { best: true, newArr: true, offers: true, kits: true };
-    var norm = function (s) { return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, ''); };
+    var NORMS = {}, norm = function (s) { s = String(s || ''); var k = ' ' + s; return k in NORMS ? NORMS[k] : (NORMS[k] = s.toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9]/g, '')); };   /* each name is worked out once */
     /* one product can be on the page more than once with different ids, so offers and expiry dates follow brand + name */
     var keyOf = function (brand, name) { return norm(brand) + '|' + norm(String(name || '').split(' · ')[0]); };
-    var OFFER_IDS = (X.offers || []).map(function (o) { return o.id; }), OFFERS = {}; (X.offers || []).forEach(function (o) { if (o.key) OFFERS[o.key] = o; });
-    var offerOf = function (card) { return card && card.dataset ? OFFERS[keyOf(card.dataset.brand, card.dataset.name)] : null; };
+    var OFFER_IDS = (X.offers || []).map(function (o) { return o.id; }), OFFERS = {}; (X.offers || []).forEach(function (o) { if (o.key) OFFERS[o.key] = o; }); var HAS_OFFERS = Object.keys(OFFERS).length > 0;
+    var offerOf = function (card) { return card && card.dataset && HAS_OFFERS ? OFFERS[keyOf(card.dataset.brand, card.dataset.name)] : null; };
     var KITS = X.kits || [], GIFT = X.gift || { on: true, wrap: 0, hide: true, note: true };
     var EXP = X.expiry || { def: '', per: {} }, SIGNUP = X.signup || { on: true };
     var money = function (n) { return 'LKR ' + Number(n).toLocaleString('en-US'); };
@@ -324,7 +324,7 @@
     }
     secureNote();
     function checkoutHelp() {
-        ['checkout-details', 'checkout-payment', 'order-confirmation', 'gift-vouchers'].forEach(function (id) {
+        ['checkout-details', 'checkout-payment', 'gift-vouchers'].forEach(function (id) {
             var pg = document.getElementById(id); if (!pg || pg.querySelector('.nwe-help')) return;
             var h = el('div', 'nwe-help'), c = el('button', '', 'Contact us'), a = el('button', '', 'Ask Newria AI');
             c.type = a.type = 'button';
@@ -333,6 +333,7 @@
             var line = el('p'); line.append(c, el('span', '', 'or'), a);
             h.append(el('p', 'nwe-help-t', 'Need help with your order?'), line);
             pg.append(h);
+            if (id !== 'gift-vouchers') pg.append(el('p', 'nwe-copy', '© 2027 Newria. All rights reserved.'));   /* About Us is hidden on these two steps, so the copyright line is added here */
         });
     }
 
@@ -681,9 +682,9 @@
             msg.textContent = ''; form.hidden = true; done.hidden = false; done.textContent = '';
             var b = (window.CHECKOUT_CONFIG || {}).bank || (typeof CHECKOUT_CONFIG !== 'undefined' ? CHECKOUT_CONFIG.bank : {}) || {};
             var dl = el('dl'); [['Bank', b.bank], ['Account name', b.accountName], ['Account no.', b.accountNumber], ['Branch', b.branch]].forEach(function (x) { if (x[1]) { dl.append(el('dt', '', x[0]), el('dd', '', x[1])); } });
-            var go = el('button', 'co-btn', 'Go to My orders'); go.type = 'button'; go.onclick = function () { showPage('account-profile'); setTimeout(function () { if (window.NWProfile) NWProfile.tab('orders'); var m = document.getElementById(window.NWProfile ? 'plTabs' : 'nwMyOrders'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900); };
+            var go = el('button', 'co-btn', 'Upload my payment slip'); go.type = 'button'; go.onclick = function () { if (window.NewriaOrders) NewriaOrders.pending(r.no); };
             done.append(el('div', 'nwe-empty-ic', '🎟️'), el('h3', '', 'Thank you! Order ' + r.no),
-                el('p', '', 'Please transfer ' + money(r.amount) + ' and add ' + r.no + ' to the transfer remarks. Then upload your slip in My orders.'), dl,
+                el('p', '', 'Please transfer ' + money(r.amount) + ' and add ' + r.no + ' to the transfer remarks. Then upload your payment slip.'), dl,
                 el('p', 'nwe-gv-small', 'Your gift voucher code appears in My orders as soon as the Newria team confirms your payment.'), go);
         };
         wrap.append(form, done); pg.append(wrap);

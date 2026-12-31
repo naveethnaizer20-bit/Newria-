@@ -24,9 +24,9 @@ file.onchange=()=>{const f=file.files&&file.files[0];file.value='';if(f)shrink(f
 function showPrev(){prev.textContent='';if(!photo){prev.hidden=true;return}
   const im=el('img');im.src=photo;im.alt='Photo to send';const x=btn('×',()=>{photo=null;showPrev()},'ai-prev-x');x.setAttribute('aria-label','Remove photo');
   prev.append(im,el('span','','Photo ready. Add a question or tap Send.'),x);prev.hidden=false;if(matchMedia('(pointer:fine)').matches)input.focus()}
-/* make the photo small (longest side 1280 px) so it uploads fast on mobile data */
+/* make the photo small (longest side 1600 px) so it uploads fast on mobile data and small writing can still be read */
 function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{try{const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  im.onload=()=>{try{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))}catch(e){no(e)}};
   im.onerror=e=>{URL.revokeObjectURL(u);no(e)};im.src=u})}
@@ -80,7 +80,7 @@ cat.addEventListener('pointerup',drop);cat.addEventListener('pointercancel',drop
 function toggle(on){box.hidden=!on;cat.style.display=on?'none':'';hi.hidden=true;fit();if(on&&wxNow){const f=wxFeel(wxNow);if(f)setTimeout(()=>wxMood(f[0],8000),300)}if(!on)openSide(false);if(on){if(matchMedia('(pointer:fine)').matches)input.focus()}else place()}
 cat.onclick=()=>{if(!moved){toggle(true);meow();setTimeout(purr,700);live(4000)}moved=false};
 hi.onclick=e=>{if(e.target===x){hi.hidden=true}else toggle(true)};
-window.addEventListener('resize',place);place();
+window.addEventListener('resize',place);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();   /* measured once the page is read, not while it is still loading */
 const hideHi=()=>setTimeout(()=>{if(hi.textContent.startsWith(HI.split('.')[0]))hi.hidden=true},6000);
 if(document.readyState==='complete')hideHi();else window.addEventListener('load',hideHi);
 
@@ -114,8 +114,10 @@ cat.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){mood(cute(),
 
 /* chat */
 const EMO=/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu;
+const SUM=/[=≈≠≤≥<>×÷√∫∑π→⇌^²³⁺⁻₂₃{}\\]|\d\s*[+*\/]\s*\d|(?:^|[\s(])-\d|\d\s[-–−]\s\d|\b\w\s?[+−]\s?\w\b|\b[a-z]\s?-\s?\d|\b\d+-[a-z]{4,}(?:ane|ene|yne|ol|al|one|oic|yl)\b|\b\w+-\d+-\w+/i;
 function style(t){
-  t=String(t).replace(/(\d)\s*[-–]\s*(?=\d)/g,'$1 to ').replace(/\s+[-–—]\s+/g,', ').replace(/[-‐‑–—]/g,' ').replace(/,(?=\s+(?:and|or)\b)/gi,'');
+  /* line by line: ordinary writing has no dashes, but a sum, a formula, a chemical name or code keeps every minus sign and hyphen */
+  t=String(t).split('\n').map(l=>SUM.test(l)?l:l.replace(/^\s*[-–•*]\s+/,'• ').replace(/(\d)\s*[-–]\s*(?=\d)/g,'$1 to ').replace(/([^\s•])\s+[-–—]\s+/g,'$1, ').replace(/(\p{L})[-‐‑–—](?=\p{L}{2})/gu,'$1 ').replace(/(\d)-(?=(?:in|step|day|week|month|year|minute|hour|time|piece|pack|ml)\b)/gi,'$1 ').replace(/—/g,', ')).join('\n').replace(/,(?=\s+(?:and|or)\b)/gi,'');
   /* emojis only at the end of a message, never in the middle */
   const e=[...new Set(t.match(EMO)||[])].slice(0,2);if(!e.length)return t.trim();
   t=t.replace(EMO,'').replace(/[ \t]+(?=[.!?,…])/g,'').replace(/[ \t]{2,}/g,' ').replace(/ *\n */g,'\n').trim();
@@ -242,9 +244,17 @@ const mkNick=n=>{n=String(n||'').trim().split(/\s+/)[0]||'';if(!n)return '';cons
   if(/^[aeiou]y/i.test(c))return c.slice(0,2)+'u';   /* Ayesha -> Ayu */
   const m=c.match(/^[^aeiou]*[aeiou]+[^aeiou]+[aeiou]/i);return m&&m[0].length<c.length-1?m[0]:c};   /* Ariana -> Ari, Hirushi -> Hiru */
 const nm=()=>{if(me.name&&!me.nick)me.nick=mkNick(me.name);return me.nick?', '+me.nick:''};
-const warm=()=>(me.bond||0)>=15;
-const close=()=>(me.bond||0)>=8;   /* gets along: extra little messages are fine from here */
-const pro=()=>(me.bond||0)<4;
+/* how well she and this customer know each other. It grows with every message, every separate chat and everything the customer
+   has told her, so it is different for each customer. A visitor without an account stays a new friend, however long they chat. */
+const known=()=>(me.name?1:0)+(me.skin?1:0)+(me.job?1:0)+(me.pet?1:0)+(me.event?1:0)+(me.hobby?1:0)+(me.dislike?1:0)+(me.likes||[]).length+(me.people||[]).length+(me.facts||[]).length;
+const chatCount=()=>{try{return hist.length}catch(e){return 0}};
+const signedIn=()=>{try{return !!currentUser}catch(e){return false}};
+const bondScore=()=>(me.bond||0)+chatCount()*4+known()*2;
+function bondLevel(){const s=bondScore();if(!signedIn()||chatCount()<2)return s>=12?1:0;return s>=150?4:s>=60?3:s>=20?2:1}
+const BOND=['new','getting to know each other','friend','good friend','best friend'];
+const warm=()=>bondLevel()>=3;
+const close=()=>bondLevel()>=2;   /* gets along: extra little messages are fine from here */
+const pro=()=>bondLevel()<1;
 let vibe='',heard=0,turnsSinceHuss=1;
 const GROUP={teary:'sad',sad:'sad',cry:'sad',scared:'worried',angry:'angry',happy:'happy',excited:'happy',sparkle:'happy',loved:'love',loving:'love',laugh:'happy',giggle:'happy',yawn:'worried',surprised:'happy',shy:'love'};
 const theme=m=>{box.dataset.emo=vibe||GROUP[m]||''};
@@ -580,9 +590,12 @@ function adore(q){
 }
 function greet(){
   const h=new Date().getHours(),tod=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  if(me.name){waiting='';return tod+', '+(me.nick||me.name)+'! 💕 It’s so lovely to see you again. How can I help you today?'}
-  waiting='name';
-  return 'Hello and welcome to Newria! I’m Newria AI and I’m here to help you find skincare that truly suits you. May I know your name? 🐾';
+  waiting='';const n=me.nick||me.name,lv=bondLevel();
+  if(lv>=4&&n)return tod+', '+n+'! There’s my favourite person. '+(me.skin?'How has your '+String(me.skin).replace(/ skin$/i,'')+' skin been treating you?':'Tell me everything, how have you been?')+' 💕';
+  if(lv>=3&&n)return tod+', '+n+'! I was hoping you’d stop by. What are we looking after today? 💕';
+  if(lv>=2&&n)return tod+', '+n+'! 💕 It’s so lovely to see you again. How can I help you today?';
+  if(n)return tod+', '+n+'! How can I help you today? 💕';
+  return 'Hi, I’m Newria AI\nHow can I assist you today?';
 }
 /* nickname: made from their real name, asked if they love it */
 const YES=/^(yes|yeah|yep|yup|ya|ok|okay|sure|i love it|love it|loved it|i do|cute|so cute|aww+|perfect|of course|definitely|i like it|nice)\b/i,NO=/^(no|nope|nah|not really|i don'?t|don'?t|please don'?t|i prefer)\b/i;
@@ -604,7 +617,7 @@ function extras(low,busy){
   if(!busy&&me.bond>=6&&me.bond%7===0){const c=me.pet?'How are things with your '+me.pet+nm()+'? I like to keep up.':me.event?'Is your '+me.event+' still on your mind'+nm()+'? I’m rooting for you.':me.worry?'Is '+me.worry+' still bothering you'+nm()+'?':'';if(c){say(c);return}}
   if(!busy&&close()&&me.bond%5===0&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken|died|passed away|lost my|hospital/.test(low))say(pick('sass',SASS).replace('{n}',nm()));
 }
-function askLocal(q,said){if(!said)say(q,true);if(nickStep(q))return;const n0=log.children.length;me.bond=(me.bond||0)+1;me.seen=Date.now();let done=false;if(/\bme+o+w\b|\bmew\b/i.test(q))meow();
+function askLocal(q,said){if(!said)say(q,true);if(nickStep(q))return;const n0=log.children.length;me.bond=(me.bond||0)+1;me.first=me.first||Date.now();me.seen=Date.now();let done=false;if(/\bme+o+w\b|\bmew\b/i.test(q))meow();
   const low=q.replace(/’/g,"'").toLowerCase(),before=vibe,joking=/joke|story|meme|another|more/.test(low);sense(low);
   try{const l=q.toLowerCase(),sh=SHOPQ.test(l)||findNamed(l,catalog()).length>0||catalog().some(p=>sq(p.brand).length>2&&sq(q).includes(sq(p.brand)));done=converse(q,sh);keep();if(!done)reply(q)}catch(e){say('Sorry, something went wrong. Please try the search bar.')}
   if(!care&&!/forget (me|that|everything|about me|my name)/.test(low)&&/^(i|i'm|im|my)\b/.test(low)&&!low.includes('?')){me.notes=(me.notes||[]).filter(x=>x!==q).concat(q.slice(0,120)).slice(-100);keep()}
@@ -621,7 +634,7 @@ let aiOff=false,aiBusy=false,aiFails=0;
 function aiTurns(){
   const o=[];[...log.children].forEach(n=>{
     if(n.classList.contains('ai-typing'))return;
-    if(n.classList.contains('ai-msg'))o.push({role:n.classList.contains('me')?'user':'assistant',content:n.textContent.slice(0,2000)});
+    if(n.classList.contains('ai-msg'))o.push({role:n.classList.contains('me')?'user':'assistant',content:n.textContent.slice(0,4000)});
     else if(n.classList.contains('ai-card')&&n.dataset.i){const p=catalog().find(x=>x.i===+n.dataset.i);if(p)o.push({role:'assistant',content:'[showed product card #'+p.i+': '+p.brand+' '+p.name+']'})}
   });
   const m=[];o.forEach(x=>{const l=m[m.length-1];if(l&&l.role===x.role)l.content+='\n'+x.content;else m.push({role:x.role,content:x.content})});
@@ -647,7 +660,8 @@ function aiShop(){
 }
 function aiAbout(){
   const u=typeof currentUser!=='undefined'&&currentUser?currentUser:null;
-  const a={name:me.name||(u&&(u.firstName||u.name))||'',signedIn:!!u,skin:me.skin||'',likes:(me.likes||[]).slice(-8),dislike:me.dislike||'',job:me.job||'',pet:me.pet||'',event:me.event||'',worry:me.worry||'',people:(me.people||[]).slice(-8),facts:(me.facts||[]).slice(-100),chatsTogether:me.bond||0};
+  const a={name:me.name||(u&&(u.firstName||u.name))||'',signedIn:!!u,skin:me.skin||'',likes:(me.likes||[]).slice(-8),dislike:me.dislike||'',job:me.job||'',pet:me.pet||'',event:me.event||'',worry:me.worry||'',people:(me.people||[]).slice(-8),facts:(me.facts||[]).slice(-100),chatsTogether:me.bond||0,bond:BOND[bondLevel()],separateChats:chatCount(),thingsYouKnow:known()};
+  if(me.first)a.friendsSince=new Date(me.first).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   try{const cn=String(JSON.parse(localStorage.getItem('nw_catname')||'null')||'').trim().slice(0,20);if(cn)a.myNameFromThem=cn}catch(e){}
   a.darkModeOn=document.documentElement.classList.contains('nw-dark');
   if(me.nick)a.nickname=me.nick;
@@ -680,13 +694,15 @@ function offerAdd(p,qty){
 }
 const AI_OPEN={cart:'cart-page',checkout:'cart-page',routine:'routine-page',learn:'learn-page',login:'account-login',profile:'account-profile',home:'home',vouchers:'gift-vouchers',delivery:'delivery-page'};
 const AI_DO={track:['Track my order and upload my slip',()=>window.NewriaOrders&&NewriaOrders.track()],contact:['Message the Newria team',()=>window.NewriaMessages?NewriaMessages.open():typeof openContact==='function'&&openContact()]};
+/* a follow up question can be about a photo sent a moment ago ("now do question 2"), so the newest photo goes along for the next few messages */
+function lastShot(){const mine=[...log.querySelectorAll('.ai-msg.me')].slice(-5).reverse();for(const m of mine){const s=m.querySelector('.ai-shot');if(s&&/^data:image/.test(s.src))return s.src}return ''}
 async function askAI(q,img){
   const t=el('div','ai-msg ai-typing');t.setAttribute('aria-label','Newria AI is typing');t.innerHTML='<i></i><i></i><i></i>';log.append(t);log.scrollTop=log.scrollHeight;mood('curious',4000);
   let r=null,code=0;
   try{
-    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
     const res=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',signal:ctl.signal,
-      body:JSON.stringify({messages:aiTurns(),past:aiPast(),image:img||'',about:aiAbout(),cart:aiCart(),page:aiPage(),shop:aiShop(),
+      body:JSON.stringify({messages:aiTurns(),past:aiPast(),image:img||'',earlier:img?'':lastShot(),about:aiAbout(),cart:aiCart(),page:aiPage(),shop:aiShop(),
         delivery:typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees?Object.assign({freeOnOrdersOver:CHECKOUT_CONFIG.freeDeliveryOver},CHECKOUT_CONFIG.deliveryFees):null})});
     clearTimeout(to);code=res.status;
     if(res.ok){try{r=await res.json()}catch(e){r=null}}
@@ -723,7 +739,7 @@ async function ask(q,img){
     say('For your safety, please never share card numbers, bank account numbers, PINs, passwords or codes in chat. I’ve hidden it and I didn’t keep it. I never need these details. If you tell me your budget, I can find the best match for you 🔒');return}
   if(img){const m=say(q||'📷 Photo',true),im=el('img','ai-shot');im.src=img;im.alt='Your photo';m.prepend(im);if(!q)q='Please look at my photo and help me with it.'}
   else{if(aiMode.length&&/(mode|mood|theme|lights?)\b/i.test(q)){say(q,true);if(aiMode(q))return;if(aiOff)return askLocal(q,true)}else{if(aiOff)return askLocal(q);say(q,true)}}
-  if(aiOff){say('I need my full brain to look at photos and it is resting right now. Please try again in a little while or describe it to me in words. 🐾');return}me.bond=(me.bond||0)+1;me.seen=Date.now();
+  if(aiOff){say('I need my full brain to look at photos and it is resting right now. Please try again in a little while or describe it to me in words. 🐾');return}me.bond=(me.bond||0)+1;me.first=me.first||Date.now();me.seen=Date.now();
   if(AI_FORGET.test(q)){me.facts=[];me.notes=[];me.forgotAt=Date.now()}
   if(!img&&nickStep(q))return;
   const wasName=waiting==='name'&&!me.name;let got=[];
@@ -791,6 +807,27 @@ setTimeout(async()=>{
 const HKEY='newria_chats';let hist=[],hid=null,svT;
 try{hist=JSON.parse(localStorage.getItem(HKEY))||[];if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
 const store=()=>{try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(e){}};
+/* each account on this phone has its own friendship and chats with Newria AI: they are put away when the customer logs out
+   and come back when they log in. What a visitor said before logging in goes with them into their account. */
+/* the hello is written before the account is known, so it is written again (only while nothing has been said yet) */
+function regreet(){if(log.querySelector('.ai-msg.me'))return;const m=log.querySelector('.ai-msg');if(m)m.textContent=style(greet())}
+const OWN='newria_ai_owner',getJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},putJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function who(id){
+  id=String(id||'');let was='';try{was=localStorage.getItem(OWN)||''}catch(e){}
+  if(id===was){regreet();return}
+  clearTimeout(svT);save();
+  const mine=Object.assign({},me),chatsNow=hist.slice(),busy=log.querySelector('.ai-msg.me')&&!box.hidden;
+  let m=null,h=[];
+  if(was){putJ('newria_me:'+was,mine);putJ(HKEY+':'+was,chatsNow)}
+  if(id){m=getJ('newria_me:'+id,null);h=getJ(HKEY+':'+id,[]);
+    if(!was){   /* a visitor who has just logged in */
+      const g=mine;if(!m)m=g;else{m.bond=(m.bond||0)+(g.bond||0);['name','nick','skin','job','pet','event','hobby','dislike'].forEach(k=>{if(!m[k]&&g[k])m[k]=g[k]});['likes','people','facts','notes'].forEach(k=>{if((g[k]||[]).length)m[k]=[...new Set((m[k]||[]).concat(g[k]))].slice(-100)})}
+      h=(Array.isArray(h)?h:[]).concat(chatsNow.filter(c=>!h.some(x=>x.id===c.id)))}}
+  Object.keys(me).forEach(k=>delete me[k]);Object.assign(me,{likes:[],people:[]},m||{});
+  hist=(Array.isArray(h)?h:[]).sort((a,b)=>b.ts-a.ts).slice(0,50);
+  try{localStorage.setItem(OWN,id)}catch(e){}keep();store();
+  if(!busy||was)fresh();
+}
 function serial(){const o=[];[...log.children].forEach(n=>{if(n.classList.contains('ai-typing'))return;if(n.classList.contains('ai-msg'))o.push({m:n.classList.contains('me')?1:0,t:n.textContent});else if(n.classList.contains('ai-card')&&n.dataset.i)o.push({c:+n.dataset.i})});return o.slice(-200)}
 function save(){
   const it=serial(),u=it.find(x=>x.m===1);if(!u)return;
@@ -846,9 +883,21 @@ window.addEventListener('resize',fit);
 input.addEventListener('focus',()=>[80,300,650,1000].forEach(ms=>setTimeout(()=>{fit();log.scrollTop=log.scrollHeight},ms)));
 input.addEventListener('blur',()=>setTimeout(fit,150));
 [head,form,scrim].forEach(n=>n.addEventListener('touchmove',e=>{if(mob.matches)e.preventDefault()},{passive:false}));
+/* a tap anywhere outside the chat closes it (a finger that scrolls does not) */
+let outAt=null,ate=0;
+const outside=e=>!box.hidden&&!e.composedPath().includes(box)&&!e.composedPath().includes(cat);
+document.addEventListener('pointerdown',e=>{outAt=outside(e)?{x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener('pointerup',e=>{
+  if(!outAt||!outside(e)){outAt=null;return}
+  const far=Math.abs(e.clientX-outAt.x)>10||Math.abs(e.clientY-outAt.y)>10;outAt=null;if(far)return;
+  toggle(false);ate=Date.now()},true);
+document.addEventListener('pointercancel',()=>{outAt=null},true);
+/* that same tap only closes the chat, it does not also press what is under it */
+document.addEventListener('click',e=>{if(ate&&Date.now()-ate<700){ate=0;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
+if(window.__nwWho!==undefined)who(window.__nwWho);
 /* Small doorway for the extra features (cat reactions, daily tip, badges, shelf scan, skin diary, dupe finder) */
 let sayT;
-window.NewriaCat={svg:SVG,mood:(m,ms)=>mood(m,ms),catalog:()=>catalog(),shop:()=>aiShop(),
+window.NewriaCat={who:who,svg:SVG,mood:(m,ms)=>mood(m,ms),catalog:()=>catalog(),shop:()=>aiShop(),
   view:i=>{toggle(false);openProductResult(i)},
   say:(t,m,ms)=>{if(!box.hidden||cat.style.display==='none')return false;hi.firstChild.nodeValue=style(t);hi.hidden=false;place();if(m)mood(m,Math.max(3200,(ms||7000)-1000));clearTimeout(sayT);sayT=setTimeout(()=>{hi.hidden=true;hi.firstChild.nodeValue=HI},ms||7000);return true}};
 })();

@@ -18,16 +18,16 @@
             else if (slot.previousElementSibling !== hdr || slot.parentNode !== document.body) hdr.insertAdjacentElement('afterend', slot);
         }
     }
-    function measure() {
-        var h = Math.round(hdr.getBoundingClientRect().height) || hdr.offsetHeight;
-        if (!h) { requestAnimationFrame(measure); return; }   /* never store 0: that is what let the bar cover the stories */
+    function measure(known) {
+        var h = known || Math.round(hdr.getBoundingClientRect().height) || hdr.offsetHeight;
+        if (!h) { requestAnimationFrame(function () { measure(); }); return; }   /* never store 0: that is what let the bar cover the stories */
         hh = h;
         /* only when a value really changes: a change on the whole page makes the phone restyle every element */
         var bt = hidden ? '0px' : h + 'px';
         if (measure.h !== h) { measure.h = h; root.style.setProperty('--nw-hh', h + 'px'); }
-        if (measure.bt !== bt) { measure.bt = bt; root.style.setProperty('--nw-bt', bt); }
+        if (measure.bt !== bt) { measure.bt = bt; [].forEach.call(document.querySelectorAll('.global-bubbles'), function (b) { b.style.setProperty('--nw-bt', bt); }); }   /* only on the bubbles: on the whole page the phone had to restyle every product each time the top bar hid or came back */
     }
-    function setHidden(v) { if (v === hidden) return; hidden = v; hdr.classList.toggle('nw-hide', v); measure(); }
+    function setHidden(v) { if (v === hidden) return; hidden = v; hdr.classList.toggle('nw-hide', v); measure(hh); }   /* it only slides away, its height stays the same */
     function onScroll() {
         if (tick) return; tick = true;
         requestAnimationFrame(function () {

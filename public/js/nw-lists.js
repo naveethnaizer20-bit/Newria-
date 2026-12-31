@@ -7,11 +7,36 @@ Object.assign(window.NW_MORE, window.NW_SITE_LISTS || {});   /* categories the o
     var ids = more[page.id]; if (!ids) return;
     delete more[page.id];
     var have = {}; [].forEach.call(page.querySelectorAll('.product-display-card'), function (c) { have[c.dataset.id] = 1; });
-    var frag = document.createDocumentFragment(), at = NWCard.index();
-    ids.forEach(function (id) { var c = !have[id] && at[id]; if (c) { have[id] = 1; var n = c.cloneNode(true); n.classList.remove('cd-open'); frag.appendChild(n); } });
-    page.appendChild(frag);
+    var at = NWCard.index(), here = Object.keys(have).length, list = [];
+    ids.forEach(function (id) { var c = !have[id] && at[id]; if (c) { have[id] = 1; list.push(c); } });
+    /* a long list opens straight away with its first products; the rest join in small groups while the customer looks at them.
+       Sorting, filtering and going near the end of the page bring in everything at once. */
+    if (here + list.length > 90) { page.__rest = list.splice(Math.max(12, FIRST - here)); }
+    add(page, list);
+    if (page.__rest) go(page, 350);
   }
-  var watch = new MutationObserver(function (changes) { changes.forEach(function (m) { if (m.target.classList.contains('active')) fill(m.target); }); });
+  function go(page, ms) { clearTimeout(page.__go); page.__go = setTimeout(function () { step(page); }, ms); }
+  var FIRST = 36, GROUP = 14;
+  function add(page, list) {
+    var frag = document.createDocumentFragment(), none = page.querySelector(':scope > .pf-none'), n0 = page.querySelectorAll(':scope > .product-display-card').length;
+    list.forEach(function (c, i) { var n = c.cloneNode(true); n.classList.remove('cd-open'); n.__ix = n0 + i; frag.appendChild(n); });
+    if (none) page.insertBefore(frag, none); else page.appendChild(frag);
+  }
+  function finish(page) {
+    var r = page && page.__rest; if (!r) return;
+    delete page.__rest; add(page, r); done(page);
+  }
+  function done(page) { page.dispatchEvent(new CustomEvent('nw:all')); }
+  function step(page) {
+    var r = page.__rest; page.__on = !!r && page.classList.contains('active'); if (!page.__on) return;   /* goes on when the page is opened again */
+    var left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    var near = left < innerHeight * 6;
+    add(page, r.splice(0, GROUP));
+    if (!r.length) { delete page.__rest; page.__on = false; return done(page); }
+    go(page, near ? 12 : window.__nwScrolling ? 90 : 45);
+  }
+  window.NWLists = { finish: finish, waiting: function (page) { return page && page.__rest ? page.__rest.length : 0; } };
+  var watch = new MutationObserver(function (changes) { changes.forEach(function (m) { if (m.target.classList.contains('active')) { if (m.target.__rest) { if (!m.target.__on) go(m.target, 350); } else fill(m.target); } }); });
   Object.keys(more).forEach(function (id) {
     var page = document.getElementById(id); if (!page) return;
     watch.observe(page, { attributes: true, attributeFilter: ['class'] });

@@ -195,6 +195,30 @@ window.NW_STORY_DEFAULT = {
         /* laptop: the list also closes when the mouse leaves the category */
         nav.querySelectorAll('.dn-item').forEach(function (it) { it.addEventListener('mouseleave', function () { if (matchMedia('(hover: hover) and (min-width: 900px)').matches) { it.classList.remove('open'); it.querySelectorAll('.dn-group.dn-open').forEach(function (g) { g.classList.remove('dn-open'); }); } }); });
     }
+    /* phones: the category bar scrolls sideways, and iPhones cut off a list that hangs out of a scrolling bar (it opened but could
+       not be seen). So on phones the open list is shown on the browser's top layer, above the whole page, in the same place.
+       Older phones without that layer: the bar stops being a scrolling box while a list is open. */
+    if (nav) (function () {
+        var phone = matchMedia('(max-width: 899px)'), head = nav.closest('header') || nav, first = null, left = 0;
+        function put(m) { m.style.setProperty('--dn-top', Math.round(head.getBoundingClientRect().bottom) + 'px'); }
+        /* the list stays right under the bar while the page moves; this stops as soon as the list closes */
+        function follow(m) { if (!m.hasAttribute('popover')) return; put(m); requestAnimationFrame(function () { follow(m); }); }
+        function sync() {
+            var live = null;
+            nav.querySelectorAll('.dn-item').forEach(function (it) {
+                var m = it.querySelector('.dn-menu'); if (!m) return;
+                var on = phone.matches && it.classList.contains('open');
+                if (on) live = m;
+                if (!m.showPopover) return;
+                if (on && !m.hasAttribute('popover')) { put(m); m.setAttribute('popover', 'manual'); try { m.showPopover(); follow(m); } catch (e) { m.removeAttribute('popover'); } }
+                else if (!on && m.hasAttribute('popover')) { try { m.hidePopover(); } catch (e) {} m.removeAttribute('popover'); }
+            });
+            if (live && !live.showPopover && !first) { left = nav.scrollLeft; first = nav.querySelector('.dn-item'); nav.classList.add('dn-free'); first.style.marginLeft = -left + 'px'; }
+            else if (!live && first) { nav.classList.remove('dn-free'); first.style.marginLeft = ''; first = null; nav.scrollLeft = left; }
+        }
+        new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        if (phone.addEventListener) phone.addEventListener('change', function () { shut(); sync(); });
+    })();
     /* one handler for taps and clicks. iPhones sometimes skip the click after a tap on a menu that changes on hover,
        so a finger tap is handled when the finger lifts, and the click that may follow it is ignored. */
     function act(t, e) {
@@ -216,6 +240,7 @@ window.NW_STORY_DEFAULT = {
     }
     var tap = null, tapDone = 0;
     document.addEventListener('pointerdown', function (e) {
+        tapDone = 0;   /* a new tap has started, so its click is a real one */
         tap = (e.pointerType === 'mouse' || !nav) ? null : { x: e.clientX, y: e.clientY, t: e.target };
     }, true);
     document.addEventListener('pointerup', function (e) {
@@ -230,7 +255,7 @@ window.NW_STORY_DEFAULT = {
         var t = e.target.closest ? e.target : e.target.parentElement;
         /* the click that follows a finger tap we already handled is ignored, wherever it lands: the list may have
            opened under the finger, and that click must not choose a page in it */
-        if (tapDone && Date.now() - tapDone < 700) { tapDone = 0; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
+        if (tapDone && Date.now() - tapDone < 3000) { tapDone = 0; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); return; }
         if (t.closest('#deskNav .dn-head, #deskNav .dn-link')) {
             if (act(t, e)) { e.preventDefault(); e.stopPropagation(); return; }
         }

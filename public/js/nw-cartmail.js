@@ -27,6 +27,11 @@
     setTimeout(sync, 6000);
 
     var q = new URLSearchParams(location.search), wantCart = q.get('cart') === '1', wantTrack = q.get('track') === '1';
+    if (q.get('go') === 'delivery') {   /* Delivery & Returns, from the policy pages */
+        try { q.delete('go'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } catch (e) { /* old browser */ }
+        if (typeof showPage === 'function') showPage('delivery-page');
+        return;
+    }
     if (!wantCart && !wantTrack) return;
     try { q.delete('cart'); q.delete('track'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { /* old browser */ }
     setTimeout(async function () {

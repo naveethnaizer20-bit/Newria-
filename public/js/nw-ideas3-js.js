@@ -223,11 +223,9 @@
         (setNo === null ? mySet() : Promise.resolve()).then(function () { STICKERS.slice(0, 3).forEach(function (s, i) { g.append(stickerTile(s, function () { oneSticker(i); })); }); });
     }
 
-    /* Free stickers for guests: offered once, on their first visit only */
-    var firstVisit = false;
-    try { if (!localStorage.getItem('nw_visited')) { localStorage.setItem('nw_visited', String(Date.now())); sessionStorage.setItem('nw_first_visit', '1'); } firstVisit = sessionStorage.getItem('nw_first_visit') === '1'; } catch (e) {}
+    /* Free stickers for guests: offered once, from their second visit on. The first visit only has the 10% off tab (js/nw-welcome.js counts the visits) */
     async function guestOffer() {
-        if (!firstVisit || me() || store('nw_stk_offered') || document.getElementById('nwStkOffer')) return;
+        if ((window.nwVisitNo || 1) < 2 || me() || store('nw_stk_offered') || document.getElementById('nwStkOffer')) return;
         if ((wrap && !wrap.hidden) || [].some.call(document.querySelectorAll('#nwScan,#nwOrd'), function (n) { return n.offsetParent !== null; })) { setTimeout(guestOffer, 15000); return; }
         store('nw_stk_offered', Date.now());
         await mySet();
@@ -305,12 +303,9 @@
     var LIVE = { placed: 0.06, confirmed: 0.18, packed: 0.32 };
     var BOXN = 0;
     function parcelSvg() {
-        var id = 'nwbx' + (++BOXN);
-        return '<svg class="trk-box" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a4a1c" stop-opacity=".18"/></linearGradient></defs>' +
-            '<ellipse cx="32" cy="60" rx="25" ry="2.6" fill="#3c1e3c" opacity=".15"/><rect x="9" y="26" width="46" height="32" rx="3" fill="#d8a46d"/><rect x="9" y="26" width="46" height="32" rx="3" fill="url(#' + id + ')"/>' +
-            '<rect x="6" y="18" width="52" height="11" rx="2.5" fill="#e7b885"/><rect x="6" y="27" width="52" height="2" fill="#b47c45" opacity=".55"/><rect x="28.5" y="18" width="7" height="40" fill="#ffb3c1"/><rect x="30.5" y="18" width="1.2" height="40" fill="#fff" opacity=".55"/>' +
-            '<rect x="13" y="40" width="13" height="10" rx="1.5" fill="#fffaf3" stroke="#c99560" stroke-width=".6"/><text x="19.5" y="46.6" text-anchor="middle" font-family="Playfair Display,serif" font-style="italic" font-size="4.6" fill="#1d1d1f">Newria</text>' +
-            '<path d="M39 44 h10 M39 47 h7" stroke="#a36f3c" stroke-width=".9" stroke-linecap="round" opacity=".6"/><g transform="translate(32 18)"><path d="M0 0 C-6 -12 -17 -8 -12 -2 C-9 1 -4 1 0 0 Z" fill="#ff9db5" stroke="#e46d8c" stroke-width="1"/><path d="M0 0 C6 -12 17 -8 12 -2 C9 1 4 1 0 0 Z" fill="#ff9db5" stroke="#e46d8c" stroke-width="1"/><path d="M-2 1 L-7 9 M2 1 L7 9" stroke="#f590a8" stroke-width="2.6" stroke-linecap="round"/><ellipse rx="3.4" ry="3" fill="#e46d8c"/><ellipse cx="-1" cy="-1" rx="1.2" ry=".8" fill="#fff" opacity=".6"/></g></svg>';
+        /* a plain white paper bag with the Newria logo (the same letters and pink drop as the logo at the top of the page), standing on the ground beside the paw.
+           Each @ becomes this bag's own number, so several orders on one page never mix up their colours */
+        return '<svg class="trk-box" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="@bf" x1="0" x2="1" y2=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="0.7" stop-color="#ffffff"/><stop offset="1" stop-color="#f6f3f4"/></linearGradient><linearGradient id="@bl" x1="0" x2="1"><stop offset="0" stop-color="#d9d1d5"/><stop offset="1" stop-color="#c9c0c5"/></linearGradient><linearGradient id="@br" x1="0" x2="1"><stop offset="0" stop-color="#e9e3e6"/><stop offset="1" stop-color="#dcd4d8"/></linearGradient><linearGradient id="@bi" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#cfc6ca"/><stop offset="1" stop-color="#a99fa4"/></linearGradient><linearGradient id="@bb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8d8087" stop-opacity="0"/><stop offset="1" stop-color="#8d8087" stop-opacity="0.22"/></linearGradient><linearGradient id="@be" x1="0" x2="1"><stop offset="0" stop-color="#8d8087" stop-opacity="0.14"/><stop offset="0.07" stop-color="#8d8087" stop-opacity="0"/><stop offset="0.93" stop-color="#8d8087" stop-opacity="0"/><stop offset="1" stop-color="#8d8087" stop-opacity="0.12"/></linearGradient><linearGradient id="@bt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f3eef0"/></linearGradient><filter id="@bs" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="@bh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1"/></filter></defs><path d="M14 119 L92 125 L124 114 L104 107 Z" fill="#3c1e3c" opacity=".34" filter="url(#@bs)"/><path d="M12 36 L34 29 L114 32 L92 39 Z" fill="url(#@bi)"/><path d="M34 29 L114 32 L112.5 34 L36 31.5 Z" fill="#ffffff"/><path d="M55 35 C53 -1 87 0 85 36.5" fill="none" stroke="#b96f83" stroke-width="4.2" stroke-linecap="round"/><path d="M55 35 C53 -1 87 0 85 36.5" fill="none" stroke="#d98ea0" stroke-width="3.3" stroke-linecap="round"/><path d="M55 35 C53 -1 87 0 85 36.5" fill="none" stroke="#eab3c0" stroke-width="1.9" stroke-dasharray="1 1.3" opacity=".5"/><path d="M20 37 L27 25 L36 32 L44 21 L54 31 L64 23 L72 33 L82 25 L90 36 L92 39 L12 36 Z" fill="#ffe3e9"/><path d="M27 25 L32 37 M44 21 L46 37.5 M64 23 L62 38.5 M82 25 L78 39" stroke="#f2bcc8" stroke-width=".8" fill="none"/><path d="M36 32 L40 37.3 L46 37.6 L44 21 Z M54 31 L56 38 L62 38.5 L64 23 Z" fill="#ffd0da" opacity=".7"/><path d="M92 39 L103 35.5 L101.5 88 L90 122 Z" fill="url(#@bl)"/><path d="M103 35.5 L114 32 L110 113 L101.5 88 Z" fill="url(#@br)"/><path d="M101.5 88 L110 113 L90 122 Z" fill="#d9d1d5"/><path d="M12 36 L92 39 L90 122 L16 119.5 Z" fill="url(#@bf)"/><g transform="matrix(.56 .02 0 .56 22.5 88)" fill="#1d1d1f" font-family="Playfair Display,serif" font-style="italic" font-weight="400" font-size="34"><text x="0">N</text><text x="26.2">e</text><text x="39.8" font-size="36">w</text><text x="63.5">r</text><text x="78.9">ı</text><text x="89.2">a</text><path d="M85.5 -32.4 C88 -29.4 90 -27.8 90 -24.9 A4.5 4.5 0 0 1 81 -24.9 C81 -27.8 83 -29.4 85.5 -32.4 Z" fill="#ffb3c1"/></g><path d="M35.5 45 C33.5 8 70 9 68 47" transform="translate(1.6 2.4)" fill="none" stroke="#5a3c4a" stroke-width="3" opacity=".13" filter="url(#@bh)"/><ellipse cx="35.5" cy="43" rx="3.3" ry="3.5" fill="#bfb4ba"/><ellipse cx="35.5" cy="43" rx="2.7" ry="2.9" fill="#f4eff1"/><ellipse cx="35.5" cy="43" rx="1.7" ry="1.9" fill="#8f838a"/><ellipse cx="68" cy="44.2" rx="3.3" ry="3.5" fill="#bfb4ba"/><ellipse cx="68" cy="44.2" rx="2.7" ry="2.9" fill="#f4eff1"/><ellipse cx="68" cy="44.2" rx="1.7" ry="1.9" fill="#8f838a"/><path d="M35.5 43 C33.5 4 70 5 68 44.7" fill="none" stroke="#d97f95" stroke-width="4.2" stroke-linecap="round"/><path d="M35.5 43 C33.5 4 70 5 68 44.7" fill="none" stroke="#f3a2b4" stroke-width="3.3" stroke-linecap="round"/><path d="M35.5 43 C33.5 4 70 5 68 44.7" fill="none" stroke="#ffd3dc" stroke-width="1.9" stroke-dasharray="1 1.3" opacity=".5"/></svg>'.replace(/@/g, 'nwbx' + (++BOXN));
     }
     function addWorkDays(t, n) { var d = new Date(t); while (n > 0) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w !== 0 && w !== 6) n--; } return d; }
     function bez(t) { var a = [20, 120], b = [120, 128], c = [180, 34], d = [300, 30], u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]; }
@@ -1142,7 +1137,7 @@
         return p || null;
     }
     function nightCard() {
-        if (!nightOn || document.getElementById('nwNightCard') || adm()) return;
+        if (!nightOn || !me() || document.getElementById('nwNightCard') || adm()) return;   /* only for customers who are logged in */
         if (document.querySelector('#nwx:not([hidden]), #nwStkOffer, #nwAiBox:not([hidden])')) return;
         var k = nightKey(), seen = store('nw_night_card');
         if (seen && seen.k === k && (seen.done || Date.now() < (seen.again || 0) || !seen.again)) return;
@@ -1153,7 +1148,7 @@
         more.onclick = function () { var on = c.classList.toggle('open'); more.textContent = on ? 'Hide routine ▴' : 'Show my routine ▾'; more.setAttribute('aria-expanded', String(on)); }; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Night routine');
         var x = el('button', 'nt-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = function () { store('nw_night_card', { k: k }); c.remove(); };
         var topR = el('div', 'nt-top'), t = el('div'), hh = h % 12 || 12;
-        t.append(el('b', '', 'It’s ' + hh + ':' + mm + (h >= 12 ? ' pm' : ' am') + '… sleepy time 🌙'),
+        t.append(el('b', '', 'It’s ' + hh + ':' + mm + (h >= 12 ? ' pm' : ' am') + '… sleepy time\u00a0🌙'),
             el('small', '', maskNight ? 'Your night routine is ready. Tonight is a mask night in your calendar.' : (q && q.pm && q.pm.length ? 'Your night routine is ready.' : 'Don’t skip your night routine! A quick one:')));
         topR.append(catPic('yawn', 40), t); c.append(x, topR, more);
         var ol = el('ol'), steps = q && q.pm && q.pm.length ? q.pm.slice(0, 5).map(function (s) { return [s.n.split(' · ')[0], s.b]; }) : [['Cleanse', 'Oil first if you wore sunscreen'], ['Tone', 'A gentle, hydrating toner'], ['Moisturise', 'A cream to lock it all in']];
@@ -1170,8 +1165,18 @@
         var later = el('button', 'nt-later', 'Remind me in 30 min'); later.type = 'button';
         later.onclick = function () { store('nw_night_card', { k: k, again: Date.now() + 30 * 60e3 }); c.remove(); };
         bt.append(done, later); c.append(bt);
-        document.body.append(c);
+        document.body.append(c); nightPlace(); setTimeout(nightPlace, 400);
     }
+    /* the card sits in the right corner, just under the search bar and the white category line (or under the top bar on other pages) */
+    var npT = 0;
+    function nightPlace() {
+        var c = document.getElementById('nwNightCard'), h = document.querySelector('body>header'); if (!c || !h) return;
+        var y = h.classList.contains('nw-hide') ? 0 : Math.max(0, h.getBoundingClientRect().bottom), t = Math.round(y + 10) + 'px';
+        if (c.style.top !== t) c.style.top = t;
+    }
+    ['scroll', 'resize'].forEach(function (e) { addEventListener(e, function () { if (npT || !document.getElementById('nwNightCard')) return; npT = setTimeout(function () { npT = 0; nightPlace(); }, 320); }, { passive: true }); });
+    if (document.querySelector('body>header') && window.MutationObserver) new MutationObserver(function () { nightPlace(); setTimeout(nightPlace, 320); }).observe(document.querySelector('body>header'), { attributes: true, attributeFilter: ['class'] });
+    if (document.querySelector('body>header') && window.ResizeObserver) new ResizeObserver(function () { nightPlace(); }).observe(document.querySelector('body>header'));   /* another page has a shorter top bar */
     function nightTick() { nightLook(); if (nightOn) nightCard(); }
 
 
@@ -1746,6 +1751,7 @@
         r.messages.forEach(function (m) {
             var c = el('div', 'x-card ad-rep'), msg = el('p', 'ad-sub');
             c.append(el('b', '', m.name), el('small', '', aWhen(m.at) + ' · reported ' + m.reports + (m.reports === 1 ? ' time' : ' times')), el('p', 'ad-quote', m.text || '(photo)'));
+            if (m.image) { var ph = el('img'); ph.src = m.image; ph.alt = 'Reported photo'; ph.style.cssText = 'display:block;max-width:100%;max-height:220px;border-radius:12px;margin:8px 0'; c.append(ph); }
             var row = el('div', 'nwx-btns');
             row.append(btn('Keep it', async function () { await api('admin', { action: 'dismiss', id: m.id }); c.remove(); }, 'alt'));
             if (r.owner) {

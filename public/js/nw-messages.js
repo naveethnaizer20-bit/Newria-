@@ -65,9 +65,9 @@
         top.append(back);
         list = el('div', 'nwm-list');
         form = el('form', 'nwm-form'); form.noValidate = true;
-        var n = field('name', 'Name', 'Your name', 'text'); f.name.maxLength = 60; f.name.autocomplete = 'name';
-        var m = field('email', 'Email', 'Your email address', 'email'); f.email.maxLength = 120; f.email.autocomplete = 'email'; f.email.required = true;
-        var p = field('phone', 'Phone number', '07X XXX XXXX', 'tel'); f.phone.maxLength = 20; f.phone.autocomplete = 'tel';
+        var n = field('name', 'Name', '', 'text'); f.name.maxLength = 60; f.name.autocomplete = 'name';
+        var m = field('email', 'Email', '', 'email'); f.email.maxLength = 120; f.email.autocomplete = 'email'; f.email.required = true;
+        var p = field('phone', 'Phone number', '', 'tel'); f.phone.maxLength = 20; f.phone.autocomplete = 'tel';
         f.phone.inputMode = 'tel'; f.phone.addEventListener('input', function () { if (typeof formatAcctPhone === 'function') formatAcctPhone(f.phone); });   /* spaced and limited to the right number of digits */
         /* what it is about: soft pills to tap */
         var sw = el('div', 'nwm-field nwm-about'); sw.append(el('small', '', 'What is it about?'));

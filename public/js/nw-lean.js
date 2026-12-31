@@ -46,13 +46,15 @@
     function lz(pg) { return pg.getElementsByClassName('nw-lz'); }
     function near(pg) {
         var h = innerHeight || 800, list = [].slice.call(lz(pg)), want = [];
-        for (var i = 0; i < list.length; i++) { var r = list[i].getBoundingClientRect(); if (!r.height) continue; if (r.top >= 2 * h) break; if (r.bottom > -h) want.push(list[i]); }
-        want.forEach(build); return want.length;
+        for (var i = 0; i < list.length; i++) { var r = list[i].getBoundingClientRect(); if (!r.height) continue; if (r.top >= 2 * h) break; if (r.bottom > -h) { list[i].__far = r.top > h * 1.35 || r.bottom < 0; want.push(list[i]); } }
+        /* the ones about to be seen straight away, the ones further on a few at a time so no single moment gets heavy */
+        var n = 0; want.forEach(function (c, i) { if (c.__far && n >= 4) return; n++; build(c); });
+        return want.length;
     }
     function rest() {
         clearTimeout(job); job = 0;
         var pg = document.querySelector('.page.active'); if (!pg) return;
-        if (lz(pg).length > SHORT) return;
+        if (lz(pg).length > SHORT) { if (near(pg)) job = setTimeout(rest, 40); return; }
         var list = lz(pg), end = performance.now() + 7;
         if (window.__nwScrolling) near(pg);
         else while (list.length && performance.now() < end) build(list[0]);

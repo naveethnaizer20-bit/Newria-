@@ -1,4 +1,17 @@
-/* 10% off welcome tab: a small "10% OFF" tab on the left side of the screen for customers who are not logged in.
+/* which visit this is on this device: 1 on the first one, 2 on the next... (a visit is one browser session) */
+(function () {
+    var n = 1;
+    try {
+        n = Number(sessionStorage.getItem('nw_visit_no')) || 0;
+        if (!n) {
+            n = (Number(localStorage.getItem('nw_visits')) || (localStorage.getItem('nw_visited') ? 1 : 0)) + 1;
+            localStorage.setItem('nw_visits', String(n)); if (!localStorage.getItem('nw_visited')) localStorage.setItem('nw_visited', String(Date.now()));
+            sessionStorage.setItem('nw_visit_no', String(n));
+        }
+    } catch (e) { n = 1; /* private browsing */ }
+    window.nwVisitNo = n;
+})();
+/* 10% off welcome tab, on a new customer's first visit only: a small "10% OFF" tab on the left side of the screen for customers who are not logged in.
    Only tapping the tab opens the poster. The × on the tab hides it for 7 days. Logged in customers never see it. */
 (function () {
     'use strict';
@@ -41,7 +54,7 @@
     function sync() {
         if (!tab) return;
         var a = document.querySelector('main.page.active'), id = a ? a.id : '';
-        var hide = !!me() || off() || /^(checkout|order-confirmation|account-)/.test(id);
+        var hide = window.nwVisitNo > 1 || !!me() || off() || /^(checkout|order-confirmation|account-)/.test(id);
         tab.hidden = hide; if (hide) close();
     }
     function start() { build(); setTimeout(function () { sync(); setInterval(sync, 1500); }, 3000); }

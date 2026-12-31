@@ -103,6 +103,7 @@
 
     function guide(steps) { var ol = el('ol', 'x-guide'); steps.forEach(function (s) { ol.append(el('li', '', s)); }); return ol; }
     function backToScanner(after) {
+        after.classList.add('x-main');   /* the same size as the Back button */
         if (!window.__nwFromScan) return; window.__nwFromScan = 0;
         var bk = btn('Back', function () { close(); if (window.NewriaScanner) NewriaScanner.open(); }, 'alt x-back'); after.after(bk);   /* just under the main button, inside the white card */
     }

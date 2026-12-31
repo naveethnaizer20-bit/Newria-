@@ -160,7 +160,7 @@
             var row = el('div', 'nwc-row'), bub = el('div', 'nwc-bub');
             var nm = el('span', 'nwc-nm', m.name || 'Newria Admin'); bub.append(nm);
             if (m.badges && m.badges.badges && m.badges.badges.length && window.NewriaBadgeChip) nm.append(window.NewriaBadgeChip(m.name, m.badges));
-            if (/^(https:|data:image|\/api\/community\?img=)/.test(m.image || '')) { var im = el('img', 'nwc-img'); im.src = m.image; im.alt = 'Photo shared by ' + (m.name || 'Newria Admin'); im.loading = 'lazy'; bub.append(im); }
+            if (/^(https:|data:image|\/api\/community\?img=)/.test(m.image || '')) { var im = el('img', 'nwc-img'); im.src = m.image; im.alt = 'Photo shared by ' + (m.name || 'Newria Admin'); if (stick && m === msgs[msgs.length - 1]) im.onload = function () { list.scrollTop = list.scrollHeight; }; else im.loading = 'lazy'; bub.append(im); }
             if (m.text) bub.append(el('div', 'nwc-tx', m.text));
             bub.append(el('span', 'nwc-tm', when(m.at)));
             if (!m.pinned && !preview && user && (m.mine || user.role === 'owner')) {
@@ -211,10 +211,10 @@
         input.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); post(); } };
         input.oninput = function () { errEl.textContent = ''; };
         goBtn = el('button', 'nwc-go'); goBtn.type = 'button'; goBtn.setAttribute('aria-label', 'Send message'); goBtn.innerHTML = SEND; goBtn.onclick = post;
-        if (customer) {   /* customers send text only: questions about products, delivery, orders or the website */
-            input.maxLength = 300; input.placeholder = 'Ask about products';
-            row.append(input, goBtn); comp.append(errEl, row);
-            comp.append(el('p', 'nwc-rule', 'Please keep messages about Newria. Messages are checked before they appear.'));
+        if (customer) {   /* customers send questions and photos: the server checks both before they appear (community.js) */
+            input.maxLength = 300; input.placeholder = 'Ask about products'; ph.setAttribute('aria-label', 'Add a photo');
+            row.append(ph, input, goBtn); comp.append(errEl, pvEl, row, fileInp);
+            comp.append(el('p', 'nwc-rule', 'Please keep messages about Newria. Messages and photos are checked before they appear.'));
             return;
         }
         row.append(ph, input, goBtn); comp.append(errEl, pvEl, row, fileInp);
@@ -237,13 +237,14 @@
         n.append(t); comp.append(n);
     }
     function readImage(f) {
+        if (sending) return;
         errEl.textContent = '';
         if (!/^image\//.test(f.type)) { errEl.textContent = 'Please choose an image file.'; return; }
         var url = URL.createObjectURL(f), im = new Image();
         im.onload = function () {
-            var k = Math.min(1, 1080 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-            pendingImg = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+            var team = isAdmin(user), k = Math.min(1, (team ? 1080 : 960) / Math.max(im.width, im.height)), c = document.createElement('canvas');
+            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+            pendingImg = c.toDataURL('image/jpeg', team ? 0.82 : 0.76); URL.revokeObjectURL(url);
             pvEl.className = 'nwc-pv'; pvEl.hidden = false; pvEl.replaceChildren();
             var pi = document.createElement('img'); pi.src = pendingImg; pi.alt = 'Photo to send';
             var rm = el('button', '', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove photo'); rm.onclick = function () { pendingImg = ''; pvEl.hidden = true; pvEl.replaceChildren(); };
@@ -258,15 +259,14 @@
         if (!text && !pendingImg) return;
         if (!user) return;
         var team = isAdmin(user);
-        if (!team && !text) return;
         sending = true; goBtn.disabled = true;
         var m;
-        if (preview) m = { id: 'p' + Date.now(), name: team ? 'Newria Admin' : fname(user), team: team, mine: true, text: text, image: team ? pendingImg : '', at: Date.now() };
+        if (preview) m = { id: 'p' + Date.now(), name: team ? 'Newria Admin' : fname(user), team: team, mine: true, text: text, image: pendingImg, at: Date.now() };
         else {
-            if (!team) errEl.textContent = 'Checking your message…';
-            var r = await acctApi('community', { action: 'post', text: text, image: team ? pendingImg : '' });
+            if (!team) errEl.textContent = pendingImg ? 'Checking your photo…' : 'Checking your message…';
+            var r = await acctApi('community', { action: 'post', text: text, image: pendingImg });
             errEl.textContent = '';
-            if (!(r._json && r.ok)) { errEl.textContent = r.error || 'Could not send your message. Please try again.'; sending = false; goBtn.disabled = false; return; }
+            if (!(r._json && r.ok)) { errEl.textContent = r.error || 'Could not send your message. Please try again.'; if (r.status === 422 && pendingImg) { pendingImg = ''; pvEl.hidden = true; pvEl.replaceChildren(); } sending = false; goBtn.disabled = false; return; }
             m = r.message || { id: 'p' + Date.now(), name: 'Newria Admin', text: text, image: pendingImg, at: Date.now() };
         }
         msgs.push(m); input.value = ''; pendingImg = ''; pvEl.hidden = true; pvEl.replaceChildren();

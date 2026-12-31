@@ -203,7 +203,7 @@
         r = root.getBoundingClientRect();
         root.style.setProperty('--nwb-x', (-r.left / k) + 'px');
     }
-    edge(); window.addEventListener('resize', edge); window.addEventListener('load', edge);
+    requestAnimationFrame(edge); window.addEventListener('resize', edge); window.addEventListener('load', edge);
     setTimeout(edge, 600);
     var homePg = document.getElementById('home');
     if (homePg && window.MutationObserver) new MutationObserver(function () { if (homePg.classList.contains('active')) requestAnimationFrame(edge); }).observe(homePg, { attributes: true, attributeFilter: ['class'] });
