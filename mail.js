@@ -36,7 +36,8 @@ const SUBJECT = { placed: 'We received your order', confirmed: 'Your order is co
 function order(o, kind) {
   if (!SUBJECT[kind]) return;
   const first = clean(String((o.shipping || {}).name || '').split(' ')[0], 30);
-  const lines = ['Hi ' + (first || 'there') + ',', SUBJECT[kind] + '. Order number: ' + o.no];
+  const wait = kind === 'placed' && require('./notify').isPending(o);   /* bank transfer, not paid yet */
+  const lines = ['Hi ' + (first || 'there') + ',', (wait ? 'Your order is pending' : SUBJECT[kind]) + '. Order number: ' + o.no];
   if (kind === 'placed') {
     lines.push('E-RECEIPT', 'Date: ' + new Date(o.at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Colombo' }), 'Payment: ' + ({ cod: 'Cash on delivery', bank: 'Bank transfer', card: 'Card', koko: 'Koko', mintpay: 'Mintpay', payzy: 'Payzy', voucher: 'Gift voucher' }[o.method] || clean(o.method, 20)));
     (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160) + ' = ' + money(i.price * i.qty)));
@@ -69,14 +70,15 @@ function order(o, kind) {
     if (kind === 'placed') { let shop = {}; try { shop = require('./control').settings(); } catch (x) {} html = require('./emails').receipt(base, o, first, extra, { email: shop.email || 'newria.lk@gmail.com', whatsapp: shop.whatsapp }); }
     else html = require('./emails').order(base, o, kind, first, extra);
   } catch (e) { console.error('Order email look:', e.message); }
-  send(to, (kind === 'placed' ? 'Your Newria receipt' : SUBJECT[kind]) + ' ' + o.no, lines, undefined, html);
+  send(to, (wait ? 'Your Newria order is pending' : kind === 'placed' ? 'Your Newria receipt' : SUBJECT[kind]) + ' ' + o.no, lines, undefined, html);
 }
 
 /* the new order email to the shop */
 function ownerOrder(o) {
   if (!underDaily('shop-orders', 200)) return;
   const s = o.shipping || {};
-  const lines = ['New order ' + o.no + (o.test ? ' (test order)' : ''), 'Payment: ' + (o.method === 'cod' ? 'Cash on delivery' : o.method === 'bank' ? 'Bank transfer' : clean(o.method, 20))];
+  const wait = require('./notify').isPending(o);   /* a bank transfer is not an order until its payment is confirmed */
+  const lines = [(wait ? 'Bank transfer waiting for payment ' : 'New order ') + o.no + (o.test ? ' (test order)' : ''), 'Payment: ' + (o.method === 'cod' ? 'Cash on delivery' : o.method === 'bank' ? 'Bank transfer' : clean(o.method, 20))];
   (o.items || []).forEach(i => lines.push(i.qty + ' × ' + clean((i.brand ? i.brand + ' ' : '') + i.name, 160) + ' @ ' + money(i.price)));
   lines.push('Subtotal: ' + money(o.subtotal), 'Discount: ' + (o.discount ? money(o.discount) + ' (' + clean(o.discountCode, 30) + ')' : 'None'), 'Points used: ' + (o.points || 'None'),
     'Delivery: ' + (o.delivery ? money(o.delivery) : 'Free'), 'Gift wrap: ' + (o.gift && o.gift.fee ? money(o.gift.fee) : 'None'), (o.voucher && o.voucher.amount ? 'Paid with gift voucher ' + o.voucher.code + ': ' + money(o.voucher.amount) : 'Gift voucher: None'), 'Total: ' + money(o.total),
@@ -84,7 +86,7 @@ function ownerOrder(o) {
     'Customer: ' + clean(s.name, 100), 'Phone: ' + clean(s.phone, 30), 'Email: ' + (isEmail(s.email) ? s.email : 'not given'),
     'Address: ' + clean([s.address1, s.address2, s.city, s.district, s.postal].filter(Boolean).join(', '), 500), 'Customer note: ' + (clean(s.notes, 300) || 'None'));
   if (o.checkNote) lines.push('Please check: ' + String(o.checkNote).replace(/[<>]/g, ' '));
-  send(owner, 'New order ' + o.no + ' - ' + money(o.total), lines, false);
+  send(owner, (wait ? 'Waiting for payment ' : 'New order ') + o.no + ' - ' + money(o.total), lines, false);
 }
 
 module.exports = {

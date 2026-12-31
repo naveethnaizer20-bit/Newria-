@@ -45,7 +45,7 @@ function products() {
 function boughtIt(user, key) {
   try {
     const orders = require('./orders').read().orders, em = String(user.email || '').toLowerCase();
-    return orders.some(o => (o.userId === String(user.id) || (em && o.email === em)) && o.status !== 'cancelled' &&
+    return orders.some(o => (o.userId === String(user.id) || (em && o.email === em)) && o.status !== 'cancelled' && !require('./notify').isPending(o) &&
       (o.items || []).some(i => edits.alias(norm(i.brand + String(i.name).split(' · ')[0])) === key));
   } catch (e) { return false; }
 }

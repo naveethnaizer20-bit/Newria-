@@ -164,7 +164,7 @@ async function runChecks() {
   /* Shop checker */
   try {
     const orders = (readJson(path.join(DATA_DIR, 'orders.json')).data || {}).orders || [];
-    const old = orders.filter(o => o.status === 'placed' && Date.now() - o.at > 24 * 3600e3);
+    const old = orders.filter(o => o.status === 'placed' && !require('./notify').isPending(o) && Date.now() - o.at > 24 * 3600e3);
     if (old.length) add(found, 'orders-waiting', 'Shop checker', 'Orders (Manage orders)', old.length + (old.length > 1 ? ' orders have' : ' order has') + ' been waiting for more than a day without being confirmed: ' + old.slice(0, 6).map(o => o.no).join(', ') + '.', 'Customers see these as "Order placed" with no progress.', 'Sign in as admin > My profile > Manage orders and update their status.', 'notice');
     const st = readJson(path.join(DATA_DIR, 'stock.json')).data || {}, stock = st.stock || {}, wait = st.wait || {};
     const back = Object.keys(wait).filter(k => (wait[k] || []).length && stock[k] > 0);

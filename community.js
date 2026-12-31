@@ -2,7 +2,7 @@
 /**
  * Newria Community channel.  POST /api/community
  *   { action: 'list' }                         anyone (guests can read)  -> { messages: [...] }
- *   { action: 'post', text, image }            admins (text and photos); customers (text only, checked by Newria AI first) -> { message }
+ *   { action: 'post', text, image }            admins (text and photos); customers (text and photos, both checked by Newria AI first) -> { message }
  *   { action: 'delete', id }                   the writer or an admin
  *   { action: 'react', id, emoji, on }         logged-in customers       -> { reactions }
  * Admins = emails in the ADMIN_EMAILS setting (falls back to NOTIFY_EMAIL, then newria.lk@gmail.com).
@@ -17,6 +17,8 @@ const FILE = path.join(DATA_DIR, 'community.json');
 const roles = require('./roles');
 const isAdmin = roles.isAdmin;   /* owner or staff (see roles.js) */
 const MAX_MESSAGES = 200;
+const MAX_PHOTOS = 60;   /* customer photos kept in the channel: the oldest customer photo messages leave first so the channel stays quick */
+const PIC = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const { check } = require('./moderate');   // Newria AI checks customer messages before they appear (see moderate.js)
 const recent = new Map();                  // customer uid -> times of recent messages (stops flooding)
 
@@ -68,20 +70,24 @@ module.exports = async function handleCommunity(req, res, user, accounts) {
 
     if (action === 'post' && !isAdmin(user)) {
       const text = String(body.text || '').replace(/\s+/g, ' ').trim();
-      if (!text) return send(res, 400, { error: 'Write a message first.' });
+      const given = typeof body.image === 'string' ? body.image : '';
+      if (given && (!PIC.test(given) || !/^\/9j\//.test(given.slice(23)))) return send(res, 400, { error: 'That photo could not be read. Please choose another one.' });
+      if (given.length > 9e5) return send(res, 413, { error: 'That photo is too large. Please choose a smaller one.' });
+      if (!text && !given) return send(res, 400, { error: 'Write a message or add a photo first.' });
       if (text.length > 300) return send(res, 400, { error: 'Please keep your message under 300 characters.' });
       const now = Date.now(), times = (recent.get(uid) || []).filter(t => now - t < 60e3);
       if (times.length >= 4) return send(res, 429, { error: 'You are sending messages too quickly. Please wait a minute.' });
       const d0 = read(), last = d0.messages.filter(x => x.uid === uid).pop();
-      if (last && last.text.toLowerCase() === text.toLowerCase()) return send(res, 400, { error: 'You already sent this message.' });
-      const v = await check('community', { text });
-      if (v.ok === false) { require('./notify').rejected(uid, 'Your community message', v.reason); return send(res, 422, { error: v.reason }); }
-      if (v.ok === null) return send(res, 503, { error: 'We could not check your message right now. Please try again in a minute.' });
+      if (text && last && !given && !last.image && last.text.toLowerCase() === text.toLowerCase()) return send(res, 400, { error: 'You already sent this message.' });
+      const v = await check(given ? 'communityPhoto' : 'community', { text, image: given });
+      if (v.ok === false) { require('./notify').rejected(uid, given ? 'Your community photo' : 'Your community message', v.reason); return send(res, 422, { error: v.reason }); }
+      if (v.ok === null) return send(res, 503, { error: 'We could not check your ' + (given ? 'photo' : 'message') + ' right now. Please try again in a minute.' });
       times.push(now); recent.set(uid, times);
       const parts = String(user.name || user.firstName || 'Customer').trim().split(/\s+/);
       const d = read();
-      const m = { id: crypto.randomUUID(), uid, name: parts[0] + (parts[1] ? ' ' + parts[1][0].toUpperCase() + '.' : ''), text, image: '', at: now, reacts: {} };
+      const m = { id: crypto.randomUUID(), uid, name: parts[0] + (parts[1] ? ' ' + parts[1][0].toUpperCase() + '.' : ''), text, image: given, at: now, reacts: {} };
       d.messages = d.messages.concat(m).slice(-MAX_MESSAGES);
+      if (given) { const old = d.messages.filter(x => x.uid && x.image).slice(0, -MAX_PHOTOS); if (old.length) d.messages = d.messages.filter(x => !old.includes(x)); }
       write(d);
       return send(res, 200, { ok: true, message: view(m, uid, users()) });
     }

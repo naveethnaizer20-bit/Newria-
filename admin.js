@@ -48,6 +48,7 @@ function readBody(req) {
   });
 }
 const orders = () => (rj('orders.json', { orders: [] }).orders || []);
+const waiting = o => require('./notify').isPending(o);   /* bank transfers that are not paid yet do not count as orders */
 const loyalty = () => rj('loyalty.json', { users: {} }).users || {};
 const prefs = () => rj('prefs.json', { users: {} }).users || {};
 
@@ -73,7 +74,7 @@ module.exports = async function admin(req, res, user, host) {
     if (a === 'me') return send(res, 200, { role: roles.role(user) });
 
     if (a === 'insights') {
-      const now = Date.now(), m = month(now), list = orders().filter(o => !o.test), live = list.filter(o => o.status !== 'cancelled');
+      const now = Date.now(), m = month(now), list = orders().filter(o => !waiting(o) && !o.test), live = list.filter(o => o.status !== 'cancelled');
       const thisM = live.filter(o => month(o.at) === m && o.kind !== 'voucher');   /* gift voucher purchases are not sales until the voucher is spent */
       const byCust = {}; live.forEach(o => { const k = o.userId || o.email || digits(o.phone); if (k) byCust[k] = (byCust[k] || 0) + 1; });
       const bud = rj('buddy.json', { users: {} }).users || {};
@@ -98,7 +99,7 @@ module.exports = async function admin(req, res, user, host) {
     }
 
     if (a === 'visitors') {   /* the Visitors card: cookie free daily totals (see visits.js) */
-      const live = orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
+      const live = orders().filter(o => !waiting(o) && !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
       return send(res, 200, Object.assign({ ok: true }, require('./visits').report(b.days, live)));
     }
 
@@ -136,7 +137,7 @@ module.exports = async function admin(req, res, user, host) {
 
     if (a === 'reports') {
       const list = (require('./community').read().messages || []).filter(m => m.uid && (m.reports || []).length)
-        .map(m => ({ id: m.id, name: m.name, text: m.text, at: m.at, reports: m.reports.length, why: m.reportWhy || '', hidden: roles.badgesHidden(m.uid), blocked: roles.isBlocked(m.uid) }));
+        .map(m => ({ id: m.id, name: m.name, text: m.text, image: m.image ? '/api/community?img=' + encodeURIComponent(m.id) : '', at: m.at, reports: m.reports.length, why: m.reportWhy || '', hidden: roles.badgesHidden(m.uid), blocked: roles.isBlocked(m.uid) }));
       return send(res, 200, { messages: list, owner });
     }
     if (a === 'dismiss') {
@@ -182,7 +183,7 @@ module.exports = async function admin(req, res, user, host) {
         delivery: { colombo: (c.fees || {}).colombo || 0, other: (c.fees || {}).other || 0, freeOver: c.freeOver || 10000 }, codes: c.codes || {} }, s) });
     }
     if (a === 'salesReport') {   /* monthly sales report: best sellers, slow movers, repeat customers, shared accounts */
-      const all = orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
+      const all = orders().filter(o => !waiting(o) && !o.test && o.status !== 'cancelled' && o.kind !== 'voucher');
       const months = [...new Set(all.map(o => month(o.at)))].sort().reverse();
       const m = /^\d{4}-\d{2}$/.test(String(b.month || '')) ? b.month : (months[0] || month(Date.now()));
       const inM = all.filter(o => month(o.at) === m);
@@ -221,7 +222,7 @@ module.exports = async function admin(req, res, user, host) {
       const by = {}; list.forEach(x => { by[x.d] = x; });
       const cost = rj('costs.json', { per: {} }).per || {}, c = require('./orders').catalog(), lup = require('./orders').listUnitPrice;
       const base = n => String(n || '').split(' · ')[0];
-      orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher').forEach(o => {
+      orders().filter(o => !waiting(o) && !o.test && o.status !== 'cancelled' && o.kind !== 'voucher').forEach(o => {
         const x = by[day(o.at)]; if (!x) return;
         x.n++; x.sales += (o.total || 0) + (o.voucher ? o.voucher.amount : 0);
         const items = o.items || [], rev = items.reduce((t, i) => t + i.price * i.qty, 0); if (!rev) return;
@@ -256,7 +257,7 @@ module.exports = async function admin(req, res, user, host) {
         control.log(user.email, 'Saved cost prices');
       }
       const per = rj('costs.json', { per: {} }).per || {}, since = Date.now() - 365 * 864e5;
-      orders().filter(o => !o.test && o.status !== 'cancelled' && o.kind !== 'voucher' && o.at >= since).forEach(o => (o.items || []).forEach(i => { const p = prods[norm((i.brand || '') + String(i.name || '').split(' · ')[0])]; if (p) p.sold += i.qty; }));
+      orders().filter(o => !waiting(o) && !o.test && o.status !== 'cancelled' && o.kind !== 'voucher' && o.at >= since).forEach(o => (o.items || []).forEach(i => { const p = prods[norm((i.brand || '') + String(i.name || '').split(' · ')[0])]; if (p) p.sold += i.qty; }));
       const list = Object.values(prods).sort((x, y) => y.sold - x.sold || x.name.localeCompare(y.name)).map(p => Object.assign(p, { cost: per[p.key] || 0 }));
       return send(res, 200, { ok: true, list });
     }

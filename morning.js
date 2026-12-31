@@ -21,10 +21,10 @@ const money = n => 'LKR ' + Math.round(Number(n) || 0).toLocaleString('en-US');
 
 function build() {
   const now = Date.now(), orders = (rj(path.join(DATA_DIR, 'orders.json'), {}).orders || []).filter(o => !o.test);
-  const fresh = orders.filter(o => now - o.at < 864e5 && o.status !== 'cancelled' && o.kind !== 'voucher');
+  const fresh = orders.filter(o => now - o.at < 864e5 && o.status !== 'cancelled' && o.kind !== 'voucher' && !require('./notify').isPending(o));
   const bankWait = orders.filter(o => o.method === 'bank' && !o.paid && o.status !== 'cancelled');
   const slips = bankWait.filter(o => o.slips && o.slips.length);
-  const toSend = orders.filter(o => o.kind !== 'voucher' && (o.status === 'placed' || o.status === 'confirmed' || o.status === 'packed'));
+  const toSend = orders.filter(o => o.kind !== 'voucher' && !require('./notify').isPending(o) && (o.status === 'placed' || o.status === 'confirmed' || o.status === 'packed'));
   const requests = orders.filter(o => o.request && o.request.state === 'open');
   const st = rj(path.join(DATA_DIR, 'stock.json'), {}), stock = st.stock || {}, wait = st.wait || {};
   const low = Object.keys(stock).filter(k => !/^(avw|mkav)/.test(k) && typeof stock[k] === 'number' && stock[k] > 0 && stock[k] <= LOW);

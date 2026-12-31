@@ -207,7 +207,7 @@ function listUnitPrice(c, id) {
 
 function view(o, full) {
   const v = {
-    no: o.no, at: o.at, status: o.status, history: o.history || [], note: o.note || '',
+    no: o.no, at: o.at, status: o.status, pending: notify.isPending(o), history: o.history || [], note: o.note || '',
     items: (o.items || []).map(i => ({ id: i.id, name: i.name, brand: i.brand, price: i.price, qty: i.qty, img: i.img || '' })),
     subtotal: o.subtotal, discount: o.discount, delivery: o.delivery, total: o.total, method: o.method, points: o.points || 0, earned: o.earned || 0, reorder: !!o.reorder, test: !!o.test, paid: !!o.paid, paidAt: o.paid ? o.paid.at : 0, paidRef: full && o.paid ? (o.paid.ref || '') : '',
     pointsNote: full ? (o.pointsNote || '') : '',
@@ -238,6 +238,14 @@ function firstOrder(d, user, phone, email, ship) {
 }
 /* the same street address and city, whatever the spacing or capitals (used so the first order discount is once per home) */
 function addrKey(s) { const nz = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); s = s || {}; return nz(s.address1).length > 5 ? nz(s.address1) + '|' + nz(s.city) : ''; }
+/* a short order number that is easy to remember and read out: #NW and 5 digits, for example #NW48213.
+   Picked at random (so nobody can guess how many orders there are), never used twice. It never starts with 2, so it cannot
+   be mixed up with the older long numbers (#NW261221K3Z9Q), and never repeats the same digit three times in a row. */
+function newNo(orders) {
+  const taken = new Set(orders.map(x => x.no)), pick = () => String(require('crypto').randomInt(10000, 100000));
+  for (let i = 0; i < 5000; i++) { const n = pick(); if (n[0] !== '2' && !/(\d)\1\1/.test(n) && !taken.has('#NW' + n)) return '#NW' + n; }
+  let n; do { n = '#NW' + require('crypto').randomInt(100000, 200000) + '0'; } while (taken.has(n)); return n;   /* more than about 60,000 orders: 7 digits */
+}
 const COD_LIMIT = 20000;   /* cash on delivery only for orders under this amount to pay (same as js/app-01.js) */
 const REORDER_POINTS = 100;   /* Never run out: points for a one tap reorder */
 
@@ -271,8 +279,11 @@ module.exports = async function handleOrders(req, res, user) {
     if (action === 'create') {
       if (limited('oc:' + ip, 30, 3600e3)) return send(res, 429, { error: 'Too many orders. Please try again later.' });
       const o = body.order || {};
-      const no = str(o.no, 20);
-      if (!/^#NW\d{6}[A-Z0-9]{5}$/.test(no)) return send(res, 400, { error: 'Invalid order number.' });
+      /* the page sends its own long code only to recognise a second try of the same order; the customer gets a short number
+         from the server. A page that was open before this change (no "short") keeps the number it shows. */
+      const ref = str(o.no, 20), short = o.short === true;
+      if (!/^#NW\d{6}[A-Z0-9]{5}$/.test(ref)) return send(res, 400, { error: 'Invalid order number.' });
+      let no = ref;
       const items = (Array.isArray(o.items) ? o.items : []).slice(0, 60).map(i => ({
         id: str(i.id, 80), name: str(i.name, 160), brand: str(i.brand, 60), price: num(i.price), qty: Math.max(1, Math.min(99, num(i.qty) || 1)),
         img: /^data:/.test(String(i.img || '')) ? '' : str(i.img, 300)
@@ -296,11 +307,11 @@ module.exports = async function handleOrders(req, res, user) {
       }
       const s = o.shipping || {};
       const d = read();
-      const same = d.orders.find(x => x.no === no);
+      const same = d.orders.find(x => x.no === ref || x.ref === ref);
       if (same) {
         /* the customer's page trying again after a slow connection: say yes, save nothing twice */
         const list = a => a.map(i => i.id + 'x' + i.qty).join();
-        if (same.phone === digits(s.phone) && list(same.items) === list(items)) return send(res, 200, { ok: true, no, reorder: !!same.reorder });
+        if (same.phone === digits(s.phone) && list(same.items) === list(items)) return send(res, 200, { ok: true, no: same.no, reorder: !!same.reorder });
         return send(res, 409, { error: 'This order was already saved.' });
       }
       const stop = control.canOrder({ email: s.email || (user && user.email), phone: s.phone, method: str(o.method, 20), user, test: isAdmin(user) });
@@ -310,6 +321,11 @@ module.exports = async function handleOrders(req, res, user) {
       if (!chk.lkPhone(s.phone)) return send(res, 400, { error: 'Please enter a valid phone number, for example 077 123 4567.', field: 'shipPhone' });
       const shipEm = str(s.email || (user && user.email), 200).toLowerCase();
       if (shipEm && !(await chk.mailOk(shipEm))) return send(res, 400, { error: 'This email address does not seem to exist. Please check it so your e-receipt reaches you.', field: 'shipEmail' });
+      /* checking the email takes a moment: read the orders again, so an order saved by another customer meanwhile is never lost */
+      d.orders = read().orders;
+      const twice = d.orders.find(x => x.no === ref || x.ref === ref);
+      if (twice) return send(res, 200, { ok: true, no: twice.no, reorder: !!twice.reorder });
+      if (short) no = newNo(d.orders);
       const set = control.settings();
       const now = Date.now();
       /* protection against fake orders (owner and staff test orders are not limited) */
@@ -424,7 +440,7 @@ module.exports = async function handleOrders(req, res, user) {
       });
       const shared = Object.values(others).slice(0, 5);
       d.orders.push({
-        no, at: now, userId: user ? String(user.id) : '', email: str(s.email || (user && user.email), 200).toLowerCase(), phone: digits(s.phone),
+        no, ref: short ? ref : undefined, at: now, userId: user ? String(user.id) : '', email: str(s.email || (user && user.email), 200).toLowerCase(), phone: digits(s.phone),
         items, subtotal, discount, discountCode, delivery, total, checkNote: warn.join(' ').slice(0, 800), method,
         voucher: vused || undefined,
         shipping: { name: str(s.name, 100), phone: str(s.phone, 30), email: str(s.email, 200), address1: str(s.address1, 200), address2: str(s.address2, 200), city: str(s.city, 80), district: str(s.district, 60), postal: str(s.postal, 12), notes: str(s.notes, 400) },
@@ -439,7 +455,7 @@ module.exports = async function handleOrders(req, res, user) {
       const placed = d.orders.find(x => x.no === no);
       mail.order(placed, 'placed');
       try { require('./cartmail').ordered(placed.userId); } catch (e) { /* the cart copy goes on its own after 3 days */ }
-      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Your receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
+      if (placed.userId && !notify.isPending(placed)) notify.push(placed.userId, { kind: 'receipt', title: 'Your receipt for order ' + no, text: placed.items.reduce((t, i) => t + i.qty, 0) + ' item(s), total LKR ' + placed.total.toLocaleString('en-US') + '. Tap to view your receipt.', no, go: 'receipt' });
       mail.ownerOrder(placed);
       return send(res, 200, { ok: true, no, reorder });
     }
@@ -471,8 +487,7 @@ module.exports = async function handleOrders(req, res, user) {
       const d = read(), now = Date.now();
       const waiting = d.orders.filter(x => x.kind === 'voucher' && x.userId === String(user.id) && !x.paid && x.status !== 'cancelled');
       if (waiting.length >= 3) return send(res, 429, { error: 'You have 3 gift vouchers waiting for payment. Please pay for those first or contact Newria.' });
-      const day = new Date(now + 5.5 * 3600e3).toISOString().slice(2, 10).replace(/-/g, '');
-      let no; do { no = '#NW' + day + require('crypto').randomBytes(4).readUInt32BE(0).toString(36).toUpperCase().padStart(5, '0').slice(-5); } while (d.orders.some(x => x.no === no));
+      const no = newNo(d.orders);
       const test = isAdmin(user);
       const v = V.create(no, amount, { userId: user.id, to: body.to, from: body.from, message: body.message });
       d.orders.push({
@@ -485,7 +500,6 @@ module.exports = async function handleOrders(req, res, user) {
       write(d);
       const placed = d.orders.find(x => x.no === no);
       mail.ownerOrder(placed);
-      if (placed.userId) notify.push(placed.userId, { kind: 'receipt', title: 'Gift voucher order ' + no, text: 'Transfer LKR ' + amount.toLocaleString('en-US') + ' and upload your slip. Your voucher code appears in My orders once Newria confirms the payment.', no, go: 'orders' });
       return send(res, 200, { ok: true, no, amount });
     }
 
@@ -502,7 +516,8 @@ module.exports = async function handleOrders(req, res, user) {
     if (action === 'mine') {
       const em = String(user.email || '').toLowerCase();
       const list = read().orders.filter(o => o.userId === String(user.id) || (em && o.email === em)).sort((a, b) => b.at - a.at).slice(0, 100);
-      return send(res, 200, { orders: list.map(o => view(o, true)) });
+      /* bank transfers waiting for their payment are kept apart: they are not shown as orders yet */
+      return send(res, 200, { orders: list.filter(o => !notify.isPending(o)).map(o => view(o, true)), pending: list.filter(notify.isPending).map(o => view(o, true)) });
     }
 
     if (action === 'request') {   /* the customer asks to cancel or return their own order; the shop answers */
@@ -557,7 +572,7 @@ module.exports = async function handleOrders(req, res, user) {
 
     if (action === 'supplier') {
       const time = cutoff(), current = listDay(Date.now(), time);
-      const all = read().orders.filter(o => o.status !== 'cancelled' && o.kind !== 'voucher').map(o => ({ o, day: o.list || listDay(o.at, time) }));
+      const all = read().orders.filter(o => o.status !== 'cancelled' && o.kind !== 'voucher' && !notify.isPending(o)).map(o => ({ o, day: o.list || listDay(o.at, time) }));
       /* the last 7 days are always listed; any other earlier day can be picked by date */
       const recent = [1, 2, 3, 4, 5, 6, 7].map(n => new Date(Date.parse(current + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10));
       const asked = /^\d{4}-\d{2}-\d{2}$/.test(body.day) && !isNaN(Date.parse(body.day)) && body.day <= current ? body.day : '';
@@ -640,6 +655,7 @@ module.exports = async function handleOrders(req, res, user) {
       if (!o) return send(res, 404, { error: 'Order not found.' });
       if (body.paid === false) delete o.paid;
       else {
+        if (notify.isPending(o) && o.kind !== 'voucher') o.list = listDay(Date.now(), cutoff());   /* it becomes an order today, so it goes on today's supplier list */
         o.paid = { at: Date.now(), by: String(user.email || ''), ref: str(body.ref, 60) };
         if (o.status === 'placed') { o.status = 'confirmed'; o.history = (o.history || []).concat({ s: 'confirmed', at: Date.now() }); o.tell = true; }
       }

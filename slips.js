@@ -59,7 +59,7 @@ Your only job is to copy what is printed. Rules:
 - date: the transaction date as YYYY-MM-DD. Sri Lankan slips usually write the day first (21/12/2026 = 2026-12-21). If the day and month order is truly unclear, give "".
 - reference: the transaction or reference number exactly as printed.
 - remarks: any narration, description, remarks or "purpose" text the payer typed, exactly as printed.
-- order_number_text: if anything on the slip looks like a Newria order number (usually starts with NW, for example NW261221K3Z9Q), copy it character by character exactly as printed, keeping the difference between the letter O and the digit 0, and between I, L and 1. If it is cut off, copy only the part that is visible. If there is none, give "".
+- order_number_text: if anything on the slip looks like a Newria order number (usually NW and 5 digits, for example NW48213, or a longer older number like NW261221K3Z9Q), copy it character by character exactly as printed, keeping the difference between the letter O and the digit 0, and between I, L and 1. If it is cut off, copy only the part that is visible. If there is none, give "".
 - to_name and to_account: the receiving (beneficiary) account holder and account number as printed, including any XXXX masking.
 - from_name: the payer's name as printed.
 - status: "successful" if the slip clearly says the transfer was successful or completed (or it is a stamped deposit slip), "pending" if it says pending or processing, "failed" if it says failed or rejected, otherwise "unclear".
@@ -161,7 +161,8 @@ async function readSlip(mime, b64) {
 const money = n => 'LKR ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const dayOf = t => { const d = new Date(t + 5.5 * 3600e3); return d.toISOString().slice(0, 10); };   /* Sri Lanka date */
 /* ---- order numbers on a slip ----
-   An order number is #NW + 6 date digits + 5 letters or digits (for example #NW261221K3Z9Q).
+   An order number is #NW + 5 digits (for example #NW48213). Orders placed before January 2027 have a longer one:
+   #NW + 6 date digits + 5 letters or digits (for example #NW261221K3Z9Q).
    Customers write it with or without #, with spaces or dashes, and bank remarks are often cut short. */
 const LOOK = { O: '0', Q: '0', D: '0', I: '1', L: '1', S: '5', B: '8', Z: '2', G: '6' };
 const canon = x => x.replace(/[OQDILSBZG]/g, c => LOOK[c]);
@@ -174,8 +175,15 @@ function numbersIn(r) {
     let m; const re = /N\s?W[\s\-#.:_/]{0,2}((?:[0-9OILSBZ][\s\-]?){5}[0-9OILSBZ])[\s\-]{0,2}([A-Z0-9](?:[\s\-]?[A-Z0-9]){0,4})(?![A-Z0-9])/g;
     while ((m = re.exec(up))) {
       const raw = '#NW' + canon(m[1].replace(/[\s\-]/g, '')) + m[2].replace(/[\s\-]/g, '');
+      if (!/^#NW2[5-9][01]\d[0-3]\d/.test(raw)) continue;   /* the long numbers start with a date */
       if (raw.length < 12 || seen.has(raw)) continue; seen.add(raw);
       out.push({ raw, full: raw.length === 14 });
+    }
+    const sh = /(?<![A-Z0-9])N\s?W[\s\-#.:_/]{0,2}((?:[0-9OILSBZ][\s\-]?){4}[0-9OILSBZ])(?![A-Z0-9])/g;
+    while ((m = sh.exec(up))) {
+      const raw = '#NW' + canon(m[1].replace(/[\s\-]/g, ''));
+      if (raw[3] === '2' || seen.has(raw)) continue; seen.add(raw);
+      out.push({ raw, full: true });
     }
   });
   return out;

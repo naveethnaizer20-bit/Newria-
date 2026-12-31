@@ -63,7 +63,7 @@ function page(base, inner, footer, preheader) {
     '<div style="text-align:center;margin:0 0 10px"><a href="' + esc(base) + '"><img src="' + esc(base) + '/images/email/newria-logo.png" width="150" alt="Newria" style="display:inline-block;width:150px;height:auto;border:0"></a></div>' +
     inner + '</td></tr>' +
     '<tr><td align="center" style="padding:18px 10px 0;font-family:' + FONT + ';font-size:12px;line-height:1.7;color:#8a868c">' + footer +
-    '<br>&copy; Newria. All rights reserved.</td></tr></table></td></tr></table></body></html>';
+    '<br>&copy; 2027 Newria. All rights reserved.</td></tr></table></td></tr></table></body></html>';
 }
 const H1 = t => '<h1 style="margin:6px 0 8px;font-family:' + SERIF + ';font-weight:400;font-size:26px;line-height:1.25;color:#1d1d1f;text-align:center">' + esc(t) + '</h1>';
 const SUB = t => '<p style="margin:0 0 18px;font-family:' + FONT + ';font-size:14.5px;line-height:1.55;color:#6b6661;text-align:center">' + esc(t) + '</p>';
@@ -110,7 +110,7 @@ function receipt(base, o, first, extra, shop) {
   const status = o.paid ? 'Paid' : o.method === 'cod' ? 'Pay on delivery' : o.method === 'voucher' ? 'Paid with gift voucher' : o.method === 'bank' ? 'Awaiting bank transfer' : 'Awaiting payment';
   const cell = (k, v) => '<td width="50%" valign="top" style="padding:8px 0;font-family:' + FONT + '"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a8f95">' + esc(k) + '</div><div style="font-size:14px;color:#1d1d1f;font-weight:600;margin-top:2px">' + esc(v) + '</div></td>';
   let inner = '<div style="text-align:center;margin:0 0 4px"><span style="display:inline-block;background:#f3dde1;color:#8a3a57;border-radius:30px;padding:5px 14px;font-family:' + FONT + ';font-size:12px;font-weight:700;letter-spacing:.08em">E-RECEIPT</span></div>' +
-    H1('Thank you for your order') + SUB('Hi ' + (first || 'there') + ', here is the receipt for your Newria order.');
+    (!o.paid && o.method === 'bank' ? H1('Your order is pending') + SUB('Hi ' + (first || 'there') + ', we will confirm your order once your bank transfer is approved.') : H1('Thank you for your order') + SUB('Hi ' + (first || 'there') + ', here is the receipt for your Newria order.'));
   inner += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #f0ecef;border-bottom:1px solid #f0ecef;margin:0 0 6px">' +
     '<tr>' + cell('Order number', o.no) + cell('Date', date) + '</tr><tr>' + cell('Payment method', PAY[o.method] || 'Payment') + cell('Payment status', status) + '</tr></table>';
   const addr = [s.address1, s.address2, [s.city, s.district].filter(Boolean).join(', '), s.postal].filter(Boolean).join(', ');

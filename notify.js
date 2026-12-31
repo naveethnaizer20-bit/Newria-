@@ -23,6 +23,20 @@ function write(d) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSyn
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const item = n => ({ id: crypto.randomBytes(6).toString('hex'), at: Date.now(), kind: str(n.kind, 20), title: str(n.title, 120), text: str(n.text, 400), go: str(n.go, 60), no: str(n.no, 20) });
 
+/* A bank transfer is not an order yet: it stays pending until the customer's slip is checked by Newria AI and the
+   Newria team marks the payment as received. Until then it is only shown as "pending" in the customer's notification box. */
+const isPending = o => !!o && o.method === 'bank' && !o.paid && o.status === 'placed';
+function pendingOf(user) {
+  let list = []; try { list = require('./orders').read().orders; } catch (e) { return []; }
+  const id = String(user.id), em = String(user.email || '').toLowerCase();
+  return list.filter(o => isPending(o) && (o.userId === id || (em && o.email === em))).slice(-20).map(o => {
+    const last = (o.slips || []).slice(-1)[0], sum = last ? require('./slips').slipSummary(o) : null, checking = sum && sum.state === 'checking';
+    const what = o.kind === 'voucher' ? 'Gift voucher order ' : 'Order ';
+    return { id: 'pending-' + o.no.slice(1), at: last ? last.at : o.at, kind: 'pending', no: o.no, go: 'pending', title: what + o.no + ' is pending',
+      text: checking ? 'We have your payment slip. Your order is confirmed once the Newria team approves it.' : sum ? 'Your payment slip was not accepted. Tap to upload another one.' : 'Transfer LKR ' + Number(o.total || 0).toLocaleString('en-US') + ' and tap here to upload your payment slip.' };
+  });
+}
+
 function push(uid, n) {
   if (!uid) return;
   try { const d = read(); d.users[uid] = (d.users[uid] || []).concat(item(n)).slice(-60); write(d); } catch (e) { console.error('notify:', e.message); }
@@ -66,7 +80,7 @@ module.exports = async function notify(req, res, user) {
   const d = read();
   if (body.action === 'seen') { d.seen[id] = Date.now(); try { write(d); } catch (e) { return send(res, 500, { error: 'Could not save.' }); } return send(res, 200, { ok: true }); }
   const since = Number(user.createdAt) || Date.parse(user.createdAt) || 0, seen = d.seen[id] || 0;
-  const items = (d.users[id] || []).concat(d.all.filter(n => n.at >= since)).sort((a, b) => b.at - a.at).slice(0, 60).map(n => Object.assign({ unread: n.at > seen }, n));
+  const items = (d.users[id] || []).concat(d.all.filter(n => n.at >= since), pendingOf(user)).sort((a, b) => b.at - a.at).slice(0, 60).map(n => Object.assign({ unread: n.at > seen }, n));
   send(res, 200, { items, unread: items.filter(n => n.unread).length });
 };
-Object.assign(module.exports, { push, broadcast, rejected, forget });
+Object.assign(module.exports, { push, broadcast, rejected, forget, isPending });
