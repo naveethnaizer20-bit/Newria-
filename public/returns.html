@@ -75,6 +75,20 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 .bubbles{display:none!important}
 .bar{position:relative;z-index:1;border-image:linear-gradient(#fcf0f4 calc(100% - 1px),#f0dbe2 0) fill 0/0/0 100vmax;margin-bottom:18px}
 .doc{position:relative;z-index:1;box-shadow:0 1px 2px rgba(120,60,80,.04),0 10px 30px rgba(150,90,110,.07)!important}
+
+/* the end of the page: Help & policies as the same white drop downs as the home page, with the copyright line close to the bottom */
+.foot{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}body{padding-bottom:0!important}
+.foot nav.hp{display:block;margin:0 0 20px;text-align:left}.foot nav.hp::before{display:none}
+.hp-t{margin:0 0 12px!important;text-align:center;font-size:12px!important;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73!important}
+.hp details{background:#fff;padding:0 18px;border-bottom:1px solid #f1e6ea;box-shadow:0 8px 18px -14px rgba(150,90,110,.25)}
+.hp details:first-of-type{border-radius:18px 18px 0 0}.hp details:last-of-type{border-radius:0 0 18px 18px;border-bottom:0}
+.hp summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:15px 4px;cursor:pointer;font:600 15px/1.3 var(--sans);color:#1d1d1f}
+.hp summary::-webkit-details-marker{display:none}
+.hp summary::after{content:"";width:8px;height:8px;border-right:1.6px solid #1d1d1f;border-bottom:1.6px solid #1d1d1f;transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}
+.hp details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.hp ul{list-style:none;margin:0;padding:0 4px 16px;max-width:none}.hp li{margin:0;padding:0}
+.foot .hp li a{display:block;padding:7px 0;font:400 14px/1.4 var(--sans);color:#4b4b50;text-align:left;white-space:normal}
+.foot .hp a[aria-current]{color:#1d1d1f;font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -139,8 +153,13 @@ html body{background-color:#fcf6f7!important;background-image:url(/media/nw-grai
 <p>This policy does not affect your statutory rights as a consumer in Sri Lanka. If you are not happy with how we have handled your request, you have the right to raise a complaint with the Consumer Affairs Authority.</p></section><section><h2 id="contact">11. Contact us</h2><p>Email us at <a href="mailto:newria.lk@gmail.com">newria.lk@gmail.com</a> or message us on Instagram at <a href="https://www.instagram.com/newria.lk" target="_blank" rel="noopener noreferrer">@newria.lk</a>. Please include your order number and the name you used at checkout so we can find your order quickly. We aim to reply within 1 to 2 working days.</p><!-- Add your phone / WhatsApp number here when ready --></section>
 <section><h2>Supplements</h2><p>Supplements are not medicine. Check the label and ask a doctor or pharmacist before use if you are pregnant, breastfeeding, under 18, take medication or have a health condition. For safety, opened or unsealed supplements cannot be returned unless they arrived damaged or wrong.</p></section></main>
 <footer class="foot">
-<nav aria-label="Help and policies"><a href="faq.html">FAQ</a><a href="shipping.html">Shipping Policy</a><a href="returns.html" aria-current="page">Return/Exchange Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a><a href="authenticity.html">Authenticity</a></nav>
-<p>&copy; Newria. All rights reserved.</p>
+<nav class="hp" aria-label="Help and policies">
+<p class="hp-t">Help &amp; policies</p>
+<details><summary>Discover</summary><ul><li><a href="/faq.html">FAQ</a></li><li><a href="/authenticity.html">Authenticity</a></li></ul></details>
+<details><summary>Shipping</summary><ul><li><a href="/shipping.html">Shipping Policy</a></li><li><a href="/?go=delivery">Delivery &amp; Returns</a></li><li><a href="/returns.html" aria-current="page">Return / Exchange Policy</a></li></ul></details>
+<details><summary>Store Policies</summary><ul><li><a href="/privacy.html">Privacy Policy</a></li><li><a href="/terms.html">Terms &amp; Conditions</a></li></ul></details>
+</nav>
+<p>&copy; 2027 Newria. All rights reserved.</p>
 </footer>
 <script src="/api/shop.js"></script><script src="/js/nw-contact.js"></script><script src="/js/nw-lang-dict.js" defer></script><script src="/js/nw-lang.js" defer></script></body>
 </html>
