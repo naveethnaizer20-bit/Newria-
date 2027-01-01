@@ -187,7 +187,7 @@ function deco(s){
     r.liked?liked.add(s.key):liked.delete(s.key);counts[s.key]=r.count;pause();deco(s);run(4000);view.classList.remove('nw-paused')},on?'on':'');
   like.setAttribute('aria-label','Like');
   const share=b('Share',async()=>{
-    pause();const url=(preview?'https://www.newria.com.lk/':location.origin+location.pathname)+'?story='+encodeURIComponent(s.key);
+    pause();const url=(preview?'https://newria.com.lk/':location.origin+location.pathname)+'?story='+encodeURIComponent(s.key);
     if(window.NewriaShare)return window.NewriaShare({kind:'story',title:s.name+' on Newria',text:s.name+' on Newria',url});
     try{if(navigator.share)await navigator.share({title:s.name+' on Newria',url});else{await navigator.clipboard.writeText(url);say('Link copied.')}}catch(e){if(e.name!=='AbortError')say(url)}});
   acts.replaceChildren(like,share);

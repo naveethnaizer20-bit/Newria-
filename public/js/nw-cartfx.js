@@ -47,14 +47,11 @@
         else fly.innerHTML = '<i></i>';
         var x0 = a.left + a.width / 2 - 27, y0 = a.top + a.height / 2 - 27, x1 = b.left + b.width / 2 - 27, y1 = b.top + b.height / 2 - 27;
         fly.style.left = x0 + 'px'; fly.style.top = y0 + 'px'; document.body.appendChild(fly);
-        var lift = Math.min(160, Math.abs(y1 - y0) * 0.35 + 60);
+        /* one straight line from the button into the cart */
         var anim = fly.animate([
-            { transform: 'translate(0,0) scale(.6)', opacity: 0 },
-            { transform: 'translate(0,-24px) scale(1)', opacity: 1, offset: .18 },
-            /* it moves under the cart first, then rises straight into it, so it never passes over the profile icon */
-            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0 + 90) + 'px) scale(.75)', opacity: 1, offset: .62 },
-            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0) + 'px) scale(.22)', opacity: .15 }
-        ], { duration: 820, easing: 'cubic-bezier(.45,.05,.35,1)' });
+            { transform: 'translate(0,0) scale(.7)' },
+            { transform: 'translate(' + (x1 - x0) + 'px,' + (y1 - y0) + 'px) scale(.3)' }
+        ], { duration: 650, easing: 'cubic-bezier(.45,.05,.35,1)' });
         anim.onfinish = function () {
             fly.remove();
             if (to) { to.classList.remove('nwfx-cart'); void to.offsetWidth; to.classList.add('nwfx-cart'); setTimeout(function () { to.classList.remove('nwfx-cart'); }, 600); }

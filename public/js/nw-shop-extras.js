@@ -277,11 +277,30 @@
         cards.forEach(function (c, i) { c.__ix = i; });
         var st = { sort: 'rec', brand: {}, skin: {}, price: {}, instock: false, open: false };
         var bar = el('div', 'pf-bar'), sel = el('select'), fb = btn('Filter', function () { whole(container); if (stale) build(); st.open = !st.open; panel.hidden = !st.open; fb.classList.toggle('on', st.open || active()); }, 'pf-fbtn'), count = el('span', 'pf-count'), panel = el('div', 'pf-panel'), none = el('p', 'pf-none pf-hide', 'No products match these filters.');
-        sel.setAttribute('aria-label', 'Sort products');
-        [['rec', 'Sort: Recommended'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['rated', 'Top rated'], ['best', 'Best sellers'], ['new', 'Newest']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.append(op); });
+        var SORTS = [['rec', 'Sort: Recommended'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['rated', 'Top rated'], ['best', 'Best sellers'], ['new', 'Newest']];
+        SORTS.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.append(op); });
+        /* what the customer sees: a menu in the layout of the Haircare drop down. The select only keeps the choice. */
+        var label = el('span', '', SORTS[0][1]), sb = btn('', function () { menuOpen(menu.hidden); }, 'pf-sort'), menu = el('div', 'pf-menu'), subs = el('div', 'pf-msubs');
+        sb.append(label); sb.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+        sb.setAttribute('aria-haspopup', 'true'); sb.setAttribute('aria-expanded', 'false'); menu.hidden = true;
+        function away(e) { if (e.type === 'keydown' ? e.key === 'Escape' : !menu.contains(e.target) && !sb.contains(e.target)) menuOpen(false); }
+        function menuOpen(v) {
+            menu.hidden = !v; sb.setAttribute('aria-expanded', String(v));
+            if (v) menu.style.top = sb.offsetTop + sb.offsetHeight + 8 + 'px';   /* right under the button, also when Filter is open */
+            ['click', 'keydown'].forEach(function (t) { document[v ? 'addEventListener' : 'removeEventListener'](t, away, true); });
+        }
+        SORTS.forEach(function (o, i) {
+            var b = btn(o[1], function () {
+                menuOpen(false); sel.value = o[0]; label.textContent = o[1];
+                menu.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+                sel.onchange(); sb.focus({ preventScroll: true });
+            }, i ? '' : 'pf-mhead on');
+            b.setAttribute('aria-pressed', String(!i)); (i ? subs : menu).append(b);
+        });
+        menu.append(subs);
         sel.onchange = function () { whole(container); st.sort = sel.value; apply(); };
         fb.setAttribute('aria-expanded', 'false'); panel.hidden = true;
-        bar.append(sel, fb, count, panel);
+        bar.append(sb, fb, count, panel, menu);
         container.insertBefore(bar, cards[0]);
         cards[cards.length - 1].after(none);
         function chips(title, list, map) {
