@@ -1,0 +1,36 @@
+NEWRIA: CHANGES TO MAKE YOURSELF ON GITHUB
+Open the file, tap the pencil, find the first text, replace it with the second.
+The policies no longer name any AI company. They still say an outside service is used.
+
+===== public/privacy.html =====
+
+1. Find:    Last updated 31 December 2026
+   Replace: Last updated 1 January 2027
+
+2. Find:    Newria AI uses Google&rsquo;s Gemini service to answer
+   Replace: Newria AI uses an outside service provider to answer
+
+3. Find:    What you send is passed to Google to produce the answer.
+   Replace: What you send is passed to that provider to produce the answer.
+
+4. Find:    checked automatically by Gemini
+   Replace: checked automatically
+
+5. Find:    and Google, which provides Newria AI and the automatic checks described above.
+   Replace: and the service providers behind Newria AI and the automatic checks described above.
+
+6. Find:    including Render, Brevo and Google,
+   Replace: including Render, Brevo and those behind Newria AI,
+
+===== public/terms.html =====
+
+7. Find:    Last updated 27 December 2026
+   Replace: Last updated 1 January 2027
+
+8. Find:    our emails and Google to provide Newria AI and the automatic post checks.
+   Replace: our emails and other service providers for Newria AI and the automatic post checks.
+
+===== monitor.js (top level, line 174) =====
+
+9. Find:    path.join(__dirname, 'stories.json')
+   Replace: path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'stories.json')

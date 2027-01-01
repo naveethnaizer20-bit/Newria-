@@ -436,7 +436,7 @@ function readShop(html) {
     if (!products.has(k)) {
       const meta = [...line.matchAll(/<div class="meta-item"><span>(.*?)<\/span><strong>(.*?)<\/strong>/g)].map(x => [text(x[1]), text(x[2])]);
       products.set(k, {
-        id: m[1], name, brand, price: Number(m[4]), meta,
+        id: m[1], name, brand, price: Number(m[4]), meta, avail: (line.match(/<div class="product-display-card"[^>]*data-avail="([ipo])"/) || [])[1] || '',
         size: (meta.find(x => x[0] === 'Volume') || [])[1] || '',
         desc: text(pick(line, /<p class="description">(.*?)<\/p>/)),
         ing: text(pick(line, /<p class="ingredients">(.*?)<\/p>/)).replace(/^Key ingredients:\s*/i, ''),
@@ -556,6 +556,38 @@ function ratings() {
   return out;
 }
 
+/* in stock, pre order or out of stock for Google, by the same rules as the shop: what the owner marked in the
+   dashboard first, then the stock number, then what the website lists. A product with nothing marked can be ordered, so it is in stock. */
+const WORD = { i: 'InStock', p: 'PreOrder', o: 'OutOfStock' }, MARK = { 0: 'o', 1: 'i', 2: 'p' };
+function dataFile(n) {
+  const dir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
+  const f = path.join(dir, n); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+}
+const shadeKey = (product, size, shade) => {   /* the same key as keyFor in js/app-01.js */
+  let h = 2166136261; const s = product + '|' + size + '|' + shade;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return 'mkav' + (h >>> 0).toString(36);
+};
+/* of(product) gives the word for one product, or null when it cannot be worked out, so Google is never told something wrong */
+function availability(pub) {
+  try {
+    const stock = dataFile('stock.json').stock || {}, win = {}, file = path.join(pub, 'js', 'nw-mk-data.js');
+    if (fs.existsSync(file)) new Function('window', fs.readFileSync(file, 'utf8'))(win);
+    let alias = k => k; try { alias = createRequire(import.meta.url)('./products.js').alias; } catch (e) {}
+    return { of(p) {
+      const k0 = key((p.brand + p.name).replace(/&amp;/g, '&')), k = alias(k0), first = ((win.NW_MK || {})[p.id] || [])[0];
+      const own = x => Object.prototype.hasOwnProperty.call(stock, x) ? stock[x] : undefined;
+      if (first) {   /* the size and shade whose price is on the page */
+        if (own(k) === 0) return WORD.o;
+        const x = first[1][0]; return WORD[MARK[own(shadeKey(k0, first[0], x[0]))] || x[2]] || null;
+      }
+      const mark = MARK[own('avw' + k)] || '';
+      if (mark === 'p' || mark === 'o') return WORD[mark];
+      return own(k) === 0 ? WORD.o : WORD[mark || p.avail || 'i'] || null;
+    } };
+  } catch (e) { console.error('Google pages without stock:', e.message); return { of: () => null }; }
+}
+
 export { kindOf };
 export function build(pub = PUB) {
   const { products, pages } = readShop(fs.readFileSync(path.join(pub, 'index.html'), 'utf8'));
@@ -563,7 +595,7 @@ export function build(pub = PUB) {
   addLists(pub, products, pages);
   shopPrices(pub, products);
   const out = new Map(), brands = new Map();
-  const stars = ratings();
+  const stars = ratings(), avail = availability(pub);
   for (const p of products) {
     const k = key(p.brand);
     if (!brands.has(k)) brands.set(k, { name: p.brand, url: '/brands/' + slug(p.brand) + '.html', items: [], korean: KOREAN.has(k) });
@@ -580,6 +612,7 @@ export function build(pub = PUB) {
     const more = [...p.b.items, ...inCats.flatMap(x => x.items)].filter((x, i, a) => x !== p && a.indexOf(x) === i).slice(0, 4);
     const product = { '@context': 'https://schema.org', '@type': 'Product', name: full, description: p.desc, sku: p.id, brand: { '@type': 'Brand', name: p.brand },
       offers: { '@type': 'Offer', url: SITE + p.url, priceCurrency: 'LKR', price: p.price, itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Newria' } } };
+    const have = avail.of(p); if (have) product.offers.availability = 'https://schema.org/' + have;
     if (p.imgs.length) product.image = p.imgs.map(x => SITE + x);
     const rt = stars.get(key((p.brand + p.name).replace(/&amp;/g, '&')));
     if (rt) product.aggregateRating = { '@type': 'AggregateRating', ratingValue: rt.a, reviewCount: rt.c, bestRating: 5, worstRating: 1 };
@@ -650,3 +683,11 @@ ${more.length ? '<h2>You may also like</h2>' + grid(more) : ''}
 
 try { const r = build(); console.log('Google pages ready:', JSON.stringify(r)); }
 catch (e) { console.error('Google pages skipped:', e.message); }
+
+/* when something goes out of stock or comes back, the pages are made again, so Google sees it. Checked every 30 minutes. */
+const stockNow = () => { try { return JSON.stringify(Object.entries(dataFile('stock.json').stock || {}).map(([k, v]) => [k, /^(avw|mkav)/.test(k) ? v : v === 0]).sort()); } catch (e) { return null; } };
+let lastStock = stockNow();
+setInterval(() => {
+  const now = stockNow(); if (now === null || now === lastStock) return;
+  try { build(); lastStock = now; } catch (e) { console.error('Google pages not updated:', e.message); }
+}, 30 * 60e3).unref();
