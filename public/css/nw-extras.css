@@ -593,3 +593,45 @@ html body:not(.on-home)>header{padding-bottom:10px!important}
 @media (min-width:960px){#plAi .pl-tile .pl-pic{padding-top:22px;height:108px}}
 /* scanner tools: the main button is the same size as Back */
 .nwx-btn.x-main{display:block;width:100%!important;box-sizing:border-box;padding:13px;font:600 14px var(--font-sans)}
+/* hidden details: no coloured box behind Volume and its sizes, in light and dark mode (an opened product keeps its box) */
+html:not(.nw-dark) body .product-display-card:not(.cd-open) .meta-grid,html.nw-dark body .product-display-card:not(.cd-open) .meta-grid{background:none!important}
+/* search bar: "Recommended for you" in bold black, in line with the products under it */
+.search-results .search-suggest-title{padding:14px 20px 4px;font:700 14px/1.35 var(--font-sans);letter-spacing:normal;text-transform:none;color:#000;text-align:left}
+html.nw-dark .search-results .search-suggest-title{color:var(--text-dark)}
+/* category pages: the Sort menu in the layout of the Haircare drop down (js/nw-shop-extras.js) */
+.pf-bar{position:relative}
+.pf-bar .pf-sort{display:inline-flex;align-items:center;gap:8px;border:1px solid #111;background:#fff;color:#111;border-radius:22px;padding:9px 12px 9px 16px;font:500 13.5px var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pf-sort svg{width:14px;height:14px;flex:none;transition:transform .2s ease}.pf-sort[aria-expanded=true] svg{transform:rotate(180deg)}
+.pf-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;box-sizing:border-box;padding:8px;background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:18px;box-shadow:0 16px 44px rgba(0,0,0,.13);animation:nwDnIn .18s ease}
+.pf-menu[hidden]{display:none}
+@media (min-width:900px){.pf-menu{right:auto;width:280px}}
+.pf-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;font-family:var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pf-menu .pf-mhead{padding:12px 14px;border-radius:12px;background:#f6f3f5;color:#111;font-size:14.5px;font-weight:600}
+.pf-mhead::after{content:"";width:7px;height:7px;margin-right:4px;border-right:1.6px solid #111;border-bottom:1.6px solid #111;transform:rotate(45deg);opacity:.7}
+.pf-msubs{margin:2px 0;padding-left:16px}
+.pf-msubs button{padding:10px 12px;border-radius:10px;color:#333;font-size:14px;font-weight:400}
+.pf-msubs button.on{color:#111;font-weight:600}
+.pf-msubs button.on::after{content:"";width:5px;height:10px;margin-right:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translate(-2px,-1px)}
+.pf-menu button:focus-visible,.pf-sort:focus-visible{outline:2px solid #1d1d1f;outline-offset:2px}
+@media (hover:hover){.pf-msubs button:hover{background:#f6f3f5}}
+@media (prefers-reduced-motion:reduce){.pf-menu{animation:none}}
+html.nw-dark .pf-bar .pf-sort{background:#221f25;color:#f3eff5;border-color:#5a5260}
+html.nw-dark .pf-menu{background:#211e24;border-color:#3a3440}
+html.nw-dark .pf-menu .pf-mhead{background:#2b2730;color:#f3eff5}html.nw-dark .pf-mhead::after{border-color:#f3eff5}
+html.nw-dark .pf-msubs button{color:#d9d3dd}html.nw-dark .pf-msubs button.on{color:#f3eff5}
+html.nw-dark .pf-menu button:focus-visible,html.nw-dark .pf-sort:focus-visible{outline-color:#f3eff5}
+@media (hover:hover){html.nw-dark .pf-msubs button:hover{background:#2b2730}}
+
+/* phones: a smaller 10% off tab that stays in the side margin, with its close button above it */
+@media (max-width:899px){
+html body .nwp-side button.t{width:26px!important;height:92px!important;border-radius:0 10px 10px 0!important}
+html body .nwp-side button.t span{font-size:13px!important}
+html body .nwp-side button.x{top:-28px!important;right:auto!important;left:2px!important}
+}
+/* the tab steps aside while the sort menu is open */
+body:has(.pf-menu:not([hidden])) .nwp-side{opacity:0!important;pointer-events:none!important}
+/* category pages: a clear space between the search bar and Sort / Filter */
+.desk-search-slot.nw-inl~.pf-bar{margin-top:0}
+/* dark mode: the photo dots and arrows can be seen */
+html.nw-dark .nw-dots{--a:radial-gradient(circle,#f3eff5 3px,transparent 3.6px);--b:radial-gradient(circle,#6b6472 3px,transparent 3.6px)}
+html.nw-dark .nw-dots::before,html.nw-dark .nw-dots::after{color:#f3eff5}
