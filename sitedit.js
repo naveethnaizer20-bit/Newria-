@@ -9,6 +9,7 @@
  *   off     { pageId: [keys] }   sections hidden on a page ('foot' = the bottom of every page)
  *   blocks  [{ id, page, title, text, photo, btn, to, bg, ids }]   sections the owner made
  *   words   { key: text }        the shop's own short texts (promises, About Us, working hours)
+ *   rcard   { title, end, am, pm, share, head, sub, cols }   the words and colours of the Share my routine card
  *   news    { order, hide, own } the Latest news on the home page
  * Saved in DATA_DIR/site.json (in the database and the daily backup). A part that was never saved leaves the website's own.
  * Banner videos are kept as files in DATA_DIR/videos.
@@ -21,8 +22,9 @@ const FILE = path.join(DATA_DIR, 'site.json'), VIDEOS = path.join(DATA_DIR, 'vid
 const text = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const PAGE = /^[a-z0-9][a-z0-9-]{1,59}$/, KEY = /^[\w:. &'+!()-]{1,80}$/, CAT = /^cat-[a-z0-9]{4,16}$/, BLK = /^blk-[a-z0-9]{4,16}$/;
 const PHOTO = /^api\/reviews\?photo=[a-f0-9]{24}\.(webp|png|jpg)$/, BG = /^#[0-9a-f]{6}$/i;
-const EMPTY = { hide: {}, names: {}, cats: [], sort: {}, off: {}, blocks: [], words: {}, news: { order: [], hide: [], own: [] } };
+const EMPTY = { hide: {}, names: {}, cats: [], sort: {}, off: {}, blocks: [], words: {}, rcard: {}, news: { order: [], hide: [], own: [] } };
 const WORDS = { pr1t: 60, pr1: 160, pr2t: 60, pr2: 160, pr3t: 60, pr3: 160, pr4t: 60, pr4: 160, aboutt: 60, about: 900, tag: 160, h1: 80, h2: 80 };
+const RCARD = { title: 40, end: 50, am: 16, pm: 16, share: 120, head: 50, sub: 160 };
 
 function read() { let d = {}; try { d = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch (e) { /* nothing changed yet */ } return Object.assign({}, EMPTY, d); }
 function write(d) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(d)); fs.renameSync(FILE + '.tmp', FILE); }
@@ -78,6 +80,9 @@ function save(part, v, catalog) {
     d.blocks = d.blocks.filter(b => b.page !== page); d.off = Object.assign({}, d.off); delete d.off[page]; d.sort = Object.assign({}, d.sort); delete d.sort['page:' + page];
   } else if (part === 'words') {
     d.words = {}; Object.keys(WORDS).forEach(k => { const t = text(v[k], WORDS[k]); if (t) d.words[k] = t; });
+  } else if (part === 'rcard') {
+    d.rcard = {}; Object.keys(RCARD).forEach(k => { const t = text(v[k], RCARD[k]); if (t) d.rcard[k] = t; });
+    if (Array.isArray(v.cols) && v.cols.length === 4 && v.cols.every(c => Array.isArray(c) && c.length === 3 && c.every(x => BG.test(String(x))))) d.rcard.cols = v.cols.map(c => c.map(x => String(x).toLowerCase()));
   } else if (part === 'news') {
     const own = [];
     for (const n of (Array.isArray(v.own) ? v.own : []).slice(0, 20)) {
@@ -124,7 +129,7 @@ function upload(req, done) {
     out.end(() => {
       const mp4 = first.subarray(4, 8).toString('latin1') === 'ftyp', webm = first.subarray(0, 4).toString('hex') === '1a45dfa3';
       if (!mp4 && !webm) return finish({ error: 'That file is not a video we can use. Please choose an MP4 or an iPhone video.' });
-      if (hevc) return finish({ error: 'This video is saved in the iPhone High Efficiency format, which many laptops and Android phones cannot play. On your iPhone go to Settings, Camera, Formats, choose Most Compatible and record it again, or save it as MP4 (H.264) in CapCut.' });
+      if (hevc) return finish({ error: 'This video is saved in the iPhone High Efficiency format, which many laptops and Android phones cannot play. On your iPhone go to Settings, Camera, Formats, choose Most Compatible and record it again or save it as MP4 (H.264) in CapCut.' });
       const name = id + (mp4 ? '.mp4' : '.webm');
       fs.rename(tmp, path.join(VIDEOS, name), e => finish(e ? { error: 'The video could not be saved. Please try again.' } : { ok: true, url: 'api/video?v=' + name }));
     });

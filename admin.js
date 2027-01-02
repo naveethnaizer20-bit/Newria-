@@ -10,7 +10,9 @@
  *   { action: 'demand' }                                   -> products customers marked almost finished or expiring soon on My shelf, with stock
  *   { action: 'stickers' } / { action: 'sticker', id, m, where, off }   limited sticker settings and how often each was found and shared
  *   { action: 'reports' } / { action: 'dismiss', id }      Community messages that customers reported
+ *   { action: 'aiReply', id, mode, draft }                 -> a reply draft for a customer message (nothing is sent; see ai-admin.js)
  * Owner only:
+ *   { action: 'aiProduct' | 'aiShop' | 'aiPost' | 'aiAsked' }   the product writer, Ask my shop, the post writer and what customers ask for (see ai-admin.js)
  *   { action: 'find', q }                                  -> customers by name, email or phone
  *   { action: 'customer', id }                             -> one customer: points, points history, orders, badges and friend request settings
  *   { action: 'adjust', id, delta, reason }                add or remove points (the reason and who did it are saved)
@@ -72,6 +74,8 @@ module.exports = async function admin(req, res, user, host) {
     if (!roles.isAdmin(user)) return send(res, 403, { error: 'Admins only.' });
     const owner = roles.isOwner(user);
     if (a === 'me') return send(res, 200, { role: roles.role(user) });
+
+    if (/^ai[A-Z]/.test(a)) return require('./ai-admin').handle(a, b, user, owner, (code, obj) => send(res, code, obj));
 
     if (a === 'insights') {
       const now = Date.now(), m = month(now), list = orders().filter(o => !waiting(o) && !o.test), live = list.filter(o => o.status !== 'cancelled');

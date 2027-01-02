@@ -181,12 +181,12 @@ function saveBanners(list, catalog) {
     if (link === 'none') return { link };
     if (link === 'brand') {
       const want = norm((b || {}).brand), hit = all.find(([, p]) => norm(p.brand) === want);
-      if (!want || !hit) return { error: 'Choose a brand for every ' + where + ' banner that opens a brand, or set it to open nothing.' };
+      if (!want || !hit) return { error: 'Choose a brand for every ' + where + ' banner that opens a brand or set it to open nothing.' };
       return { link, brand: hit[1].brand };
     }
     const key = norm(String((b || {}).brand || '') + String((b || {}).name || ''));
     const hit = all.find(([id, p]) => [p.name].concat(names(id)).some(n => norm(p.brand + n) === key));
-    if (!hit) return { error: 'Choose a product for every ' + where + ' banner that opens a product, or set it to open nothing.' };
+    if (!hit) return { error: 'Choose a product for every ' + where + ' banner that opens a product or set it to open nothing.' };
     return { link, id: hit[0], brand: hit[1].brand, name: hit[1].name };
   };
   for (const b of list) {

@@ -35,7 +35,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 // Serve the site from ./public when it has an index.html (the newest copy lives there); otherwise fall back to the folder next to server.js
 const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const PRIVATE_NAMES = new Set(['admin.js', 'admin.json', 'roles.js', 'server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'orders.js', 'orders.json', 'slips.js', 'slips', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json', 'buddy.js', 'buddy.json', 'game.js', 'game.json', 'datastore.js', 'morning.js', 'morning.json', 'vouchers.js', 'vouchers.json', 'homeparts.js', 'homeparts.json', 'sitedit.js', 'site.json', 'videos', 'costs.json', 'backup-log.json', 'newria.db', 'newria.db-wal', 'newria.db-shm']);
+const PRIVATE_NAMES = new Set(['admin.js', 'admin.json', 'roles.js', 'server.js', 'data', 'db.json', '.env', '.git', 'node_modules', 'package.json', 'package-lock.json', 'render.yaml', 'news.js', 'stories-server.js', 'stories.json', 'community.js', 'community.json', 'newria-ai.js', 'ai-admin.js', 'asked.json', 'orders.js', 'orders.json', 'slips.js', 'slips', 'reviews.js', 'reviews.json', 'stock.js', 'stock.json', 'loyalty.json', 'monitor.js', 'moderate.js', 'badges.js', 'badges.json', 'weather.js', 'prefs.js', 'prefs.json', 'stickers.js', 'stickers.json', 'buddy.js', 'buddy.json', 'game.js', 'game.json', 'datastore.js', 'morning.js', 'morning.json', 'vouchers.js', 'vouchers.json', 'homeparts.js', 'homeparts.json', 'sitedit.js', 'site.json', 'videos', 'costs.json', 'backup-log.json', 'newria.db', 'newria.db-wal', 'newria.db-shm']);
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');   // set DATA_DIR to a persistent disk so accounts survive redeploys
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SESSION_SHORT = 0;                       // browser-session cookie
@@ -324,7 +324,7 @@ async function api(req, res, route) {
   }
   if (route === 'stories') return require('./stories-server')(req, res, currentUser(req), () => db.users);   // stories + Latest news (guests allowed, user is null)
   if (route === 'community') return require('./community')(req, res, currentUser(req), () => db.users);   // Newria Community channel
-  if (route === 'newria-ai') return require('./newria-ai')(req, res);   // Newria AI chat brain (Gemini, needs GEMINI_API_KEY; see newria-ai.js)
+  if (route === 'newria-ai') return require('./newria-ai')(req, res, currentUser(req));   // Newria AI chat brain (OpenAI first, Gemini as the backup; see newria-ai.js)
   if (route === 'cart') return require('./cartmail').handle(req, res, currentUser(req), roles);   // a copy of a logged in customer's cart for the one cart reminder email (see cartmail.js)
   if (route === 'cart-off' && req.method === 'GET') return require('./cartmail').off(req, res);   // "Don't send cart reminders" link in that email
   if (route === 'messages') return require('./messages')(req, res, currentUser(req), ip);   // Contact us messages between customers and the Newria team (see messages.js)
@@ -626,7 +626,24 @@ function slimHome(raw) {
     return Buffer.from(out);
   } catch (e) { console.error('slim page skipped:', e.message); return raw; }
 }
+/* the photos that exist, written into the page once, so phones never ask for pictures that are not there (js/nw-photos.js, js/app-04.js) */
+function picList() {
+  const files = d => { try { return fs.readdirSync(path.join(PUBLIC_DIR, 'images', d)); } catch (e) { return []; } }, out = { p: {}, c: {}, l: {} };
+  files('products').forEach(f => { const m = /^([a-z0-9-]+)-([123])\.(webp|jpg)$/.exec(f); if (m) out.p[m[1]] = (out.p[m[1]] || 0) | (m[3] === 'webp' ? 1 : 8) << (m[2] - 1); });
+  ['png', 'jpg', 'webp'].forEach(x => files('categories').forEach(f => { if (f.endsWith('.' + x)) out.c[f.slice(0, -x.length - 1)] = x; }));
+  files('logos').forEach(f => { if (/^[\w-]+\.png$/.test(f)) out.l[f] = 1; });
+  return Object.keys(out.p).length ? out : null;   // no photo folder on this server: the page works as before
+}
+function withPics(raw) {
+  try {
+    const pics = picList(); if (!pics) return raw;
+    const html = raw.toString('utf8'), tag = '<script src="js/nw-photos.js'; if (!html.includes(tag)) return raw;
+    return Buffer.from(html.replace(tag, () => '<script>window.NW_PICS=' + JSON.stringify(pics) + '</script>' + tag)
+      .replace(/<img\b[^>]*\bsrc="images\/logos\/([\w-]+\.png)(?:\?[^"]*)?"[^>]*onerror="this\.remove\(\)"[^>]*>/g, (m, f) => pics.l[f] ? m : ''));
+  } catch (e) { console.error('photo list skipped:', e.message); return raw; }
+}
 const HOME_FILE = path.join(PUBLIC_DIR, 'index.html');
+const BOOT = Date.now().toString(36);   // new photos arrive with a deploy, so each start of the server sends a fresh page once
 const TEXT_TYPES = new Set(['.html', '.txt', '.css', '.js', '.json', '.svg']);
 // a page that does not exist: people get the branded Newria page, files and tools get plain text
 function notFound(req, res) {
@@ -650,7 +667,7 @@ function serveStatic(req, res, pathname) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return notFound(req, res);
     const ext = path.extname(file).toLowerCase();
-    const tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + (file === HOME_FILE ? 's' : '') + '"';
+    const tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + (file === HOME_FILE ? 's' + BOOT : '') + '"';
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : /[?&]v=[0-9a-f]{10}(&|$)/.test(req.url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'ETag': tag };
     if (TEXT_TYPES.has(ext)) headers.Vary = 'Accept-Encoding';
     // unchanged since the last visit: the browser uses its saved copy, so nothing is downloaded again
@@ -664,7 +681,7 @@ function serveStatic(req, res, pathname) {
     fs.readFile(file, (e, raw) => {
       if (e) { res.writeHead(500); return res.end(); }
       const done = (z, body) => { if (z) { res.writeHead(500); return res.end(); } packed.set(key, { tag, body }); out(body); };
-      if (file === HOME_FILE) raw = slimHome(raw);
+      if (file === HOME_FILE) raw = withPics(slimHome(raw));
       if (enc === 'br') zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10 } }, done);
       else zlib.gzip(raw, done);
     });

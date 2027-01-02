@@ -3,7 +3,7 @@
  * Sinhala and Tamil for the language picker at the bottom of every page.
  *   POST /api/translate { lang: 'si' | 'ta', texts: [English text, ...] }  -> { map: { English: translation } }
  *
- * Each piece of website text is translated once by Newria AI (the same Gemini key, GEMINI_API_KEY) and kept,
+ * Each piece of website text is translated once by Newria AI (OpenAI first, Gemini as the backup) and kept,
  * so later visitors get it at once and nothing is paid for twice. Brand names, product names, prices and
  * numbers stay as they are. Numbers come in as {0}, {1}... so "228 products" and "12 products" share one translation.
  * A daily limit on new translations keeps the cost small even if someone sends made up text.
@@ -53,6 +53,16 @@ const SYSTEM = lang => [
   'You get a JSON array of texts. Answer with a JSON array of the translations: the same number of items, in the same order.'
 ].join('\n');
 
+/* OpenAI first. Its answer is a list inside an object, checked the same way as Gemini's */
+async function askFirst(lang, texts) {
+  const out = await require('./newria-ai').askOpenAI({
+    systemInstruction: { parts: [{ text: SYSTEM(lang) + '\nPut that array in "list".' }] },
+    contents: [{ role: 'user', parts: [{ text: JSON.stringify(texts) }] }],
+    generationConfig: { responseSchema: { type: 'OBJECT', properties: { list: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['list'] }, maxOutputTokens: 16000, thinkingConfig: { thinkingLevel: 'low' } }
+  }, 40000, true);
+  const arr = out && out.list;
+  return Array.isArray(arr) && arr.length === texts.length && arr.every(x => typeof x === 'string') ? arr : null;
+}
 async function ask(key, model, lang, texts) {
   for (const think of [true, false]) {
     const body = {
@@ -90,7 +100,7 @@ async function translate(lang, texts) {
   const d = load(), map = {}, missing = [];
   for (const s of texts) { if (d[lang][s] != null) map[s] = d[lang][s]; else missing.push(s); }
   const key = process.env.GEMINI_API_KEY;
-  if (!missing.length || !key) return map;
+  if (!missing.length || (!key && !process.env.OPENAI_API_KEY)) return map;
   const waitFor = [], ask4 = [];
   for (const s of missing) { const p = pending.get(lang + '|' + s); if (p) waitFor.push(p.then(v => { if (v != null) map[s] = v; })); else ask4.push(s); }
   if (ask4.length && underDaily(ask4.length)) {
@@ -98,8 +108,8 @@ async function translate(lang, texts) {
     const results = {};
     ask4.forEach(s => pending.set(lang + '|' + s, job.then(() => results[s])));
     try {
-      let arr = null;
-      for (const m of MODELS) { arr = await ask(key, m, lang, ask4); if (arr) break; }
+      let arr = await askFirst(lang, ask4);
+      if (!arr && key) for (const m of MODELS) { arr = await ask(key, m, lang, ask4); if (arr) break; }
       if (arr) {
         ask4.forEach((s, i) => {
           const v = String(arr[i]).trim();

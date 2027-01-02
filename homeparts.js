@@ -85,7 +85,7 @@ async function checkTiktok(link) {
     if (n.protocol !== 'https:' || !TT(n.hostname.toLowerCase())) break;
     u = n; m = find(u);
   }
-  if (!m) return { error: 'The video could not be found from that link. On TikTok tap Share, then Copy link, and paste it here.' };
+  if (!m) return { error: 'The video could not be found from that link. On TikTok tap Share, then Copy link and paste it here.' };
   const o = await head(new URL('https://www.tiktok.com/oembed?url=' + encodeURIComponent('https://www.tiktok.com/@' + m[1] + '/video/' + m[2])));
   if (o.status === 400 || o.status === 404) return { error: 'TikTok says this video is private or no longer there. Please choose another one.' };
   let title = ''; try { title = text(JSON.parse(o.body).title, 200); } catch (e) { /* TikTok did not answer: the link itself is still fine */ }

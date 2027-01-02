@@ -118,12 +118,12 @@ function catalog() {
         sk: /class="[^"]*\bnw-sk\b/.test(m[0]), sizes: attr('sizes').split(' / ').filter(Boolean) };
     });
     /* skincare cards built only by js/nw-sk-data.js (no card in the page itself, for example Numbuzin): read from its list so they can be ordered */
-    for (const m of html.matchAll(/var D = (\[\["(?:sk|nb)[\s\S]*?\]\]);/g)) {
+    for (const m of html.matchAll(/var D = (\[\["(?:sk|nb)[\s\S]*?\]\])(?:;|, REUSE)/g)) {   /* also js/nw-cat-data.js (lip care) */
       let list = []; try { list = JSON.parse(m[1]); } catch (e) { continue; }
       for (const p of list) {
-        if (!Array.isArray(p) || !/^(sk|nb)/.test(p[0]) || c.products[p[0]] || !(Number(p[3]) > 0)) continue;
+        if (!Array.isArray(p) || !/^(sk|nb|st|lp)/.test(p[0]) || c.products[p[0]] || !(Number(p[3]) > 0)) continue;
         const sizes = String(p[7] || '').split(' / ').filter(Boolean);
-        c.products[p[0]] = { price: Number(p[3]), vol: sizes[0] || '', key: (p[2] + '|' + p[1]).toLowerCase(), name: p[1], brand: p[2], sk: true, sizes };
+        c.products[p[0]] = { price: Number(p[3]), vol: sizes[0] || '', key: (p[2] + '|' + p[1]).toLowerCase(), name: p[1], brand: p[2], sk: !/^lp/.test(p[0]), sizes };
       }
     }
     /* products the owner added in the Admin dashboard */
@@ -614,7 +614,7 @@ module.exports = async function handleOrders(req, res, user) {
       if (action === 'siteGet') return send(res, 200, { ok: true, site: st.read() });
       const r = st.save(String(body.part || ''), body.value, catalog());
       if (r.error) return send(res, 400, r);
-      control.log(user.email, { cats: 'Changed the categories', words: 'Changed the website words', news: 'Changed the latest news' }[body.part] || 'Changed the layout of the page: ' + String((body.value || {}).page || '').slice(0, 60));
+      control.log(user.email, { cats: 'Changed the categories', words: 'Changed the website words', rcard: 'Changed the routine card', news: 'Changed the latest news' }[body.part] || 'Changed the layout of the page: ' + String((body.value || {}).page || '').slice(0, 60));
       return send(res, 200, r);
     }
 

@@ -19,7 +19,7 @@
  *      money has reached the bank account, because a slip is only a picture and only the bank can prove the money arrived.
  *
  * Settings on Render (Environment):
- *   GEMINI_API_KEY        the same key Newria AI already uses
+ *   OPENAI_API_KEY        reads the slips (the same key as the chat). GEMINI_API_KEY is the backup
  *   NEWRIA_BANK_ACCOUNT   your bank account number (digits only). Used to check the slip was paid into your account
  *   NEWRIA_BANK_NAME      the account holder name as it shows on slips (optional)
  * Slip photos are saved privately in DATA_DIR/slips (never on the website and not in the backup) and deleted after 90 days.
@@ -59,7 +59,7 @@ Your only job is to copy what is printed. Rules:
 - date: the transaction date as YYYY-MM-DD. Sri Lankan slips usually write the day first (21/12/2026 = 2026-12-21). If the day and month order is truly unclear, give "".
 - reference: the transaction or reference number exactly as printed.
 - remarks: any narration, description, remarks or "purpose" text the payer typed, exactly as printed.
-- order_number_text: if anything on the slip looks like a Newria order number (usually NW and 5 digits, for example NW48213, or a longer older number like NW261221K3Z9Q), copy it character by character exactly as printed, keeping the difference between the letter O and the digit 0, and between I, L and 1. If it is cut off, copy only the part that is visible. If there is none, give "".
+- order_number_text: if anything on the slip looks like a Newria order number (usually NW and 5 digits, for example NW48213 or a longer older number like NW261221K3Z9Q), copy it character by character exactly as printed, keeping the difference between the letter O and the digit 0 and between I, L and 1. If it is cut off, copy only the part that is visible. If there is none, give "".
 - to_name and to_account: the receiving (beneficiary) account holder and account number as printed, including any XXXX masking.
 - from_name: the payer's name as printed.
 - status: "successful" if the slip clearly says the transfer was successful or completed (or it is a stamped deposit slip), "pending" if it says pending or processing, "failed" if it says failed or rejected, otherwise "unclear".
@@ -91,11 +91,16 @@ const SCHEMA = {
 
 async function readOnce(key, mime, b64, model) {
   const payload = {
+    detail: 'high',   /* OpenAI looks at the slip at full size, small print matters here */
     systemInstruction: { parts: [{ text: PROMPT }] },
     contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: b64 } }, { text: 'Read this payment slip.' }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: 3000, temperature: 0,
       thinkingConfig: { thinkingLevel: process.env.NEWRIA_SLIP_THINKING || 'medium' } }
   };
+  const first = model === MODELS[0] || !key ? await require('./newria-ai').askOpenAI(payload, 25000, true) : null;
+  if (first && typeof first.is_payment_slip === 'boolean') return clean(first);
+  if (!key) return null;
+  delete payload.detail;
   for (const think of [true, false]) {
     if (!think) delete payload.generationConfig.thinkingConfig;
     try {
@@ -128,7 +133,7 @@ function clean(o) {
 /* two separate readings. The result keeps the fields they agree on and lists where they differ */
 async function readSlip(mime, b64) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return { error: 'Newria AI is not set up (GEMINI_API_KEY is missing).' };
+  if (!key && !process.env.OPENAI_API_KEY) return { error: 'Newria AI is not set up (the AI key is missing).' };
   let [a, b] = await Promise.all([readOnce(key, mime, b64, MODELS[0]), readOnce(key, mime, b64, MODELS[0])]);
   if (!a && !b) { [a, b] = await Promise.all([readOnce(key, mime, b64, MODELS[1]), readOnce(key, mime, b64, MODELS[1])]); }
   if (!a && !b) return { error: 'Newria AI is busy. Please try again in a minute.' };
