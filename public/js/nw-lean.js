@@ -41,9 +41,60 @@
        small steps; on long lists each card is made two screens before the customer reaches it. */
     var FIRST = 12, SHORT = 40, job = 0;
     var css = document.createElement('style');
-    css.textContent = '.product-display-card.nw-lz{min-height:var(--cvh,var(--nwlz,420px))}';   /* keeps the page as long as it will be */
+    css.textContent = '.nw-hold{display:none!important}.product-display-card.nw-lz{min-height:var(--cvh,var(--nwlz,420px))}';   /* keeps the page as long as it will be */
     document.head.appendChild(css);
-    function lz(pg) { return pg.getElementsByClassName('nw-lz'); }
+    function lz(pg) { var b = boxOf(pg); return b ? b.querySelectorAll(':scope > .nw-lz') : []; }
+    /* Long lists in pieces: only the first products of a list are really on the page. The others wait in a hidden holder inside the
+       page (search, filters and Newria AI still find them there), and the next group joins a few screens before the customer reaches
+       it. A waiting product costs the phone nothing: no drawing, no photo. The list keeps its length when the customer leaves and
+       comes back, so Back lands on exactly the same product. */
+    var WIN = innerWidth < 900 ? 24 : 36;
+    function boxOf(pg) { return pg && pg.id === 'search-results-page' ? document.getElementById('searchResultsList') : pg; }
+    function isCard(n) { return n.classList.contains('product-display-card'); }
+    function direct(b) { return [].filter.call(b.children, isCard); }
+    function held(b) { return b.__hold && b.__hold.parentNode === b ? [].filter.call(b.__hold.children, isCard) : []; }
+    function all(b) { return direct(b).concat(held(b)); }
+    function ready(c) { if (window.nwPhotoReady) nwPhotoReady(c); }
+    /* puts the list in this order (after is the element just above the first product) and keeps only the first ones on the page */
+    function order(b, list, after, fresh) {
+        var more = window.NWLists ? NWLists.waiting(b) : 0, on = [], off = [];
+        if (fresh || !b.__n) b.__n = WIN;
+        if (list.length + more <= WIN + 12) b.__n = Math.max(b.__n, WIN + 12);
+        list.forEach(function (c) { if (c.classList.contains('pf-hide')) return; if (on.length < b.__n) on.push(c); else off.push(c); });
+        var left = off.length; list.forEach(function (c) { if (c.classList.contains('pf-hide')) off.push(c); });
+        var h = b.__hold;
+        if (off.length && (!h || h.parentNode !== b)) { h = b.__hold = document.createElement('div'); h.className = 'nw-hold'; h.hidden = true; b.append(h); }
+        if (h) { var same = h.children.length === off.length && off.every(function (c, i) { return h.children[i] === c; }); if (!same) { var f = document.createDocumentFragment(); off.forEach(function (c) { f.append(c); }); h.textContent = ''; h.append(f); } }
+        var ref = after || null;
+        on.forEach(function (c) { ready(c); if (ref ? ref.nextSibling !== c && ref.nextElementSibling !== c : b.firstElementChild !== c) { if (ref) ref.after(c); else b.prepend(c); } ref = c; });
+        b.__end = on[on.length - 1] || null; b.__far = left; if (!b.classList.contains('nw-win')) b.classList.add('nw-win');
+        if (left < WIN && more && window.NWLists) NWLists.need(b);
+        return ref;
+    }
+    function win(b, fresh) {
+        if (!b) return;
+        var d = direct(b), h = held(b), first = d[0];
+        if (!fresh && b.__n && d.length === Math.min(b.__n, d.length + h.length) && b.__end === d[d.length - 1] && !d.some(function (c) { return c.classList.contains('pf-hide'); })) { if (b.__far < WIN && window.NWLists && NWLists.waiting(b)) NWLists.need(b); return; }
+        if (d.length || h.length) order(b, d.concat(h), first ? first.previousElementSibling : b.querySelector(':scope > .pf-bar') || (b.__hold && b.__hold.previousElementSibling), fresh);
+    }
+    function grow(b) {
+        b.__n += WIN; var add = [], h = b.__hold; if (!h) return 0;
+        for (var i = 0; i < h.children.length && add.length < WIN; i++) if (!h.children[i].classList.contains('pf-hide')) add.push(h.children[i]);
+        var f = document.createDocumentFragment(); add.forEach(function (x) { ready(x); f.append(x); });
+        if (add.length) { b.__end.after(f); b.__end = add[add.length - 1]; b.__far = Math.max(0, b.__far - add.length); b.dispatchEvent(new CustomEvent('nw:more', { bubbles: true, detail: add })); }
+        if (b.__far < WIN && window.NWLists && NWLists.waiting(b)) NWLists.need(b);
+        return add.length;
+    }
+    /* is the end of what is on the page less than three and a half screens away? */
+    function reach(pg) {
+        var b = boxOf(pg); if (!b || !b.__far || !b.__end) return;
+        if (b.__end.getBoundingClientRect().bottom < (innerHeight || 800) * 4.5) grow(b);
+    }
+    /* make sure one product is on the page (something wants to scroll to it) */
+    function reveal(c) {
+        var h = c && c.parentElement, b = h && h.classList.contains('nw-hold') ? h.parentElement : null; if (!b) return;
+        b.__n = Math.ceil((all(b).filter(function (x) { return !x.classList.contains('pf-hide'); }).indexOf(c) + 8) / WIN) * WIN; win(b); near(c.closest('.page'));
+    }
     function near(pg) {
         var h = innerHeight || 800, list = [].slice.call(lz(pg)), want = [];
         for (var i = 0; i < list.length; i++) { var r = list[i].getBoundingClientRect(); if (!r.height) continue; if (r.top >= 2 * h) break; if (r.bottom > -h) { list[i].__far = r.top > h * 1.35 || r.bottom < 0; want.push(list[i]); } }
@@ -55,20 +106,20 @@
         clearTimeout(job); job = 0;
         var pg = document.querySelector('.page.active'); if (!pg) return;
         if (lz(pg).length > SHORT) { if (near(pg)) job = setTimeout(rest, 40); return; }
-        var list = lz(pg), end = performance.now() + 7;
-        if (window.__nwScrolling) near(pg);
-        else while (list.length && performance.now() < end) build(list[0]);
+        var list = [].slice.call(lz(pg)), end = performance.now() + 7;
+        if (window.__nwScrolling) { near(pg); list = lz(pg); }
+        else while (list.length && performance.now() < end) build(list.shift());
         if (list.length) job = setTimeout(rest, 24); else if (window.nwAlignCards) window.nwAlignCards();
     }
     /* the page itself says "I list products" and "a product is open": a plain class instead of a style rule that made the phone
        check the whole page again after every small change */
     function mark(pg) {
         if (!pg) return;
-        var has = !!pg.querySelector(':scope > .product-display-card'); if (pg.classList.contains('nw-cards') !== has) pg.classList.toggle('nw-cards', has);
+        var has = direct(pg).length > 0; if (pg.classList.contains('nw-cards') !== has) pg.classList.toggle('nw-cards', has);
         var op = !!pg.querySelector('.cd-open'); if (pg.classList.contains('nw-cdo') !== op) pg.classList.toggle('nw-cdo', op);
     }
     function open(pg) {
-        mark(pg);
+        win(boxOf(pg)); mark(pg);
         var list = [].slice.call(lz(pg), 0, FIRST); list.forEach(build);
         if (!lz(pg).length) return;
         requestAnimationFrame(function () {
@@ -84,11 +135,12 @@
         var busy = false;
         addEventListener('scroll', function () {
             if (busy) return; busy = true;
-            requestAnimationFrame(function () { busy = false; var pg = document.querySelector('.page.active'); if (pg && lz(pg).length && near(pg) && !job) job = setTimeout(rest, 200); });
+            requestAnimationFrame(function () { busy = false; var pg = document.querySelector('.page.active'); if (!pg) return; reach(pg); if (lz(pg).length && near(pg) && !job) job = setTimeout(rest, 200); });
         }, { passive: true });
     }
     window.NWCard = {
-        mark: mark,
+        mark: mark, reveal: reveal, all: all, order: order,
+        window: function (b, fresh) { if (b) win(b, fresh); },
         near: function () { var pg = document.querySelector('.page.active'); if (pg && lz(pg).length) near(pg); },
         lean: lean, isLean: isLean, build: build, words: words, index: index, watch: watch,
         row: function (id, r) { ROWS[id] = r; },

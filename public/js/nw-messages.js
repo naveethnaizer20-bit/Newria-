@@ -83,7 +83,9 @@
         sendB = el('button', 'nwm-send'); sendB.type = 'submit';
         sendB.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5 21 3z"/></svg><span>Send message</span>';
         note = el('p', 'nwm-note');
-        form.append(n, m, p, sw, t, sendB, note);
+        var shutB = el('button', 'nwm-send', 'Close'), acts = el('div', 'nwm-acts'); shutB.type = 'button'; shutB.onclick = function () { closeContact(); };
+        acts.append(shutB, sendB);
+        form.append(n, m, p, sw, t, acts, note);
         form.onsubmit = submit;
         view.append(top, el('h4', 'nwm-title', 'Send us a message'), el('p', 'nwm-sub', 'The Newria team replies here in Contact us. You will see a notification on Contact us when we reply.'), list, form);
         box.insertBefore(view, box.querySelector('.contact-close'));

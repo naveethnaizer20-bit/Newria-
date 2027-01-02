@@ -348,7 +348,7 @@ function demo(){
   list.unshift(s);b.onclick=()=>open(list.indexOf(s));arrange();drawAdd();
 }
 /* recently viewed */
-function goTo(p){showPage(p.page);remember(p.id);setTimeout(()=>p.card.scrollIntoView({block:'center'}),80)}
+function goTo(p){showPage(p.page);remember(p.id);setTimeout(()=>{NWCard.reveal(p.card);p.card.scrollIntoView({block:'center'})},80)}
 /* the same product has a card on several pages: it must show only once */
 const sameAs=id=>all[id]?key(all[id].brand)+'|'+key(all[id].name):id;
 function remember(id){const r=get('newria_recent').filter(x=>sameAs(x)!==sameAs(id));r.unshift(id);put('newria_recent',r.slice(0,12));drawRecent()}
@@ -395,7 +395,8 @@ async function loadNews(){
   if(r1.ok)items=Object.keys(r1).filter(k=>r1[k]&&typeof r1[k]==='object'&&r1[k].title&&r1[k].link).map(k=>{const x=r1[k],t=x.title,i=t.lastIndexOf(' - ');return{brand:k,title:i>0?t.slice(0,i):t,source:i>0?t.slice(i+3):k,date:x.date,link:x.link}});
   if(!items.length){const r2=await acctApi('stories',{action:'news'});items=r2.ok&&r2.news||[]}
   const MK=/\blip|hair|body|supplement|collagen|vitamin/i,isMk=n=>MK.test(n.title);
-  items=items.filter(n=>!/make ?up|mascara|foundation|eyeshadow|lipstick|rom&nd|peripera|dr\.? ?jart/i.test(n.title+' '+(n.brand||'')));
+  /* no makeup news: the store does not sell makeup */
+  items=items.filter(n=>!/make[ -]?up|cosmetics?\b|mascara|foundation|concealer|eye ?shadow|eye ?liner|\bliner\b|lipstick|lip (liner|stain|kit)|blush|bronzer|highlighter|contour|palette|primer|setting (spray|powder)|\bbrows?\b|lash|nail polish|cushion|rom&nd|peripera|dr\.? ?jart|e\.?l\.?f\b|\bmac\b|huda|fenty|rare beauty|sephora|maybelline|\bnyx\b|charlotte tilbury|urban decay|too faced|anastasia/i.test(n.title+' '+(n.brand||'')));
   window.NW_NEWS=items.slice();
   if(window.NWSite)items=NWSite.newsHide(items);
   items.sort((a,b)=>new Date(b.date)-new Date(a.date));

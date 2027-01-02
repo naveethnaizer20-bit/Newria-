@@ -50,11 +50,11 @@
         tab.append(t, x); tab.hidden = true;
         document.body.append(tab);
     }
-    /* shown only to customers who are not logged in, and not during checkout */
+    /* shown only on the homepage, to customers who are not logged in */
     function sync() {
         if (!tab) return;
         var a = document.querySelector('main.page.active'), id = a ? a.id : '';
-        var hide = window.nwVisitNo > 1 || !!me() || off() || /^(checkout|order-confirmation|account-)/.test(id);
+        var hide = window.nwVisitNo > 1 || !!me() || off() || id !== 'home';
         tab.hidden = hide; if (hide) close();
     }
     function start() { build(); setTimeout(function () { sync(); setInterval(sync, 1500); }, 3000); }

@@ -13,7 +13,7 @@
     /* ---------- the three numbers ---------- */
     var stats = el('div', 'pl-stats'), num = {};
     [['orders', 'Orders', 'orders'], ['points', 'Points', 'rewards'], ['badges', 'Badges', 'rewards']].forEach(function (s) {
-        var b = bt('', null, function () { tab(s[2]); near(bar); }); num[s[0]] = el('b', '', '–'); b.append(num[s[0]], el('span', '', s[1])); stats.append(b);
+        var b = bt('', null, function () { tab(s[2]); near(bar); }); num[s[0]] = el('b', '', '…'); b.append(num[s[0]], el('span', '', s[1])); stats.append(b);
     });
     card.querySelector('.pf-head').after(stats);
 
@@ -94,9 +94,9 @@
                 if (!more) { more = bt('pl-all', '', function () { mine.classList.toggle('pl-more'); soon(); if (!mine.classList.contains('pl-more')) near(bar); }); var tr = mine.querySelector(':scope > .ord-track'); if (tr) tr.before(more); else mine.append(more); }
                 set(more, mine.classList.contains('pl-more') ? 'Show only my latest order' : 'See all ' + list.length + ' orders');
             } else if (more) more.remove();
-        } else set(num.orders, '–');
+        } else set(num.orders, '…');
         var pts = document.querySelector('#nwBadges .bd-pnum'), got = document.querySelector('#nwBadges .nwx-sub');
-        set(num.points, pts ? pts.textContent.replace(/\s*Points/, '') : '–'); set(num.badges, got ? got.textContent.replace(/\s*collected/, '') : '–');
+        set(num.points, pts ? pts.textContent.replace(/\s*Points/, '') : '…'); set(num.badges, got ? got.textContent.replace(/\s*collected/, '') : '…');
         /* boxes: only for the tools this customer has now */
         [].forEach.call(page.querySelectorAll('.pl-tile'), function (t) {
             var id = t.dataset.for, c = $(id), p = t.querySelector('p'), b = t.querySelector('.pl-btn'); var gone = !c || !!(window.NWSite && NWSite.isOff('account-profile', 'tile-' + id)); if (t.hidden !== gone) t.hidden = gone; if (gone) return;

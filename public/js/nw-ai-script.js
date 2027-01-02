@@ -147,7 +147,7 @@ function where(p){
   const cards=[...document.querySelectorAll('.page .product-display-card')].filter(c=>sq(c.dataset.brand+c.dataset.name)===sq(p.brand+p.name));
   const spots=new Map();cards.forEach(c=>{const id=c.closest('.page').id,t=PAGE(id);if(t&&!spots.has(t))spots.set(t,[id,c])});
   say(p.name+' is listed under: '+[...spots.keys()].join(', ')+'. Tap one and I’ll take you there.');
-  actions([...spots].slice(0,5).map(([t,[id,c]])=>[t,()=>{toggle(false);showPage(id);setTimeout(()=>c.scrollIntoView({block:'center'}),120)}]));
+  actions([...spots].slice(0,5).map(([t,[id,c]])=>[t,()=>{toggle(false);showPage(id);setTimeout(()=>{NWCard.reveal(c);c.scrollIntoView({block:'center'})},120)}]));
 }
 function detail(l,p){
   const c=p.card,t=q=>((c.querySelector(q)||{}).textContent||'').trim();
@@ -243,7 +243,15 @@ const mkNick=n=>{n=String(n||'').trim().split(/\s+/)[0]||'';if(!n)return '';cons
   if(c.length<=3)return /[aeiou]$/i.test(c)?c.slice(0,2)+c.slice(0,2).toLowerCase():c+c.slice(-1)+'y';   /* Mia -> Mimi, Sam -> Sammy */
   if(/^[aeiou]y/i.test(c))return c.slice(0,2)+'u';   /* Ayesha -> Ayu */
   const m=c.match(/^[^aeiou]*[aeiou]+[^aeiou]+[aeiou]/i);return m&&m[0].length<c.length-1?m[0]:c};   /* Ariana -> Ari, Hirushi -> Hiru */
-const nm=()=>{if(me.name&&!me.nick)me.nick=mkNick(me.name);return me.nick?', '+me.nick:''};
+/* her nickname for a customer always comes from their own name and is only used once they say they like it */
+const fixNick=()=>{
+  if(!me.name){try{const u=currentUser;me.name=String(u&&(u.firstName||u.name)||'').trim().split(/\s+/)[0]}catch(e){}}
+  if(NICKS.includes(me.nick)){me.nick='';me.nickOk=0}
+  if(me.name&&!me.nick)me.nick=mkNick(me.name);
+  if(me.nick&&me.nick===me.name)me.nickOk=1;
+};
+const callMe=()=>{fixNick();return me.nickOk?me.nick:me.name||''};
+const nm=()=>{const n=callMe();return n?', '+n:''};
 /* how well she and this customer know each other. It grows with every message, every separate chat and everything the customer
    has told her, so it is different for each customer. A visitor without an account stays a new friend, however long they chat. */
 const known=()=>(me.name?1:0)+(me.skin?1:0)+(me.job?1:0)+(me.pet?1:0)+(me.event?1:0)+(me.hobby?1:0)+(me.dislike?1:0)+(me.likes||[]).length+(me.people||[]).length+(me.facts||[]).length;
@@ -253,11 +261,11 @@ const bondScore=()=>(me.bond||0)+chatCount()*4+known()*2;
 function bondLevel(){const s=bondScore();if(!signedIn()||chatCount()<2)return s>=12?1:0;return s>=150?4:s>=60?3:s>=20?2:1}
 const BOND=['new','getting to know each other','friend','good friend','best friend'];
 const warm=()=>bondLevel()>=3;
-const close=()=>bondLevel()>=2;   /* gets along: extra little messages are fine from here */
+const close=()=>bondLevel()>=3;   /* good friends: only now are little extra messages fine, before that she sends one short message at a time */
 const pro=()=>bondLevel()<1;
 let vibe='',heard=0,turnsSinceHuss=1;
 const GROUP={teary:'sad',sad:'sad',cry:'sad',scared:'worried',angry:'angry',happy:'happy',excited:'happy',sparkle:'happy',loved:'love',loving:'love',laugh:'happy',giggle:'happy',yawn:'worried',surprised:'happy',shy:'love'};
-const theme=m=>{box.dataset.emo=vibe||GROUP[m]||''};
+const theme=()=>{box.dataset.emo=''};   /* the chat always keeps its own colours, whatever she feels */
 const feel=m=>{mood(m,7000);theme(m)};
 function sense(l){
   if(/story|joke|meme/.test(l))return;
@@ -590,10 +598,11 @@ function adore(q){
 }
 function greet(){
   const h=new Date().getHours(),tod=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  waiting='';const n=me.nick||me.name,lv=bondLevel();
+  waiting='';const n=callMe(),lv=bondLevel();
+  /* one short hello. The first time she knows the name she asks if the nickname is fine */
+  if(n&&!me.nickOk&&me.nick&&(me.nickAsks||0)<2){waiting='nick';me.nickAsks=(me.nickAsks||0)+1;keep();return tod+', '+me.name+'! 💕 May I call you '+me.nick+'?'}
   if(lv>=4&&n)return tod+', '+n+'! There’s my favourite person. '+(me.skin?'How has your '+String(me.skin).replace(/ skin$/i,'')+' skin been treating you?':'Tell me everything, how have you been?')+' 💕';
-  if(lv>=3&&n)return tod+', '+n+'! I was hoping you’d stop by. What are we looking after today? 💕';
-  if(lv>=2&&n)return tod+', '+n+'! 💕 It’s so lovely to see you again. How can I help you today?';
+  if(lv>=3&&n)return tod+', '+n+'! What are we looking after today? 💕';
   if(n)return tod+', '+n+'! How can I help you today? 💕';
   return 'Hi, I’m Newria AI\nHow can I assist you today?';
 }
@@ -601,10 +610,15 @@ function greet(){
 const YES=/^(yes|yeah|yep|yup|ya|ok|okay|sure|i love it|love it|loved it|i do|cute|so cute|aww+|perfect|of course|definitely|i like it|nice)\b/i,NO=/^(no|nope|nah|not really|i don'?t|don'?t|please don'?t|i prefer)\b/i;
 function askNick(){waiting='nick';setTimeout(()=>{feel('loving');say('Lovely to meet you, '+me.name+'! 💕 I made a little nickname for you: “'+me.nick+'”. Do you love it?')},350)}
 function nickStep(q){
-  const t=q.trim();
+  const t=q.trim();let w;
+  if(waiting!=='nick'&&waiting!=='nickset'){
+    if(w=t.match(/^(?:please |you can |can you |could you )?call me ([\p{L}'-]{2,20})(?: please)?[.!?]*$/iu)){me.nick=w[1].replace(/^./,x=>x.toUpperCase());me.nickOk=1;keep();feel('loved');say(me.nick+' it is! 💕 I’ll remember that.');return true}
+    if(/\b(change|pick|choose|another|different|new|don'?t like|remove)\b.{0,24}\bnick ?name\b/i.test(t.replace(/’/g,"'"))){waiting='nickset';feel('shy');say('Of course! What would you like me to call you?');return true}
+    return false}
   if(waiting==='nick'){
-    if(YES.test(t)){waiting='';me.nickOk=1;keep();feel('excited');say('Yay! '+me.nick+' it is then. 🥰 So, '+me.nick+', what can I help you with today? Tell me about your skin or anything on your mind.');return true}
-    if(NO.test(t)){waiting='nickset';feel('shy');say('No problem at all! 😊 What would you love me to call you?');return true}
+    if(YES.test(t)){waiting='';me.nickOk=1;keep();feel('excited');say('Yay, '+me.nick+' it is! 🥰 What can I help you with today?');return true}
+    if(NO.test(t)&&!(w=t.match(/call me ([\p{L}'-]{2,20})/iu))){waiting='nickset';feel('shy');say('No problem at all! 😊 What would you love me to call you?');return true}
+    if(w){waiting='';me.nick=w[1].replace(/^./,x=>x.toUpperCase());me.nickOk=1;keep();feel('loved');say(me.nick+' it is! 💕 I’ll remember that.');return true}
     waiting='';return false}
   if(waiting==='nickset'){const m=t.match(/^(?:call me |you can call me |just )?([\p{L}' -]{2,20})[.!]*$/iu);
     if(m){waiting='';me.nick=m[1].trim().replace(/^./,x=>x.toUpperCase());me.nickOk=1;keep();feel('loved');say(me.nick+' it is! 💕 I’ll remember that. What can I help you with today?');return true}
@@ -622,7 +636,7 @@ function askLocal(q,said){if(!said)say(q,true);if(nickStep(q))return;const n0=lo
   try{const l=q.toLowerCase(),sh=SHOPQ.test(l)||findNamed(l,catalog()).length>0||catalog().some(p=>sq(p.brand).length>2&&sq(q).includes(sq(p.brand)));done=converse(q,sh);keep();if(!done)reply(q)}catch(e){say('Sorry, something went wrong. Please try the search bar.')}
   if(!care&&!/forget (me|that|everything|about me|my name)/.test(low)&&/^(i|i'm|im|my)\b/.test(low)&&!low.includes('?')){me.notes=(me.notes||[]).filter(x=>x!==q).concat(q.slice(0,120)).slice(-100);keep()}
   if(care)vibe='sad';
-  if(vibe){theme();if(!care&&!joking&&vibe===before)say(pick('hold'+vibe,HOLD[vibe]).replace('{n}',nm()))}
+  if(vibe){theme();if(!care&&!joking&&close()&&vibe===before)say(pick('hold'+vibe,HOLD[vibe]).replace('{n}',nm()))}
   else{adore(q);if(!care&&!joking&&SHOPQ.test(low)&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken/.test(low)&&heard++%3===0&&close())say(pick('quip',QUIPS))}
   if(!care&&!/pregnan|allerg|rash|burn|swell|refund|return|damaged|broken|died|passed away|lost my|hospital/.test(low)&&turnsSinceHuss++>1&&close()&&Math.random()<.35){turnsSinceHuss=0;say(pick('huss',['huss huss huss… sorry that was my tiny detective noise 🙈','*tiptoes in* huss huss huss 🐾','huss huss huss… I am being very sneaky. You did not see me 😼']));mood('wink',2500)}extras(low,log.children.length-n0>3);log.scrollTop=log.scrollHeight}
 /* ===== Newria AI's real brain =====
@@ -636,6 +650,7 @@ function aiTurns(){
     if(n.classList.contains('ai-typing'))return;
     if(n.classList.contains('ai-msg'))o.push({role:n.classList.contains('me')?'user':'assistant',content:n.textContent.slice(0,4000)});
     else if(n.classList.contains('ai-card')&&n.dataset.i){const p=catalog().find(x=>x.i===+n.dataset.i);if(p)o.push({role:'assistant',content:'[showed product card #'+p.i+': '+p.brand+' '+p.name+']'})}
+    else if(n.dataset.n)o.push({role:'assistant',content:n.dataset.n.slice(0,900)});
   });
   const m=[];o.forEach(x=>{const l=m[m.length-1];if(l&&l.role===x.role)l.content+='\n'+x.content;else m.push({role:x.role,content:x.content})});
   const fg=m.map(x=>x.role==='user'&&AI_FORGET.test(x.content)).lastIndexOf(true);let t=(fg>0?m.slice(fg):m).slice(-200);while(t.length&&t[0].role!=='user')t.shift();return t;
@@ -655,16 +670,88 @@ function aiPast(){
   }
   return out;
 }
-function aiShop(){
-  return catalog().map(p=>({id:p.i,brand:p.brand,name:p.name,price:p.price,skin:p.skin||'',about:((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim().slice(0,160)}));
+/* Every product goes along as a short list (brand, name, price), so she can find all of them. The full details are sent only
+   for the ones that fit this chat: what they typed, what was just shown and what is in their bag. */
+const AI_KIND=[[/cleans|face ?wash|foam/,/cleans|face wash|\bwash\b|foam/],[/toner|essence/,/toner|essence|mist/],[/serum|ampoule/,/serum|ampoule|essence/],[/moisturi[sz]|cream|lotion/,/moistur|cream|lotion|gel/],[/sun ?(screen|block|cream)|\bspf\b|\bsun\b/,/\bsun|spf/],[/mask|patch/,/mask|patch/],[/\blips?\b|lipbalm/,/\blip/],[/hair|shampoo|conditioner|dandruff|scalp/,/hair|shampoo|conditioner|scalp/],[/body|hand|foot/,/body|hand|foot/],[/supplement|vitamins?\b|collagen|gummies/,/supplement|collagen|gummies|capsule|tablet/]];
+const AI_NEED=[[/acne|pimple|breakout|blemish|kurul|mukhaparu/,/salicylic|\bbha\b|tea tree|heartleaf|centella|niacin|azelaic|acne|blemish/],[/dark spot|pigment|marks?\b|dull|glow|bright|lapa/,/vitamin c|ascorb|niacin|tranexamic|arbutin|azelaic|bright|propolis|rice/],[/dry|tight|flak|dehydrat|viyal/,/hyalur|ceramide|squalane|panthenol|glycerin|dry|moistur/],[/oily|shine|pores?\b|sebum|thel/,/niacin|\bbha\b|salicylic|zinc|clay|heartleaf|oily|pore/],[/sensitive|redness|irritat|calm|barrier/,/centella|cica|heartleaf|panthenol|mugwort|madecass|ceramide|sensitive|calm/],[/wrinkle|aging|ageing|fine line|firm/,/retin|peptide|collagen|bakuchiol|ginseng|firm|wrinkle/]];
+const AI_STOP=new Set('the and for you your with what which have has can could would this that these those from about please want need does do is it its are was will how why when where who any some good best better product products skin use using should show tell give like add cart bag more than only just new hello thanks thank ok okay yes not but one two under over price much lkr'.split(' '));
+function aiFit(q,n){
+  const all=catalog(),low=' '+String(q||'').toLowerCase()+' ',s=sq(low),words=[...new Set(low.split(/[^a-z0-9]+/).filter(w=>w.length>2&&!AI_STOP.has(w)))];
+  const full=/routine|regimen|set of|everything i need|full set|whole/.test(low),kinds=AI_KIND.filter((k,i)=>k[0].test(low)||(full&&i<5)).map(k=>k[1]),needs=AI_NEED.filter(k=>k[0].test(low)).map(k=>k[1]);
+  const inBag=new Set();try{cart.forEach(c=>inBag.add(sq(c.brand+String(c.name).split(' · ')[0])))}catch(e){}
+  const shown=new Set([...log.querySelectorAll('.ai-card[data-i]')].slice(-6).map(c=>+c.dataset.i));
+  const score=p=>{const nm=p.name.toLowerCase(),b=sq(p.brand);let v=0;
+    if(shown.has(p.i))v+=20;if(b.length>2&&s.includes(b))v+=9;if(inBag.has(sq(p.brand+p.name)))v+=5;
+    words.forEach(w=>{if(nm.includes(w))v+=4;else if(p.text.includes(w))v+=1.2;if(p.skin.includes(w))v+=2.5});
+    needs.forEach(r=>{if(r.test(p.text)||r.test(p.skin))v+=2.5});if(kinds.some(r=>r.test(nm)))v+=3;return v};
+  const list=all.map(p=>({p,v:score(p)})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v),out=[],has=new Set(),put=p=>{if(!has.has(p.i)){has.add(p.i);out.push(p)}};
+  /* a routine needs every step, so the best of each kind come first */
+  if(full||kinds.length>1)kinds.forEach(r=>list.filter(x=>r.test(x.p.name.toLowerCase())).slice(0,12).forEach(x=>put(x.p)));
+  const per={};list.forEach(x=>{if(out.length>=n)return;const b=x.p.brand;if((per[b]=(per[b]||0)+1)<=(s.includes(sq(b))?40:8))put(x.p)});
+  if(out.length<20)AI_KIND.forEach(k=>all.filter(p=>k[1].test(p.name.toLowerCase())).slice(0,3).forEach(put));   /* nothing matched (another language, a general question): a few of each kind */
+  return out.slice(0,n+20);
 }
+function aiShop(q){
+  const by=new Map();catalog().forEach(p=>{if(!by.has(p.brand))by.set(p.brand,[]);by.get(p.brand).push([p.i,p.name,p.price])});
+  return {all:[...by],fit:aiFit(q,60).map(p=>({id:p.i,brand:p.brand,name:p.name,price:p.price,skin:p.skin||'',about:((p.desc.match(/^[^.!?]+[.!?]/)||[p.desc])[0]||'').trim().slice(0,160)}))};
+}
+const aiSaid=()=>[...log.querySelectorAll('.ai-msg.me')].slice(-3).map(n=>n.textContent).join(' ').slice(0,1500)+' '+(me.skin||'');
+
+/* ===== cards she can draw under a message: an order, a full routine, two products side by side, a weekly plan ===== */
+const rs=n=>'LKR '+Number(n||0).toLocaleString('en-US');
+const pic1=(p,c)=>{const im=el('img',c);im.src=p.img;im.alt='';im.loading='lazy';return im};
+const byI=id=>catalog().find(p=>p.i===+id);
+function place1(n,note,keepIt){n.dataset.n=note;if(keepIt)n.__x=keepIt;log.append(n);return n}
+function orderCard(o){
+  const d=el('div','ai-x ai-order'),top=el('div','ai-xt');top.append(el('b','','Order '+o.no),el('small','',o.count+(o.count===1?' item, ':' items, ')+rs(o.total)));d.append(top);
+  if(o.step>=0){
+    const st=el('ol','ai-steps');(o.wait?['Placed','Payment','Packed','On the way','Delivered']:['Placed','Confirmed','Packed','On the way','Delivered']).forEach((t,i)=>{const on=o.wait?i===0:i<=o.step;const l=el('li',on?'on':'',t);if(on&&i===(o.wait?0:o.step))l.setAttribute('aria-current','step');st.append(l)});d.append(st);
+  }
+  if(o.next)d.append(el('p','',o.next));
+  if(o.tracking)d.append(el('p','ai-track',(o.courier?o.courier+' ':'')+'tracking number: '+o.tracking));
+  const acts=el('div','ai-acts');
+  if(o.upload)acts.append(btn('Upload my bank slip',()=>{toggle(false);if(window.NewriaOrders)NewriaOrders.pending(o.no)},'buy'));
+  acts.append(btn('See my orders',()=>{toggle(false);if(window.NewriaOrders)NewriaOrders.mine()}));
+  d.append(acts);place1(d,'[showed the status card of order '+o.no+']');
+}
+function routineCard(r,old){
+  const list=r.steps.map(x=>({p:byI(x.id),step:x.step,when:x.when})).filter(x=>x.p);if(list.length<2)return;
+  const total=list.reduce((t,x)=>t+x.p.price,0),free=typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.freeDeliveryOver,d=el('div','ai-x ai-rout');
+  list.forEach((x,i)=>{const row=el('button','ai-row');row.type='button';row.onclick=()=>{toggle(false);openProductResult(x.p.i)};row.setAttribute('aria-label','View '+x.p.brand+' '+x.p.name);
+    const t=el('span');t.append(el('small','',(i+1)+'. '+(x.step||'Step')+(x.when==='both'?'':x.when==='morning'?', morning only':', night only')),el('b','',x.p.brand+' '+x.p.name));row.append(pic1(x.p),t,el('em','',x.p.price.toLocaleString('en-US')));d.append(row)});
+  const sum=el('div','ai-sum');sum.append(el('span','','Total'),el('b','',rs(total)));d.append(sum);
+  if(r.budget&&total>r.budget)d.append(el('p','','This is '+rs(total-r.budget)+' over your budget. Tell me and I will look for cheaper options.'));
+  else if(free&&total>free)d.append(el('p','','This order gets free delivery.'));
+  const acts=el('div','ai-acts ai-ask'),yes=btn('Yes, add all '+list.length,()=>{
+    yes.disabled=no.disabled=true;let n=0;
+    list.forEach(x=>{const a=x.p.card.querySelector('.add-to-cart-btn');if(a&&!a.disabled){a.click();n++}});
+    yes.textContent=n?'Added ✓':'Not added';feel(n?'happy':'sad');
+    say(n===list.length?'All '+n+' are in your cart now. Say “cart” whenever you are ready to check out.':n?n+' of '+list.length+' are in your cart. The others are not available right now.':'Sorry, I could not add them. Please add them from their product pages.');
+    if(n)actions([['Open my cart',()=>{toggle(false);showPage('cart-page')}]])},'buy'),
+    no=btn('Change something',()=>{yes.disabled=no.disabled=true;say('Of course. What should I change: the budget, a brand or one of the steps?');input.focus()});
+  if(!old)acts.append(yes,no);else acts.append(yes);
+  d.append(acts);place1(d,'[showed a full routine: '+list.map(x=>x.step+' #'+x.p.i+' '+x.p.brand+' '+x.p.name).join('; ')+'. Total '+rs(total)+']',{k:'r',v:r});
+}
+function compareCard(c){
+  const list=c.map(x=>({p:byI(x.id),x})).filter(x=>x.p);if(list.length<2)return;
+  const d=el('div','ai-x ai-two');
+  list.forEach(({p,x})=>{const k=el('div');k.append(pic1(p),el('small','',p.brand),el('b','',p.name),el('small','',rs(p.price)));
+    [['Best for',x.best],['Skin',x.skin]].forEach(q=>{if(q[1]){const r=el('p');r.append(el('small','',q[0]),document.createTextNode(q[1]));k.append(r)}});
+    const a=el('div','ai-acts'),add=btn('Add to cart',()=>{const b=p.card.querySelector('.add-to-cart-btn');if(!b||b.disabled){add.textContent='Not available';return}b.click();add.disabled=true;add.textContent='Added ✓';feel('happy')},'buy');a.append(btn('View',()=>{toggle(false);openProductResult(p.i)}),add);k.append(a);d.append(k)});
+  place1(d,'[compared '+list.map(o=>'#'+o.p.i+' '+o.p.brand+' '+o.p.name).join(' with ')+']',{k:'c',v:c});
+}
+function planCard(n){
+  if(!n.length)return;const d=el('dl','ai-x ai-plan');n.forEach(x=>{const r=el('div');r.append(el('dt','',x.when),el('dd','',x.use));d.append(r)});
+  place1(d,'[showed a plan: '+n.map(x=>x.when+': '+x.use).join('; ')+']',{k:'n',v:n});
+}
+function again(x){if(!x)return;if(x.k==='r')routineCard(x.v,true);else if(x.k==='c')compareCard(x.v);else if(x.k==='n')planCard(x.v)}
 function aiAbout(){
   const u=typeof currentUser!=='undefined'&&currentUser?currentUser:null;
   const a={name:me.name||(u&&(u.firstName||u.name))||'',signedIn:!!u,skin:me.skin||'',likes:(me.likes||[]).slice(-8),dislike:me.dislike||'',job:me.job||'',pet:me.pet||'',event:me.event||'',worry:me.worry||'',people:(me.people||[]).slice(-8),facts:(me.facts||[]).slice(-100),chatsTogether:me.bond||0,bond:BOND[bondLevel()],separateChats:chatCount(),thingsYouKnow:known()};
   if(me.first)a.friendsSince=new Date(me.first).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   try{const cn=String(JSON.parse(localStorage.getItem('nw_catname')||'null')||'').trim().slice(0,20);if(cn)a.myNameFromThem=cn}catch(e){}
   a.darkModeOn=document.documentElement.classList.contains('nw-dark');
-  if(me.nick)a.nickname=me.nick;
+  fixNick();if(me.nick&&me.nickOk)a.nickname=me.nick;
   a.season=wxSeason().name;
   if(wxNow)a.weatherNow=wxNow.district+': '+Math.round(wxNow.temp)+'°C'+(wxNow.thunder?', thunder around':wxNow.rain>0.2?', raining':'')+((wxNow.fog||0)>=30?', misty':'')+((wxNow.gust||wxNow.wind||0)>=12?', windy':'')+((wxNow.cloud||0)>=85?', cloudy':'')+(wxNow.humidity!=null?', humidity '+Math.round(wxNow.humidity)+'%':'')+(wxNow.night?', night time':wxNow.uv!=null?', UV '+Math.round(wxNow.uv):'');
   Object.keys(a).forEach(k=>{if(a[k]===''||(Array.isArray(a[k])&&!a[k].length))delete a[k]});return a;
@@ -702,7 +789,7 @@ async function askAI(q,img){
   try{
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
     const res=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',signal:ctl.signal,
-      body:JSON.stringify({messages:aiTurns(),past:aiPast(),image:img||'',earlier:img?'':lastShot(),about:aiAbout(),cart:aiCart(),page:aiPage(),shop:aiShop(),
+      body:JSON.stringify({messages:aiTurns(),past:aiPast(),image:img||'',earlier:img?'':lastShot(),about:aiAbout(),cart:aiCart(),page:aiPage(),shop:aiShop(aiSaid()),
         delivery:typeof CHECKOUT_CONFIG!=='undefined'&&CHECKOUT_CONFIG.deliveryFees?Object.assign({freeOnOrdersOver:CHECKOUT_CONFIG.freeDeliveryOver},CHECKOUT_CONFIG.deliveryFees):null})});
     clearTimeout(to);code=res.status;
     if(res.ok){try{r=await res.json()}catch(e){r=null}}
@@ -714,16 +801,21 @@ async function askAI(q,img){
     return false;
   }
   aiFails=0;
-  say(r.reply.trim());
+  /* she just learned their name: her nickname question is part of the same message */
+  let ask1='';{const rn=String(r.remember&&r.remember.name||'').trim();if(rn&&rn.length<=30&&!NOTNAME.test(rn)&&rn!==me.name&&rn!==me.nick){me.name=rn;me.nick=mkNick(rn);me.nickOk=me.nick===rn?1:0;me.nickAsks=1;if(!me.nickOk){ask1='\n\nMay I call you '+me.nick+'?';waiting='nick'}}}
+  say(r.reply.trim()+ask1);
   if(AI_MOODS.includes(r.mood))feel(r.mood);
   const all=catalog(),byId=id=>all.find(p=>p.i===+id);
+  if(Array.isArray(r.orders)&&r.orders.length){const now=r.orders.filter(o=>o.step>=0&&o.step<4);(now.length?now:r.orders.slice(0,1)).slice(0,3).forEach(orderCard)}
+  if(r.routine&&Array.isArray(r.routine.steps))routineCard(r.routine);
+  if(Array.isArray(r.compare)&&r.compare.length===2)compareCard(r.compare);
+  if(Array.isArray(r.nights)&&r.nights.length)planCard(r.nights);
   (Array.isArray(r.show)?r.show:[]).slice(0,4).map(byId).filter(Boolean).forEach(show);
   (Array.isArray(r.suggest_add)?r.suggest_add:[]).slice(0,3).forEach(x=>{const p=x&&byId(x.id);if(p)offerAdd(p,x.qty)});
   if((r.theme==='dark'||r.theme==='light')&&window.nwSetMode)window.nwSetMode(r.theme==='dark');
   const go=AI_OPEN[r.open];if(go&&document.getElementById(go))actions([[{cart:'Open my cart',checkout:'Open my cart',routine:'Build my routine',learn:'Learn & Layer',login:'Sign in',profile:'My profile',home:'Go to home',vouchers:'Gift vouchers',delivery:'Delivery and returns'}[r.open],()=>{toggle(false);showPage(go)}]]);
   else if(AI_DO[r.open])actions([[AI_DO[r.open][0],()=>{toggle(false);AI_DO[r.open][1]()}]]);
   if(r.remember&&typeof r.remember==='object'){
-    const n=String(r.remember.name||'').trim();if(n&&n.length<=30&&!NOTNAME.test(n)&&n!==me.name){me.name=n;me.nick=mkNick(n);me.nickOk=0;askNick()}
     if(Array.isArray(r.remember.facts))me.facts=[...new Set((me.facts||[]).concat(r.remember.facts.filter(f=>typeof f==='string'&&f.trim()).map(f=>f.trim().slice(0,140))))].slice(-100);
     keep();
   }
@@ -798,7 +890,7 @@ function wxMood(m,ms){ms=ms||12000;if(m==='hot'||m==='scared'||m==='cold'){const
 setTimeout(async()=>{
   const f=wxFeel(await aiWx());if(!f)return;
   const key='nw_wxfelt_'+f[0]+'_'+new Date().toDateString();
-  if(close())say(f[1]);   /* in the chat only once she and the customer get along; new customers just see the bubble */
+  if(bondLevel()>=4)say(f[1]);   /* in the chat only once she and the customer get along; new customers just see the bubble */
   let seen=false;try{seen=!!sessionStorage.getItem(key);sessionStorage.setItem(key,'1')}catch(e){}
   if(!seen)wxMood(f[0],9000);   /* the notification box keeps her hello; her face still shows the weather */
 },2500);
@@ -810,7 +902,7 @@ const store=()=>{try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(e){}}
 /* each account on this phone has its own friendship and chats with Newria AI: they are put away when the customer logs out
    and come back when they log in. What a visitor said before logging in goes with them into their account. */
 /* the hello is written before the account is known, so it is written again (only while nothing has been said yet) */
-function regreet(){if(log.querySelector('.ai-msg.me'))return;const m=log.querySelector('.ai-msg');if(m)m.textContent=style(greet())}
+function regreet(){if(log.querySelector('.ai-msg.me'))return;const m=log.querySelector('.ai-msg');if(m){const was=me.nickAsks||0;if(waiting==='nick')me.nickAsks=Math.max(0,was-1);m.textContent=style(greet())}}
 const OWN='newria_ai_owner',getJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},putJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function who(id){
   id=String(id||'');let was='';try{was=localStorage.getItem(OWN)||''}catch(e){}
@@ -828,7 +920,7 @@ function who(id){
   try{localStorage.setItem(OWN,id)}catch(e){}keep();store();
   if(!busy||was)fresh();
 }
-function serial(){const o=[];[...log.children].forEach(n=>{if(n.classList.contains('ai-typing'))return;if(n.classList.contains('ai-msg'))o.push({m:n.classList.contains('me')?1:0,t:n.textContent});else if(n.classList.contains('ai-card')&&n.dataset.i)o.push({c:+n.dataset.i})});return o.slice(-200)}
+function serial(){const o=[];[...log.children].forEach(n=>{if(n.classList.contains('ai-typing'))return;if(n.classList.contains('ai-msg'))o.push({m:n.classList.contains('me')?1:0,t:n.textContent});else if(n.classList.contains('ai-card')&&n.dataset.i)o.push({c:+n.dataset.i});else if(n.__x)o.push({x:n.__x})});return o.slice(-200)}
 function save(){
   const it=serial(),u=it.find(x=>x.m===1);if(!u)return;
   if(!hid)hid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -861,8 +953,8 @@ function fresh(){pend=null;told={};vibe='';box.dataset.emo='';hid=null;log.textC
 function newChat(){fresh();openSide(false);log.scrollTop=0;mood('happy',2200);if(matchMedia('(pointer:fine)').matches)input.focus()}
 function openChat(id){
   const c=hist.find(x=>x.id===id);if(!c)return;
-  pend=null;told={};hid=id;vibe=c.vibe||'';box.dataset.emo=vibe;log.textContent='';input.value='';waiting='';care=false;last={};cur=null;
-  c.items.forEach(x=>{if(x.c!=null){const p=catalog().find(q=>q.i===x.c);if(p)show(p)}else say(x.t,!!x.m)});
+  pend=null;told={};hid=id;vibe=c.vibe||'';log.textContent='';input.value='';waiting='';care=false;last={};cur=null;
+  c.items.forEach(x=>{if(x.c!=null){const p=catalog().find(q=>q.i===x.c);if(p)show(p)}else if(x.x)again(x.x);else say(x.t,!!x.m)});
   openSide(false);log.scrollTop=log.scrollHeight;
 }
 function del(id){
@@ -897,7 +989,7 @@ document.addEventListener('click',e=>{if(ate&&Date.now()-ate<700){ate=0;e.preven
 if(window.__nwWho!==undefined)who(window.__nwWho);
 /* Small doorway for the extra features (cat reactions, daily tip, badges, shelf scan, skin diary, dupe finder) */
 let sayT;
-window.NewriaCat={who:who,svg:SVG,mood:(m,ms)=>mood(m,ms),catalog:()=>catalog(),shop:()=>aiShop(),
+window.NewriaCat={who:who,svg:SVG,mood:(m,ms)=>mood(m,ms),catalog:()=>catalog(),shop:q=>aiShop(q),
   view:i=>{toggle(false);openProductResult(i)},
   say:(t,m,ms)=>{if(!box.hidden||cat.style.display==='none')return false;hi.firstChild.nodeValue=style(t);hi.hidden=false;place();if(m)mood(m,Math.max(3200,(ms||7000)-1000));clearTimeout(sayT);sayT=setTimeout(()=>{hi.hidden=true;hi.firstChild.nodeValue=HI},ms||7000);return true}};
 })();

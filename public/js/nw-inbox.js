@@ -124,6 +124,11 @@
             var S = window.NEWRIA_SHOP || {}, foot = el('div', 'nwrc-foot');
             foot.append(el('b', '', 'Thank you for shopping with Newria'), el('span', '', 'newria.com.lk' + (S.email ? ' · ' + S.email : '') + (S.whatsapp ? ' · WhatsApp +' + String(S.whatsapp).replace(/\D/g, '') : '')), el('span', '', 'This e-receipt was issued for order ' + o.no + '. Please keep it for your records.'));
             card.append(foot);
+            /* a bank transfer that is still waiting: the payment slip can be uploaded right here */
+            if (!o.paid && o.method === 'bank' && o.status !== 'cancelled' && window.NewriaSlipBox) {
+                var up = el('div', 'nwrc-slip'); up.append(el('b', '', 'Already paid?'), el('span', '', 'Upload a photo or screenshot of your bank slip for this order.'), NewriaSlipBox(o, sh.phone || sh.email));
+                card.append(up);
+            }
             var pr = el('button', 'nwin-btn', 'Print or save'); pr.type = 'button';
             pr.onclick = function () { document.body.classList.add('nwin-print'); window.print(); setTimeout(function () { document.body.classList.remove('nwin-print'); }, 500); };
             card.append(pr);

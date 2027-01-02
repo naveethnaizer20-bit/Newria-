@@ -393,6 +393,18 @@
        9. Share my routine (a picture made on the customer's device)
        ========================================================= */
     var THEMES = [['#fff4ec', '#ffe0ea', '#e8e0ff', '#1d1d1f'], ['#effaf1', '#d3f0da', '#bfe8c8', '#1d1d1f'], ['#fff8ea', '#ffe6bf', '#ffd2a0', '#1d1d1f'], ['#2b2d42', '#3b3f63', '#545a8c', '#ffffff']];
+    /* the words and colours the owner saved in Admin > Routine card (sitedit.js); anything left empty is the card's own */
+    var RC0 = { title: 'My glow routine ✨', end: 'Shop my routine on Newria.lk', am: 'Morning', pm: 'Night', share: 'My glow routine ✨ Shop it on Newria', head: 'Share my routine', sub: 'Make a pretty card of your routine for WhatsApp, Instagram, TikTok and Facebook & more apps.' };
+    function cardLook(r) {
+        var o = {}; r = r || {}; Object.keys(RC0).forEach(function (k) { o[k] = r[k] || RC0[k]; });
+        o.themes = THEMES.map(function (t, i) {
+            var c = r.cols && r.cols[i]; if (!c || c.join() === t.slice(0, 3).join()) return t;
+            var light = c.reduce(function (a, h) { var n = parseInt(h.slice(1), 16); return a + (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 3; }, 0);
+            return c.concat(light < 140 ? '#ffffff' : '#1d1d1f');   /* words stay easy to read on any colour */
+        });
+        return o;
+    }
+    var RC = cardLook(((window.NEWRIA_SHOP || {}).site || {}).rcard);
     function slot(n) { return /sun|spf/i.test(n) ? 'am' : /cleansing oil|cleansing balm|sleeping|night|retin|mask|pad/i.test(n) ? 'pm' : /cream|balm/i.test(n) ? 'pm' : 'am'; }
     function catSvg(mood) {
         if (!C()) return '';
@@ -432,15 +444,16 @@
         }
         x.restore();
     }
-    async function drawCard(steps, theme, about) {
-        var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'), th = THEMES[theme], ink = th[3];
+    async function drawCard(steps, theme, about, look) {
+        var R = look || RC;
+        var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'), th = R.themes[theme], ink = th[3], dark = ink === '#ffffff';
         var g = x.createLinearGradient(0, 0, W * 0.3, H); g.addColorStop(0, th[0]); g.addColorStop(0.45, th[1]); g.addColorStop(1, th[2]); x.fillStyle = g; x.fillRect(0, 0, W, H);
-        var gl = x.createRadialGradient(W - 120, 120, 20, W - 120, 120, 420); gl.addColorStop(0, theme === 3 ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.75)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(0, 0, W, H);
+        var gl = x.createRadialGradient(W - 120, 120, 20, W - 120, 120, 420); gl.addColorStop(0, dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.75)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(0, 0, W, H);
         try { await document.fonts.load('italic 400 150px "Playfair Display"'); } catch (e) {}
         /* Newria logo copied from the home page logo (letters, fonts, spacing and the pink droplet), without the seasonal hat */
         var L = 96;
         drawLogo(x, L, 110, 170, ink);
-        x.font = '700 64px Inter, -apple-system, "Segoe UI", sans-serif'; x.fillStyle = ink; x.fillText('My glow routine ✨', L, 380);
+        x.font = '700 64px Inter, -apple-system, "Segoe UI", sans-serif'; x.fillStyle = ink; x.fillText(fitText(x, R.title, W - 2 * L), L, 380);
         if (about) { x.font = '400 40px Inter, -apple-system, "Segoe UI", sans-serif'; x.globalAlpha = .7; x.fillText(fitText(x, about, W - 2 * L), L, 440); x.globalAlpha = 1; }
         var y = about ? 520 : 480, am = steps.filter(function (s) { return s.slot === 'am'; }), pm = steps.filter(function (s) { return s.slot === 'pm'; });
         var rowH = Math.min(200, Math.floor((H - y - 420) / Math.max(1, steps.length + (am.length && pm.length ? 1 : 0)) - 18));
@@ -449,9 +462,9 @@
             x.font = '600 38px Inter, -apple-system, sans-serif'; x.fillStyle = color; x.fillText(label, L, y + 40); y += 70;
             for (var i = 0; i < list.length; i++) {
                 var s = list[i];
-                x.fillStyle = theme === 3 ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.78)'; rr(x, L, y, W - 2 * L, rowH, 40); x.fill();
-                x.fillStyle = theme === 3 ? '#fff' : '#1d1d1f'; x.beginPath(); x.arc(L + 60, y + rowH / 2, 30, 0, Math.PI * 2); x.fill();
-                x.fillStyle = theme === 3 ? '#1d1d1f' : '#fff'; x.font = '700 32px Inter, sans-serif'; x.textAlign = 'center'; x.fillText(String(i + 1), L + 60, y + rowH / 2 + 11); x.textAlign = 'left';
+                x.fillStyle = dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.78)'; rr(x, L, y, W - 2 * L, rowH, 40); x.fill();
+                x.fillStyle = dark ? '#fff' : '#1d1d1f'; x.beginPath(); x.arc(L + 60, y + rowH / 2, 30, 0, Math.PI * 2); x.fill();
+                x.fillStyle = dark ? '#1d1d1f' : '#fff'; x.font = '700 32px Inter, sans-serif'; x.textAlign = 'center'; x.fillText(String(i + 1), L + 60, y + rowH / 2 + 11); x.textAlign = 'left';
                 var im = await loadImg(s.img), iw = rowH * 0.62, ih = rowH * 0.8;
                 if (im) { x.save(); rr(x, L + 115, y + (rowH - ih) / 2, iw, ih, 22); x.clip(); var sc = Math.max(iw / im.width, ih / im.height); x.drawImage(im, L + 115 + (iw - im.width * sc) / 2, y + (rowH - ih) / 2 + (ih - im.height * sc) / 2, im.width * sc, im.height * sc); x.restore(); }
                 var tx = L + 115 + iw + 30, tw = W - 2 * L - (tx - L) - 30;
@@ -461,13 +474,69 @@
             }
             y += 14;
         }
-        await group('☀️  MORNING', theme === 3 ? '#ffd9a0' : '#8a6a2f', am);
-        await group('🌙  NIGHT', theme === 3 ? '#c9c4ff' : '#4b4a8a', pm);
+        await group('☀️  ' + R.am.toUpperCase(), dark ? '#ffd9a0' : '#8a6a2f', am);
+        await group('🌙  ' + R.pm.toUpperCase(), dark ? '#c9c4ff' : '#4b4a8a', pm);
         var svg = catSvg('love'), ci = svg ? await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)) : null;
         if (ci) x.drawImage(ci, W - 360, H - 400, 300, 300);
-        x.fillStyle = ink; x.font = '700 44px Inter, sans-serif'; x.fillText('Shop my routine on Newria', L, H - 150);
+        x.fillStyle = ink; x.font = '700 44px Inter, sans-serif'; if (R.end !== RC0.end) { for (var fs = 44; fs > 28 && x.measureText(R.end).width > 610; ) x.font = '700 ' + (fs -= 2) + 'px Inter, sans-serif'; x.fillText(fitText(x, R.end, 610), L, H - 150); } else x.fillText(R.end, L, H - 150);
         return c;
     }
+    /* ---------- the shared link opens this exact card, with the customer's name, on the website ----------
+       Everything the card shows is inside the link itself (first name, style, skin note and the products), so nothing else
+       from the customer's account is ever shared and no account is needed to open it. */
+    function routineLink(steps, theme, about) {
+        var u = me() || {}, d = { n: String(u.firstName || u.name || '').trim().split(/\s+/)[0].slice(0, 20), t: theme, a: about, s: steps.filter(function (s) { return !s.off; }).map(function (s) { var p = findProduct(s.brand, s.name); return p && p.card ? [p.card.dataset.id, s.slot === 'pm' ? 1 : 0] : null; }).filter(Boolean) };
+        var b = ''; new TextEncoder().encode(JSON.stringify(d)).forEach(function (c) { b += String.fromCharCode(c); });
+        return location.origin + '/?routine=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function readRoutine(t) {
+        try {
+            var b = atob(String(t).slice(0, 3000).replace(/-/g, '+').replace(/_/g, '/')), d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); })));
+            var all = catalog(), steps = (Array.isArray(d.s) ? d.s : []).slice(0, 7).map(function (x) {
+                var p = all.find(function (q) { return q.card && q.card.dataset.id === String(x[0]); });
+                return p ? { p: p, brand: p.brand, name: p.name, img: p.img, slot: x[1] ? 'pm' : 'am' } : null;
+            }).filter(Boolean);
+            return { name: String(d.n || '').replace(/[^\p{L}\p{M}' -]/gu, '').slice(0, 20), theme: THEMES[d.t] ? d.t : 0, about: String(d.a || '').replace(/[<>]|https?:\S*/g, '').slice(0, 50), steps: steps };
+        } catch (e) { return null; }
+    }
+    /* opens that exact product with its details showing */
+    function toProduct(p) {
+        close(); C().view(p.i);
+        var n = 0; (function show() {
+            var c = document.querySelector('main.page.active .product-display-card'), t = c && c.querySelector('.cd-toggle');
+            if (!t) { if (n++ < 20) setTimeout(show, 150); return; }
+            if (!c.classList.contains('cd-open')) t.click();
+            window.scrollTo(0, 0);
+        })();
+    }
+    function viewShared(d) {
+        var who = d.name || 'A Newria customer', b = open((d.name ? d.name + '’s' : 'A shared') + ' routine', 'Shared with you from Newria'), th = RC.themes[d.theme];
+        var card = el('div', 'nw-rcard' + (th[3] === '#ffffff' ? ' dark' : '')); card.style.cssText = '--r1:' + th[0] + ';--r2:' + th[1] + ';--r3:' + th[2];
+        var top = el('div', 'nw-rtop'), tx = el('div');
+        tx.append(el('b', '', who), el('small', '', d.about || RC.title)); top.append(el('span', 'nw-rav', who.slice(0, 2).toUpperCase()), tx); card.append(top);
+        [['am', '☀️', RC.am], ['pm', '🌙', RC.pm]].forEach(function (g) {
+            var list = d.steps.filter(function (s) { return s.slot === g[0]; }); if (!list.length) return;
+            var l = el('div', 'nw-rlbl'); l.append(el('span', '', g[1]), g[2]); card.append(l);
+            list.forEach(function (s, n) {
+                var go = function () { toProduct(s.p); }, r = el('div', 'nw-rrow'), ph = el('button', 'nw-rph'), im = el('img'), t = el('div', 'nw-rt'), buy = el('div', 'nw-rbuy'), v = el('button', '', 'View product');
+                ph.type = v.type = 'button'; ph.setAttribute('aria-label', 'View ' + s.brand + ' ' + s.name); v.setAttribute('aria-label', 'View product: ' + s.brand + ' ' + s.name); ph.onclick = v.onclick = go;
+                im.src = s.img || 'media/photo-coming-soon.webp'; im.alt = ''; ph.append(im, el('i', '', String(n + 1)));
+                t.append(el('small', '', s.brand), el('b', '', s.name));
+                buy.append(el('span', '', s.p.price ? 'LKR ' + Number(s.p.price).toLocaleString('en-US') : ''), v);
+                r.append(ph, t, buy); card.append(r);
+            });
+        });
+        card.append(el('p', 'nw-rend', RC.end)); b.append(card);
+    }
+    (function () {
+        var t = new URLSearchParams(location.search).get('routine'); if (!t) return;
+        var n = 0; (function wait() {
+            if (!catalog().length && n++ < 40) return setTimeout(wait, 250);
+            var d = readRoutine(t);
+            try { var q = new URLSearchParams(location.search); q.delete('routine'); q = q.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
+            if (d && d.steps.length) viewShared(d);
+        })();
+    })();
     async function share() {
         var b = open('Share my routine', 'Turn your routine into a card for WhatsApp, Instagram, TikTok and Facebook & more apps.');
         waiting(b, 'Gathering your products… 💕');
@@ -495,7 +564,7 @@
             var canvas = await drawCard(steps.filter(function (s) { return !s.off; }), theme, about); prev.src = canvas.toDataURL('image/jpeg', 0.9);
             b.append(el('div', 'nwx-lbl', 'Card style'));
             var ts = el('div', 'x-themes');
-            THEMES.forEach(function (t, i) { var s = el('button', i === theme ? 'on' : ''); s.type = 'button'; s.setAttribute('aria-label', 'Style ' + (i + 1)); s.style.background = 'linear-gradient(160deg,' + t[0] + ',' + t[2] + ')'; s.onclick = function () { theme = i; draw(); }; ts.append(s); });
+            RC.themes.forEach(function (t, i) { var s = el('button', i === theme ? 'on' : ''); s.type = 'button'; s.setAttribute('aria-label', 'Style ' + (i + 1)); s.style.background = 'linear-gradient(160deg,' + t[0] + ',' + t[2] + ')'; s.onclick = function () { theme = i; draw(); }; ts.append(s); });
             b.append(ts);
             b.append(el('div', 'nwx-lbl', 'About my skin (optional)'));
             var ab = el('input', 'nwx-field'); ab.type = 'text'; ab.maxLength = 50; ab.value = about;
@@ -507,7 +576,7 @@
                 var im = el('img'); im.src = s.img; im.alt = '';
                 var t = el('div', 't'); t.append(el('small', '', s.brand), el('br'), el('b', '', s.name));
                 var sp = findProduct(s.brand, s.name); if (sp && C()) { im.style.cursor = t.style.cursor = 'pointer'; im.onclick = t.onclick = function () { close(); C().view(sp.i); }; t.title = 'View product'; }
-                var sl = el('button', '', s.slot === 'am' ? '☀️ Morning' : '🌙 Night'); sl.type = 'button'; sl.onclick = function () { s.slot = s.slot === 'am' ? 'pm' : 'am'; draw(); };
+                var sl = el('button', '', s.slot === 'am' ? '☀️ ' + RC.am : '🌙 ' + RC.pm); sl.type = 'button'; sl.onclick = function () { s.slot = s.slot === 'am' ? 'pm' : 'am'; draw(); };
                 var rm = el('button', '', s.off ? 'Add back' : 'Hide'); rm.type = 'button'; rm.onclick = function () { s.off = !s.off; draw(); };
                 r.append(im, t, sl, rm); list.append(r);
             });
@@ -515,7 +584,7 @@
             var row = el('div', 'nwx-btns'); row.style.justifyContent = 'center'; row.style.marginTop = '16px';
             var canShare = !!(navigator.canShare && window.File);
             row.append(btn('Share', function () {
-                if (window.NewriaShare) return window.NewriaShare({ title: 'My Newria routine', files: function () { return new Promise(function (res) { canvas.toBlob(function (bl) { res(bl ? [new File([bl], 'my-newria-routine.png', { type: 'image/png' })] : null); }, 'image/png'); }); } });
+                if (window.NewriaShare) return window.NewriaShare({ title: 'My Newria routine', text: RC.share, url: routineLink(steps, theme, about), files: function () { return new Promise(function (res) { canvas.toBlob(function (bl) { res(bl ? [new File([bl], 'my-newria-routine.png', { type: 'image/png' })] : null); }, 'image/png'); }); } });
                 canvas.toBlob(async function (blob) {
                     var file = new File([blob], 'my-newria-routine.png', { type: 'image/png' });
                     if (canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'My Newria routine' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -537,12 +606,15 @@
     function renderShareCard() {
         if (!me()) { var o = document.getElementById('nwShare'); if (o) o.remove(); return; }
         var sec = profileCard('nwShare', ['nwDiaryCard', 'nwBadges', 'nwPoints']); if (!sec) return;
-        head(sec, 'Share my routine', 'Make a pretty card of your routine for WhatsApp, Instagram, TikTok and Facebook & more apps.', 'love');
+        head(sec, RC.head, RC.sub, 'love');
         var r = el('div', 'nwx-btns'); r.append(btn('Make my card', share)); sec.append(r);
     }
 
     /* ---------- doors ---------- */
-    window.NewriaIdeas2 = { fresh: fresh, shade: shadeMatch, share: share, drawLogo: drawLogo, catSvg: catSvg };
+    window.NewriaIdeas2 = { fresh: fresh, shade: shadeMatch, share: share, card: { words: RC0, colours: THEMES, draw: function (v, theme) {   /* the preview in Admin > Routine card */
+        var some = catalog().filter(function (p) { return p.card && /toner|serum|cream|sun/i.test(p.name); }), pick = [/toner/i, /sun/i, /serum/i, /cream/i].map(function (q) { return some.find(function (p) { return q.test(p.name) && !/coming-soon/.test(p.img || ''); }); }).filter(Boolean);
+        return drawCard(pick.map(function (p, i) { return { brand: p.brand, name: p.name, img: p.img, slot: i < 2 ? 'am' : 'pm' }; }), theme, '', cardLook(v));
+    } }, drawLogo: drawLogo, catSvg: catSvg };
     var prof = document.getElementById('account-profile');
     function profileRefresh() { renderCatName(); renderGuard(); renderShareCard(); renderFinish(); }
     if (prof && window.MutationObserver) new MutationObserver(function () { if (prof.classList.contains('active')) setTimeout(profileRefresh, 120); }).observe(prof, { attributes: true, attributeFilter: ['class'] });

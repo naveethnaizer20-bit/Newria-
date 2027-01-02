@@ -1543,11 +1543,20 @@
         let forwardStack = [];
         let navIdx = 0, navPages = ['home'], histPending = false, navCb = null;
         // each results / product view is its own history step, and Back / Forward return to the same scroll position
-        const searchViews = {}, scrollAt = {};
+        const searchViews = {}, scrollAt = {}, topAt = {};
         let freshView = null, shownView = null;
+        let backTo = false;
+        /* rows settle for a moment after a list is shown again: the same product stays at the same height until then, or until the customer moves */
+        let holdT = 0;
+        ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach(t => window.addEventListener(t, () => clearTimeout(holdT), { passive: true, capture: true }));
+        function holdSpot(i, t, ms) {
+            clearTimeout(holdT); const end = Date.now() + ms;
+            (function go() { holdT = setTimeout(() => { if (navIdx !== i) return; toCard(t); if (Date.now() < end) go(); }, 60); })();
+        }
         function restoreScroll(i) {
-            const y = scrollAt[i] || 0, go = () => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+            const y = scrollAt[i] || 0, t = topAt[i], go = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, left: 0, behavior: 'instant' }); if (t) toCard(t); };
             go(); requestAnimationFrame(go);
+            if (t) holdSpot(i, t, 900);
         }
         try {
             const st0 = history.state;
@@ -1571,12 +1580,13 @@
         function showPage(id, addToHistory = true) {
             const fresh = id === 'search-results-page' ? freshView : null;
             freshView = null;
-            if (addToHistory) scrollAt[navIdx] = fresh ? fresh.y : window.scrollY;
+            if (addToHistory) { scrollAt[navIdx] = fresh ? fresh.y : window.scrollY; topAt[navIdx] = fresh ? fresh.top : topCard(); }
             clearSwipeStyles();
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             const page = document.getElementById(id);
+            document.querySelectorAll('.page.active').forEach(p => p.classList.remove('active'));
             if (page) page.classList.add('active');
-            window.scrollTo(0, 0);
+            if (!backTo) window.scrollTo(0, 0);   /* going back goes straight to the saved spot */
+            backTo = false;
             applyTheme(id);
 
             if (addToHistory) {
@@ -1619,6 +1629,50 @@
         }
 
         let skipPops = 0;
+        /* The place the customer is at is remembered in this tab. If the phone drops the page to free memory, or they come back from
+           another page, the same page opens again at the same spot instead of the home page. */
+        const PLACE = 'nw_place';
+        /* the product at the top of the screen: the place is found by it, because heights can differ a little when a list is opened again */
+        function topCard() {
+            const pg = document.querySelector('.page.active'); if (!pg || window.scrollY < 40) return null;
+            for (const y of [120, 220, 340, 460]) for (const x of [.25, .5, .75]) { const n = document.elementFromPoint(innerWidth * x, y), c = n && n.closest('.page.active .product-display-card'); if (c) return [c.dataset.id, Math.round(c.getBoundingClientRect().top)]; }
+            return null;
+        }
+        function toCard(t) {
+            const pg = document.querySelector('.page.active'), c = t && pg && [...pg.querySelectorAll('.product-display-card')].find(x => x.dataset.id === t[0] && x.offsetHeight); if (!c) return false;
+            const off = c.getBoundingClientRect().top - t[1]; if (Math.abs(off) > 1) window.scrollBy({ top: off, left: 0, behavior: 'instant' });
+            return true;
+        }
+        function savePlace() {
+            try {
+                scrollAt[navIdx] = window.scrollY;
+                const ns = {}; document.querySelectorAll('.page.nw-win').forEach(p => { if (p.__n > 40) ns[p.id] = p.__n; });
+                const views = {}; for (let i = Math.max(0, navIdx - 8); i < navPages.length; i++) { const v = searchViews[i]; if (v && v.entries.length <= 400) views[i] = { title: v.title, sub: v.sub, key: v.key, more: v.moreBrand ? v.moreBrand.key : '', ids: v.entries.map(e => searchProducts.indexOf(e)), n: v === shownView ? (document.getElementById('searchResultsList').__n || 0) : v.n || 0 }; }
+                sessionStorage.setItem(PLACE, JSON.stringify({ t: Date.now(), i: navIdx, pages: navPages, at: scrollAt, tops: topAt, ns, views, top: topCard() }));
+            } catch (e) {}
+        }
+        let placeT = 0;
+        window.addEventListener('scroll', () => { clearTimeout(placeT); placeT = setTimeout(savePlace, 400); }, { passive: true });
+        window.addEventListener('pagehide', savePlace);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); });
+        function findPlace() {
+            try {
+                const nav = performance.getEntriesByType('navigation')[0], p = JSON.parse(sessionStorage.getItem(PLACE) || 'null');
+                if (!nav || !/reload|back_forward/.test(nav.type) || !p || Date.now() - p.t > 45 * 60e3 || p.i !== navIdx || location.search || location.hash.length > 1 || sessionStorage.getItem('nw_see') || sessionStorage.getItem('nwEditor')) return;
+                const id = p.pages[p.i];
+                Object.keys(p.views || {}).forEach(k => { const v = p.views[k], entries = v.ids.map(x => searchProducts[x]); if (entries.every(Boolean)) searchViews[k] = { title: v.title, sub: v.sub, key: v.key, moreBrand: v.more ? searchBrands.get(v.more) || null : null, entries, y: 0, n: v.n }; });
+                p.pages.forEach((x, k) => { if (x) navPages[k] = x; }); Object.assign(scrollAt, p.at); Object.assign(topAt, p.tops);
+                Object.keys(p.ns || {}).forEach(k => { const g = document.getElementById(k); if (g) g.__n = p.ns[k]; });
+                if (!id || id === 'home' && !p.at[p.i] || /^(account-|checkout-|order-)/.test(id) || pageBlocked(id) || id === 'search-results-page' && !searchViews[p.i]) { navPages[navIdx] = 'home'; return; }
+                try { history.replaceState({ nw: 1, page: id, i: navIdx }, '', location.href); } catch (e) {}
+                if (id !== 'home') showPage(id, false);
+                /* the products that join a moment later make the page long enough, so the spot is looked for a few times, until the customer moves */
+                const y = scrollAt[p.i] || 0, t0 = Date.now(); let moved = false;
+                ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach(t => window.addEventListener(t, () => { moved = true; }, { once: true, passive: true }));
+                (function go() { if (moved || navIdx !== p.i) return; if (!toCard(p.top) && Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, left: 0, behavior: 'instant' }); if (Date.now() - t0 < 2500) setTimeout(go, 120); })();
+            } catch (e) { console.error(e); }
+        }
+        window.addEventListener('DOMContentLoaded', () => setTimeout(findPlace, 0));
         function pageBlocked(id) {
             return !document.getElementById(id) || /^order-/.test(id) || (/^checkout-/.test(id) && cart.length === 0) ||
                 (id === 'account-reset' && !window.__resetToken) || (id === 'account-profile' && !currentUser);
@@ -1628,12 +1682,12 @@
         function histMove(delta) {
             const target = navPages[navIdx + delta];
             if (target && !pageBlocked(target)) {
-                scrollAt[navIdx] = window.scrollY;
+                scrollAt[navIdx] = window.scrollY; topAt[navIdx] = topCard();
                 navIdx += delta;
                 skipPops++;
                 try { history.go(delta); } catch (e) { skipPops = 0; }
                 setTimeout(() => { skipPops = 0; }, 800);
-                showPage(target, false);
+                backTo = true; showPage(target, false);
                 restoreScroll(navIdx);
                 const cb = navCb; navCb = null; if (cb) cb();
                 return;
@@ -1673,14 +1727,14 @@
             let id = 'home', i = 0;
             if (st && st.nw) { id = st.page; i = st.i; }
             histPending = false;
-            scrollAt[navIdx] = window.scrollY;
+            scrollAt[navIdx] = window.scrollY; topAt[navIdx] = topCard();
             navIdx = i;
             if (pageBlocked(id) || (id === 'search-results-page' && !searchViews[i])) {
                 id = (/^checkout-/.test(id) && cart.length === 0) ? 'cart-page' : 'home';
                 try { history.replaceState({ nw: 1, page: id, i: navIdx }, '', location.href); } catch (err) {}
             }
             navPages[navIdx] = id;
-            showPage(id, false);
+            backTo = true; showPage(id, false);
             restoreScroll(i);
             const cb = navCb; navCb = null; if (cb) cb();
         });
@@ -2413,16 +2467,23 @@
             document.getElementById('searchResultsTitle').textContent = title;
             document.getElementById('searchResultsSub').textContent = sub;
             const list = document.getElementById('searchResultsList');
-            preloadCards(entries.map(e => e.card));
-            list.innerHTML = '';
-            entries.forEach(e => {
+            /* going back to results that were already on the page: the same cards come back as they were, nothing is built or loaded again */
+            keepView(list);
+            list.__view = view;
+            if (view.nodes) { list.replaceChildren(...view.nodes); list.__n = view.n; list.__hold = view.hold; list.__end = view.end; list.__far = view.far; view.nodes = null; [...list.children].forEach(c => { c.__kept = 0; }); NWCard.window(list); viewTheme(entries); return; }
+            list.__n = 0; list.__far = 0;
+            preloadCards(entries.slice(0, 8).map(e => e.card));
+            list.textContent = '';
+            entries.forEach((e, k) => {
                 const c = e.card.cloneNode(true);
-                c.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decoding = 'sync'; });
+                c.classList.remove('cd-open', 'pf-hide');
+                if (k < 6) { const im = c.querySelector('.product-photo'); if (im) { im.loading = 'eager'; if (entries.length === 1) im.decoding = 'sync'; } }
                 c.dataset.theme = themeOfEntry(e) || 'skincare';
-                const btn = c.querySelector('.add-to-cart-btn');
+                const btn = NWCard.isLean(c) ? null : c.querySelector('.add-to-cart-btn');
                 if (btn) btn.classList.remove('added');
                 list.appendChild(c);
             });
+            list.__hold = null; NWCard.window(list, true); if (view.n > list.__n) { list.__n = view.n; NWCard.window(list); }
             if (moreBrand) {
                 const more = document.createElement('button');
                 more.className = 'search-more-btn';
@@ -2430,11 +2491,20 @@
                 more.onclick = () => openBrandResults(moreBrand.key);
                 list.appendChild(more);
             }
-            const themes = [...new Set(entries.map(themeOfEntry))];
-            setTheme(themes.length === 1 ? themes[0] : '');
+            viewTheme(entries);
+        }
+        function viewTheme(entries) { const themes = [...new Set(entries.map(themeOfEntry))]; setTheme(themes.length === 1 ? themes[0] : ''); }
+        /* the cards of the last few result pages are kept aside, so Back shows them at once */
+        const kept = [];
+        function keepView(list) {
+            const v = list.__view; if (!v || !list.children.length) return;
+            v.nodes = [...list.children]; v.n = list.__n; v.hold = list.__hold; v.end = list.__end; v.far = list.__far; v.nodes.forEach(c => { c.__kept = 1; const h = c.offsetHeight; if (h > 100 && c.dataset.id) c.__h = h; });
+            v.nodes.forEach(c => { if (c.__h) c.style.containIntrinsicSize = 'auto ' + c.__h + 'px'; });   /* so the list has the same length when it comes back */
+            const at = kept.indexOf(v); if (at > -1) kept.splice(at, 1);
+            kept.push(v); while (kept.length > 5) { const old = kept.shift(); if (old.nodes) old.nodes.forEach(c => { c.__kept = 0; }); old.nodes = null; }
         }
         function showSearchPage(title, sub, entries, moreBrand) {
-            const view = { title, sub, entries, moreBrand, y: window.scrollY,
+            const view = { title, sub, entries, moreBrand, y: window.scrollY, top: topCard(),
                 key: title + '|' + sub + '|' + entries.length + '|' + entries.slice(0, 3).map(e => e.name || (e.card && e.card.dataset.id)).join() };
             fillSearch(view);
             freshView = view;

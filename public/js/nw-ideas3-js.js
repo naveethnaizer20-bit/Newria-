@@ -102,7 +102,7 @@
        ========================================================= */
     /* Sticker sets: each customer gets one set of 6. New visitors get the next set in turn (server: stickers.js), so different customers get different stickers. */
     var SETS = [
-        [['love', 'Thank you 💕', '#ffe9f1'], ['excited', 'Glow time ✨', '#fff2dc'], ['scared', 'Sunscreen?!', '#fff8d6'], ['sleep', 'Mask night 🫧', '#e8f0ff'], ['laugh', 'Purr-fect!', '#e6f7ea'], ['wink', 'Order placed 🛍️', '#f1e9ff']],
+        [['love', 'Thank you 💕', '#ffe9f1'], ['excited', 'Glow time ✨', '#fff2dc'], ['scared', 'Sunscreen?!', '#fff8d6'], ['sleep', 'Mask night 🫧', '#e8f0ff'], ['laugh', 'Purrfect!', '#e6f7ea'], ['wink', 'Order placed 🛍️', '#f1e9ff']],
         [['teary', 'Breakout 🥺', '#fde3e3'], ['kiss', 'Muah 😘', '#ffe3d6'], ['hiss', 'Huss huss huss', '#e0f4f7'], ['angry', 'Not again 😤', '#ffe0e6'], ['purr', 'Self care 🧖‍♀️', '#f3ecff'], ['yawn', 'Good night 🌙', '#e6ecff']]
     ];
     var STICKERS = SETS[0], setNo = null;
@@ -174,7 +174,10 @@
             var c = el('div', 'x-card'); c.append(el('b', '', x[0]), el('br'), el('small', '', x[1])); b.append(c);
         });
         var msg = el('p', 'nw-stk-note'), r = el('div', 'nwx-btns'); r.style.justifyContent = 'center';
-        r.append(btn('Share my stickers', function () { shareStickers(STICKERS.map(function (s, i) { return [s, i]; }), msg); }), btn('Back', stickerPack, 'alt'));
+        var all = function () { return STICKERS.map(function (s, i) { return [s, i]; }); }, app = { ig: 'Instagram', tt: 'TikTok' }[only];
+        if (app) r.append(btn('⬇ Save my stickers', function () { saveStickers(all(), msg); }), btn('Open ' + app, function () { appOpener({ files: async function () { return [new File([await toBlob(await stickerCanvas(STICKERS[0]))], fileName(STICKERS[0], 0), { type: 'image/png' })]; } }, msg)(app); }));
+        else r.append(btn('Share my stickers', function () { shareStickers(all(), msg); }));
+        r.append(btn('Back', stickerPack, 'alt'));
         b.append(r, msg);
     }
     function whatsappHelp() {
@@ -191,7 +194,7 @@
         var s = STICKERS[i], b = open(s[1], 'Save it and send it to your friends.'), im = el('img', 'x-stk-big'); im.alt = s[1]; b.append(im);
         stickerCanvas(s).then(function (c) { im.src = c.toDataURL('image/png'); });
         var msg = el('p', 'nw-stk-note'), r = el('div', 'nwx-btns'); r.style.justifyContent = 'center';
-        r.append(btn('Share', function () { shareStickers([[s, i]], msg); }), btn('⬇ Save this sticker', function () { saveStickers([[s, i]], msg); }, 'alt'), btn('All stickers', stickerPack, 'alt'));
+        r.append(btn('Share', function () { shareSheet({ title: s[1], files: async function () { var bl = await toBlob(await stickerCanvas(s)); return bl ? [new File([bl], fileName(s, i), { type: 'image/png' })] : null; } }); }), btn('⬇ Save this sticker', function () { saveStickers([[s, i]], msg); }, 'alt'), btn('All stickers', stickerPack, 'alt'));
         b.append(r, msg);
     }
     function packBody(where, tap) {
@@ -1056,13 +1059,10 @@
         var msg = el('p', 'nw-stk-note'), row = el('div', 'nwx-btns'); row.style.flexDirection = 'column';
         function copy(after) { try { navigator.clipboard.writeText(text + link).then(function () { msg.textContent = after || 'Link copied 💕'; }, function () { msg.textContent = link; }); } catch (e) { msg.textContent = link; } }
         var wa = btn('💬 WhatsApp', function () { window.open('https://wa.me/?text=' + encodeURIComponent(text + link), '_blank', 'noopener'); }); wa.style.background = '#25d366';
-        function viaApp(app) {
-            if (navigator.share) navigator.share({ title: 'Newria routine buddy', text: text, url: link }).catch(function () {});
-            else copy('Link copied 💕 Paste it in ' + app + '.');
-        }
-        var ig = btn('📸 Instagram', function () { viaApp('Instagram'); }); ig.style.background = 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)';
-        var tt = btn('🎵 TikTok', function () { viaApp('TikTok'); }); tt.style.background = '#111';
-        var more = moreApps(function () { window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link), '_blank', 'noopener'); }, function () { viaApp('any app'); });
+        var toApp = appOpener({}, msg, function () { return text + link; });
+        var ig = btn('📸 Instagram', function () { toApp('Instagram'); }); ig.style.background = 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)';
+        var tt = btn('🎵 TikTok', function () { toApp('TikTok'); }); tt.style.background = '#111';
+        var more = btn('📘 Facebook', function () { window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link), '_blank', 'noopener'); }); more.style.background = '#1877f2';
         row.append(wa, ig, tt, more, btn('Copy link', function () { copy(); }, 'alt'));
         b.append(row, msg, el('p', 'nw-hid-note', 'Tip: if your friend already has a Newria account, “Find a friend” is the quickest way.'));
     }
@@ -1257,7 +1257,7 @@
         var c = el('div', 'x-card'), dl = el('datalist'); dl.id = 'nwShelfList';
         catalog().forEach(function (p) { var o = el('option'); o.value = p.brand + ' ' + p.name; dl.append(o); });
         var nm = el('input', 'bd-find'); nm.type = 'text'; nm.setAttribute('list', 'nwShelfList'); nm.placeholder = 'Product name'; nm.setAttribute('aria-label', 'Product name'); nm.maxLength = 160;
-        var dt = el('input', 'bd-find'); dt.type = 'date'; dt.setAttribute('aria-label', 'Date you opened it'); dt.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10); dt.max = dt.value;
+        var dt = el('input', 'bd-find'); dt.type = 'date'; dt.className += ' nw-date'; dt.setAttribute('aria-label', 'Date you opened it'); dt.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60e3).toISOString().slice(0, 10); dt.max = dt.value;
         var mo = el('select', 'bd-find'); mo.setAttribute('aria-label', 'Use within after opening');
         [3, 6, 9, 12, 18, 24, 36].forEach(function (n) { var o = el('option', '', 'Use within ' + n + ' months'); o.value = n; if (n === 12) o.selected = true; mo.append(o); });
         c.append(el('small', 'bd-lbl', 'Product'), nm, dl, el('small', 'bd-lbl', 'Opened on'), dt, el('small', 'bd-lbl', 'After opening (look for the little open jar symbol, like 12M)'), mo);
@@ -1336,9 +1336,9 @@
             c.append(talk('bd-talk', 'love', 'Thank you for glowing with Newria this year 💕 We look forward to seeing you in ' + (+d.year + 1) + ' ✨', 90));
         }
         c.append(dots); b.append(c);
-        var r = el('div', 'nwx-btns'); r.style.flexDirection = 'column';
-        r.append(btn('Share my recap', function () { api('admin', { action: 'event', ev: 'recap_share' }); shareSheet({ title: 'My Newria recap ' + d.year, text: 'My ' + d.year + ' with Newria: ' + d.routines + ' routines completed, a ' + d.streak + ' day streak and my word of the year is ' + d.word, url: location.origin }); }));
-        r.append(btn(slide < 3 ? 'Next ›' : 'Start again', function () { openRecap(slide < 3 ? slide + 1 : 0); }, 'alt'));
+        var r = el('div', 'nwx-btns nw-two');
+        r.append(btn(slide < 3 ? 'Next ›' : 'Start again', function () { openRecap(slide < 3 ? slide + 1 : 0); }, 'alt'),
+            btn('Share my recap', function () { api('admin', { action: 'event', ev: 'recap_share' }); shareSheet({ title: 'My Newria recap ' + d.year, text: 'My ' + d.year + ' with Newria: ' + d.routines + ' routines completed, a ' + d.streak + ' day streak and my word of the year is ' + d.word, url: location.origin }); }));
         b.append(r);
     }
     function renderRecapCard() {
@@ -1587,11 +1587,12 @@
             ['🎀', 'Limited stickers', 'Months, pages and stats', adStickers]
         ];
         T.splice(1, 0, ['🧾', 'Supplier list', 'Daily order list to copy and send', function () { if (window.NewriaSupplierList) NewriaSupplierList(); }]);
+        if (owner()) T.push(['✨', 'Ask my shop', 'Best sellers, reorders and payments', adAskShop], ['📣', 'Post writer', 'Instagram, TikTok and email texts', adPost], ['🔎', 'What customers ask for', 'Topics and products they want, by week', adAsked]);
         if (owner()) T.push(['✏️', 'Edit products', 'Add, remove and edit', function () { if (window.NewriaProductEditor) NewriaProductEditor(); }]);
         if (owner()) T.push(['🔐', 'Owner safe', 'WhatsApp number, email, Instagram and bank details', function () { if (window.NewriaSafe) NewriaSafe(); }]);
         if (owner()) T.push(['🖼️', 'Home banner', 'Upload photos and videos', adBanner]);
         if (owner()) T.push(['🗂️', 'Categories', 'Add, remove, rename and move', siteAdmin('cats')], ['🧩', 'Page layout', 'Change the homepage and other pages', siteAdmin('layout')], ['🧴', 'Category pictures', 'Moving product pictures', adTiles], ['🎬', 'TikToks', 'Add, remove and change the order', adTikToks],
-            ['📰', 'Latest news', 'Order, hide and add news', siteAdmin('news')], ['📝', 'Website words', 'Promises, About Us and working hours', siteAdmin('words')]);
+            ['📰', 'Latest news', 'Order, hide and add news', siteAdmin('news')], ['📝', 'Website words', 'Promises, About Us and working hours', siteAdmin('words')], ['💌', 'Routine card', 'Words and colours of Share my routine', siteAdmin('rcard')]);
         if (owner()) T.push(['🏷️', 'Prices', 'Change the price of any product', function () { if (window.NewriaPriceScreen) NewriaPriceScreen(); }]);
         if (owner()) T.push(['👤', 'Customers', 'Accounts, points and data', adCustomers], ['⚙️', 'Shop settings', 'Ordering, delivery, codes, payment', adShop], ['✨', 'Website extras', 'Offers, kits, home rows, gifts, expiry, email list', adExtras], ['📊', 'Sales report', 'Daily sales and profit chart, best sellers, cost prices', adSales], ['🎟️', 'Gift vouchers', 'Codes, balances and where they were used', adVouchers], ['👥', 'Staff', 'Who can use the admin', adStaff], ['⬇️', 'Downloads', 'Orders, customers, backup', adDownloads], ['🧾', 'Activity', 'Who changed what', adActivity]);
         var g = el('div', 'ad-grid');
@@ -1656,13 +1657,98 @@
             if (x && x.ok) { ta.value = ''; draw(x.thread); msg.textContent = 'Sent. The customer sees it in Contact us.'; }
             else msg.textContent = (x && x.error) || 'Could not send. Please try again.';
         });
+        /* Newria AI writes a draft into the box. Nothing is sent until Send reply is pressed */
+        var aiRow = el('div', 'ai-tools'), note = el('p', 'ad-sub ai-check'); note.hidden = true; note.setAttribute('aria-live', 'polite');
+        function aiB(label, mode) {
+            return btn(label, async function () {
+                if (mode === 'write' && ta.value.trim() && ta.value !== ta.dataset.ai && !confirm('Replace what you have written with a new draft?')) return;
+                if (mode !== 'write' && !ta.value.trim()) { msg.textContent = 'Write a reply first or tap Write a reply.'; return; }
+                var bs = aiRow.querySelectorAll('button'); [].forEach.call(bs, function (x) { x.disabled = true; }); msg.textContent = 'Newria AI is writing…'; note.hidden = true;
+                var x = await api('admin', { action: 'aiReply', id: t.id, mode: mode, draft: ta.value });
+                [].forEach.call(bs, function (y) { y.disabled = false; });
+                if (!x || !x.ok) { msg.textContent = (x && x.error) || 'Could not write a draft. Please try again.'; return; }
+                ta.value = ta.dataset.ai = x.text; grow(ta); msg.textContent = 'Draft ready. Read it, change what you like, then press Send reply.';
+                if (x.check) { note.textContent = 'Before you send: ' + x.check; note.hidden = false; }
+            }, 'alt');
+        }
+        aiRow.append(aiB('✨ Write a reply', 'write'), aiB('Shorter', 'short'), aiB('Warmer', 'warm'));
+        ta.addEventListener('input', function () { grow(ta); });
         row.append(sendB, btn('All messages', adMessages, 'alt'));
         if (owner()) row.append(btn('Delete conversation', async function () {
             if (!confirm('Delete this conversation with ' + t.name + '? This cannot be undone.')) return;
             var x = await api('messages', { action: 'delete', id: t.id });
             if (x && x.ok) adMessages(); else msg.textContent = (x && x.error) || 'Could not delete.';
         }, 'alt'));
-        b.append(info, list, ta, row, msg);
+        b.append(info, list, aiRow, ta, note, row, msg);
+    }
+
+    /* ---------- Newria AI for the owner (server: ai-admin.js) ---------- */
+    function grow(t) { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = Math.min(520, t.scrollHeight + 4) + 'px'; }
+    function chipRow(list, pick, label) {
+        var r = el('div', 'ai-chipr'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', label);
+        list.forEach(function (x) { var c = el('button', 'ai-chipb', x[1]); c.type = 'button'; c.setAttribute('aria-pressed', 'false'); c.onclick = function () { mark(c); pick(x[0]); }; r.append(c); });
+        function mark(c) { [].forEach.call(r.children, function (y) { y.setAttribute('aria-pressed', y === c ? 'true' : 'false'); }); }
+        r.pick = function (i) { if (i < 0) mark(null); else r.children[i].click(); };
+        return r;
+    }
+    function aiRows(box, rows) {
+        rows.forEach(function (x) { var w = el('div', 'ai-bar'); w.append(el('span', '', x.label), el('b', '', x.value)); if (x.pct) { var u = el('u'), i = el('i'); i.style.width = x.pct + '%'; u.append(i); w.append(u); } box.append(w); });
+    }
+    function adAskShop() {
+        var b = open('Ask my shop', 'Answers from your own orders and stock. Test and cancelled orders are not counted.'), n = 0;
+        var out = el('div', 'x-card'); out.setAttribute('aria-live', 'polite');
+        async function go(body) {
+            var me1 = ++n; out.textContent = ''; out.append(el('p', 'ad-sub', body.q ? 'Newria AI is checking your numbers…' : 'Checking…'));
+            var r = await api('admin', Object.assign({ action: 'aiShop' }, body)); if (me1 !== n) return;
+            out.textContent = ''; if (!r || !r.ok) return aErr(out, r);
+            if (body.q) out.append(el('b', '', body.q));
+            out.append(el('p', 'ai-answer', r.text)); aiRows(out, r.rows || []);
+            if (r.by === 'ai') out.append(el('small', 'ad-sub', 'Written by Newria AI from your shop’s numbers. Check the Sales report before a big decision.'));
+        }
+        var chips = chipRow([['best', 'What sold best this month?'], ['reorder', 'What should I reorder?'], ['unpaid', 'Who still has to pay?'], ['compare', 'How is this month going?'], ['slow', 'What is not selling?']], function (k) { go({ preset: k }); }, 'Ready questions');
+        var f = el('form', 'ad-search'), i = el('input', 'bd-find'); i.maxLength = 300; i.placeholder = 'Ask anything about your shop'; i.setAttribute('aria-label', 'Your question'); i.enterKeyHint = 'send';
+        var ok = el('button', 'nwx-btn', 'Ask'); ok.type = 'submit'; f.append(i, ok);
+        f.onsubmit = function (e) { e.preventDefault(); var q = i.value.trim(); if (q.length < 3) return; chips.pick(-1); i.blur(); go({ q: q }); };
+        b.append(chips, f, out); chips.pick(0);
+    }
+    function adPost() {
+        var b = open('Post writer', 'Choose a product and where it is going. Copy the text when you are happy with it.'), chosen = null, channel = 'instagram';
+        var find = el('input', 'bd-find'); find.type = 'search'; find.placeholder = 'Search for a product'; find.setAttribute('aria-label', 'Search for a product');
+        var hits = el('div'), card = el('div', 'x-card'), msg = el('p', 'ad-sub'); card.hidden = true; msg.setAttribute('aria-live', 'polite');
+        var name = el('b'), note = el('input', 'bd-find'), ta = el('textarea', 'nwm-reply'); note.maxLength = 300; note.placeholder = 'Anything to mention? (optional)'; note.setAttribute('aria-label', 'Anything to mention'); ta.rows = 8; ta.setAttribute('aria-label', 'The text'); ta.hidden = true; ta.oninput = function () { grow(ta); };
+        find.oninput = function () {
+            hits.textContent = ''; var w = find.value.toLowerCase().split(/\s+/).filter(Boolean); if (!w.length || !window.NewriaCat) return;
+            var l = NewriaCat.catalog().filter(function (p) { var t = (p.brand + ' ' + p.name).toLowerCase(); return w.every(function (x) { return t.indexOf(x) >= 0; }); }).slice(0, 6);
+            if (!l.length) hits.append(el('p', 'ad-sub', 'No product found.'));
+            l.forEach(function (p) { var c = el('button', 'ad-cust'); c.type = 'button'; var d = el('div'); d.append(el('b', '', p.name), el('small', '', p.brand)); c.append(d); c.onclick = function () { chosen = p; hits.textContent = ''; find.value = ''; name.textContent = p.brand + ' ' + p.name; card.hidden = false; ta.hidden = copy.hidden = true; ta.value = ''; msg.textContent = ''; }; hits.append(c); });
+        };
+        var chips = chipRow([['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['email', 'Email']], function (k) { channel = k; }, 'Where it is going');
+        var write = btn('Write it', async function () {
+            write.disabled = true; msg.textContent = 'Newria AI is writing…';
+            var r = await api('admin', { action: 'aiPost', id: chosen.card.dataset.id, channel: channel, about: chosen.desc.slice(0, 900), note: note.value });
+            write.disabled = false; if (!r || !r.ok) { msg.textContent = (r && r.error) || 'Could not write it. Please try again.'; return; }
+            ta.hidden = copy.hidden = false; ta.value = r.text; grow(ta); write.textContent = 'Write another one'; msg.textContent = 'Read it before you post. You can change anything.';
+        });
+        var copy = btn('Copy', async function () { try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand('copy'); } copy.textContent = 'Copied ✓'; setTimeout(function () { copy.textContent = 'Copy'; }, 1800); }, 'alt'); copy.hidden = true;
+        var acts = el('div', 'nwx-btns'); acts.append(write, copy);
+        card.append(name, chips, note, ta, acts, msg); b.append(find, hits, card); chips.pick(0);
+    }
+    async function adAsked() {
+        var b = open('What customers ask for', 'Counted from Newria AI chats. Only topics and products are kept, never names or messages.');
+        var r = await api('admin', { action: 'aiAsked' }); if (!r || !r.ok) return aErr(b, r);
+        if (!r.weeks.length) { b.append(el('p', 'ad-sub', 'Nothing yet. This fills up as customers chat with Newria AI.')); return; }
+        var sel = el('select', 'bd-find'), box = el('div'); sel.setAttribute('aria-label', 'Week');
+        var day = function (d) { return new Date(d + 'T06:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+        r.weeks.forEach(function (w, i) { sel.append(new Option(w.week === r.now ? 'This week' : 'Week from ' + day(w.week), i)); });
+        function draw() {
+            var w = r.weeks[sel.value], a = el('div', 'x-card'), c = el('div', 'x-card'), max = w.topics.length ? w.topics[0].n : 1; box.textContent = '';
+            a.append(el('b', '', 'Asked about most')); if (!w.topics.length) a.append(el('p', 'ad-sub', 'Nothing counted this week.'));
+            aiRows(a, w.topics.map(function (t) { return { label: t.name, value: String(t.n), pct: Math.max(4, Math.round(t.n / max * 100)) }; }));
+            c.append(el('b', '', 'Wanted, but not in your shop')); if (!w.wanted.length) c.append(el('p', 'ad-sub', 'Nobody asked for something you do not have.'));
+            aiRows(c, w.wanted.map(function (t) { return { label: t.name, value: t.n === 1 ? '1 customer' : t.n + ' customers' }; }));
+            box.append(a, c);
+        }
+        sel.onchange = draw; b.append(sel, box); draw();
     }
     /* bank transfers waiting to be confirmed: shown at the top of the admin dashboard */
     var urgTimer = 0;
@@ -2186,7 +2272,7 @@
             list.unshift({ id: u.id, user: u.user, brand: pick.brand, product: pick.product, text: words.value.trim() || 'Watch the ' + pick.product + ' on TikTok.' });
             url.value = words.value = ''; pick = null; chosen.textContent = 'No product chosen yet'; draw(); touch('Added at the top. You can add a thumbnail to it below. Press Save TikToks to show it on the website.');
         };
-        add.append(el('b', '', 'Add a TikTok'), el('small', '', 'On TikTok tap Share, then Copy link, and paste it here.'), url, find, hits, chosen, words, go);
+        add.append(el('b', '', 'Add a TikTok'), el('small', '', 'On TikTok tap Share, then Copy link and paste it here.'), url, find, hits, chosen, words, go);
         function draw() {
             rows.textContent = '';
             list.forEach(function (v, i) {
@@ -2725,10 +2811,35 @@
        Share sheet: every share on the site offers the same apps, in this order:
        WhatsApp, Instagram, TikTok and Facebook & more apps (one option), and Copy link for links
        ========================================================= */
-    /* "Facebook & more apps" is one option: the phone's share menu (Facebook and every other app), or Facebook on a computer */
-    function moreApps(onFb, onOther) {
-        var m = btn('📘 Facebook & more apps', function () { if (navigator.share) onOther(); else onFb(); }); m.style.background = '#1877f2';
-        return m;
+    function appOpener(o, msg, words) {
+        /* each app opens by itself, without the phone asking which app to use. A website cannot hand a picture straight to another
+           app, so the picture is copied (and saved on Android and computers) and the app opens ready for it to be pasted or picked */
+        var UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), AND = /Android/.test(UA);
+        var APP = { Instagram: [o.files ? 'instagram://story-camera' : 'instagram://app', 'https://www.instagram.com/'], TikTok: ['snssdk1233://', 'https://www.tiktok.com/upload'], WhatsApp: ['whatsapp://', 'https://web.whatsapp.com/'], Facebook: ['fb://', 'https://www.facebook.com/'] };
+        function openApp(app) {
+            if (!IOS && !AND) { window.open(APP[app][1], '_blank', 'noopener'); return; }
+            var gone = false, bye = function () { gone = true; }; document.addEventListener('visibilitychange', bye, { once: true }); addEventListener('pagehide', bye, { once: true });
+            location.href = APP[app][0];
+            setTimeout(function () { if (!gone && !document.hidden) { var again = btn('Open ' + app + ' website', function () { window.open(APP[app][1], '_blank', 'noopener'); }, 'alt'); msg.append(el('br'), again); } }, 2500);
+        }
+        async function toApp(app) {
+            if (!o.files) {
+                try { await navigator.clipboard.writeText(words()); msg.textContent = 'Your link is copied 💕 Paste it in ' + app + '.'; } catch (e) { msg.textContent = words(); }
+                return openApp(app);
+            }
+            msg.textContent = 'Getting it ready…';
+            var made = o.files(), copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': made.then(function (f) { if (!f) throw 0; return f[0]; }) })]); copied = true;
+                }
+            } catch (e) { copied = false; }
+            var fs = await made; if (!fs) { msg.textContent = 'Could not make the picture on this device. Please try again.'; return; }
+            if (!IOS) { for (var i = 0; i < fs.length; i++) { download(fs[i], fs[i].name); await new Promise(function (r) { setTimeout(r, 350); }); } }
+            msg.textContent = !IOS ? 'Picture saved 💕 Pick it from your photos in ' + app + '.' : copied ? 'Picture copied 💕 Paste it in ' + app + '.' : 'Opening ' + app + '…';
+            openApp(app);
+        }
+        return toApp;
     }
     function shareSheet(o) {
         o = o || {}; var old = document.getElementById('nwShareSheet'); if (old) old.remove();
@@ -2761,16 +2872,15 @@
             }
         }
         async function viaApp(app) { msg.textContent = o.files ? 'Getting it ready…' : ''; var r = await native(); if (r === 'ok') { msg.textContent = ''; return; } fallback(app, r); }
-        var B = [
-            ['💬 WhatsApp', '#25d366', function () { if (!o.files) window.open('https://wa.me/?text=' + encodeURIComponent(full), '_blank', 'noopener'); else viaApp('WhatsApp'); }],
-            ['📸 Instagram', 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)', function () { viaApp('Instagram'); }],
-            ['🎵 TikTok', '#111', function () { viaApp('TikTok'); }],
-            ['📘 Facebook & more apps', '#1877f2', null]
-        ];
-        B.forEach(function (d) {
-            if (d[2]) { var b = btn(d[0], function () { note({ W: 'wa', I: 'ig', T: 'tt' }[d[0].replace(/^\S+ /, '')[0]]); d[2](); }); b.style.background = d[1]; list.append(b); return; }
-            list.append(moreApps(function () { note('fb'); if (!o.files && o.url) window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(o.url), '_blank', 'noopener'); else viaApp('Facebook'); }, function () { viaApp('any app'); }));
-        });
+        var toApp = appOpener(o, msg, function () { return full; });
+        var link = function () { return o.url && encodeURIComponent(o.url); };
+        [
+            ['💬 WhatsApp', '#25d366', 'wa', function () { if (o.url || !o.files) window.open('https://wa.me/?text=' + encodeURIComponent(full), '_blank', 'noopener'); else toApp('WhatsApp'); }],
+            ['📸 Instagram', 'linear-gradient(90deg,#f58529,#dd2a7b,#8134af)', 'ig', function () { toApp('Instagram'); }],
+            ['🎵 TikTok', '#111', 'tt', function () { toApp('TikTok'); }],
+            ['📘 Facebook', '#1877f2', 'fb', function () { if (o.url) window.open('https://www.facebook.com/sharer/sharer.php?u=' + link(), '_blank', 'noopener'); else toApp('Facebook'); }]
+        ].forEach(function (d) { var b = btn(d[0], function () { note(d[2]); d[3](); }); b.style.background = d[1]; list.append(b); });
+        if (navigator.share) list.append(btn('📲 More apps', function () { note('fb'); viaApp('any app'); }, 'alt'));
         if (o.url) list.append(btn('Copy link', async function () { try { await navigator.clipboard.writeText(full); msg.textContent = 'Link copied 💕'; } catch (e) { msg.textContent = full; } }, 'alt'));
         p.append(list, msg); w.append(p); document.body.append(w); setTimeout(function () { x.focus(); }, 30);
     }

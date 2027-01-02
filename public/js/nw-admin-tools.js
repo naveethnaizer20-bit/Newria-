@@ -324,6 +324,22 @@
         }
         body.append(el('p', 'nwa-field', 'Photos (the first one is shown on the product card)'), grid, file);
 
+        /* Newria AI can write the words. They are only saved after the owner ticks that they were checked against the label */
+        var aiUsed = false, aiNote = el('p', 'ord-sub'), tickW = el('label', 'nwa-check'), tick = el('input'); aiNote.setAttribute('aria-live', 'polite');
+        tick.type = 'checkbox'; tickW.append(tick, el('span', '', 'I checked this against the product label')); tickW.hidden = true;
+        var aiBtn = btn('✨ Write the details with Newria AI', async function () {
+            if (Object.keys(inputs).some(function (k) { return k !== 'name' && inputs[k].isConnected && inputs[k].value.trim(); }) && !confirm('Replace the description, ingredients, texture and how to use with new text? Nothing is saved until you press Save changes.')) return;
+            aiBtn.disabled = true; aiNote.textContent = 'Newria AI is writing…';
+            var r = await acctApi('admin', { action: 'aiProduct', brand: g.brand, name: inputs.name.value });
+            aiBtn.disabled = false;
+            if (!r || !r.ok) { aiNote.textContent = (r && r.error) || 'Could not write the details. Please try again.'; return; }
+            if (!r.known) { aiNote.textContent = 'Newria AI does not know this product well enough, so nothing was changed. Please copy the details from the label or the brand’s website.'; return; }
+            Object.keys(r.fields).forEach(function (k) { var i = inputs[k]; if (!i || !i.isConnected || !r.fields[k]) return; i.value = r.fields[k]; if (i.tagName === 'TEXTAREA') { i.style.height = 'auto'; i.style.height = i.scrollHeight + 4 + 'px'; } });
+            aiUsed = true; tick.checked = false; tickW.hidden = false;
+            aiNote.textContent = 'Written below. Compare it with the product label before you save.' + (r.check ? ' ' + r.check : '');
+        }, 'ord-btn alt');
+        body.append(aiBtn, aiNote);
+
         /* words */
         var inputs = {};
         [['name', 'Product name', 1, 120], ['desc', 'Description', 6, 1500], ['ing', 'Key ingredients', 4, 1500], ['texture', 'Texture', 2, 400], ['how', 'How to use', 4, 1000], ['skin', 'Type / skin type', 1, 60]].forEach(function (d) {
@@ -357,6 +373,7 @@
             });
             if (bad) return say('Type each price as a whole number of rupees.');
             if (!Object.keys(fields).length && !Object.keys(changes).length) return say('Nothing has changed yet.');
+            if (aiUsed && !tick.checked) { tick.focus(); return say('Please tick that you checked the text against the product label.'); }
             saveBtn.disabled = true; say('Saving…');
             if (Object.keys(changes).length) {
                 var p = await acctApi('stock', { action: 'price', changes: changes });
@@ -369,7 +386,7 @@
                 if (!r || !r.ok) { saveBtn.disabled = false; return say((r && r.error) || 'Could not save.'); }
                 NewriaEdits.set(r.products);
                 Object.keys(now).forEach(function (k) { now[k] = inputs[k].value; });
-                changedPhotos = false;
+                changedPhotos = false; aiUsed = false; tickW.hidden = true;
             }
             saveBtn.disabled = false; say('Saved ✓ Customers see it the next time they open the website.');
         });
@@ -379,7 +396,7 @@
             if (!r || !r.ok) return say((r && r.error) || 'Could not undo.');
             location.reload();
         }, 'ord-btn alt');
-        body.append(saveBtn, msg);
+        body.append(tickW, saveBtn, msg);
         if (ids.some(function (id) { return NewriaEdits.all()[id]; })) body.append(reset);
 
         grid.textContent = 'Loading photos…'; saveBtn.disabled = true;

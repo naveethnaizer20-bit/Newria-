@@ -14,7 +14,7 @@
     const blocked = t => !!(typing(t) || photos(t) || (t.closest && t.closest('.nw-dots, #nwin, #nwReceipt')) ||
         document.querySelector('.pc-overlay.open, .photo-zoom, .contact-sheet:not([hidden]), .order-toast, .co-processing:not([hidden])'));
 
-    const canBack = () => navIdx > 0 && activePage() && activePage().id !== 'home';
+    const canBack = () => navIdx > 0 && !!activePage();
     function canForward() {
         const p = activePage();
         if (!p) return false;
@@ -87,7 +87,53 @@
         n.style.transform = 'translate3d(0,0,0)'; n.style.opacity = '1';
         setTimeout(() => { clear(n); busy = false; }, 320);
     }
+    /* ----- the whole screen moves with the finger: the top bar, the page and everything under it (the browser takes a picture
+       of both screens and slides them together). Older browsers without this keep the page only swipe below. ----- */
+    const VT = !reduce && typeof document.startViewTransition === 'function' && !!Element.prototype.animate;
+    let vt = null;
+    function vtSlide(d) {   /* the two pictures, side by side; 0 = where it started, 1000 = the other page */
+        const o = { duration: 1000, easing: 'linear', fill: 'both' }, r = document.documentElement;
+        const a = [r.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + d * 100 + '%)' }], Object.assign({ pseudoElement: '::view-transition-old(root)' }, o)),
+            r.animate([{ transform: 'translateX(' + -d * 100 + '%)' }, { transform: 'translateX(0)' }], Object.assign({ pseudoElement: '::view-transition-new(root)' }, o))];
+        a.forEach(x => x.pause()); return a;
+    }
+    function vtRun(s, to, done) {   /* glide from where the finger left it to the end */
+        const from = s.at || 0, t1 = performance.now(), ms = Math.max(120, 260 * Math.abs(to - from) / 1000);
+        (function step(now) {
+            const k = Math.min(1, Math.max(0, (now - t1) / ms)), e = 1 - Math.pow(1 - k, 3);
+            vtSet(s, from + (to - from) * e);
+            if (k < 1) requestAnimationFrame(step); else done();
+        })(t1);
+    }
+    function vtSet(s, at) { s.at = at; if (s.an) s.an.forEach(x => { x.currentTime = at; }); }
+    function vtEnd(s) { try { s.tr.skipTransition(); } catch (e) {} document.documentElement.classList.remove('nw-vt'); if (vt === s) vt = null; busy = false; }
+    function vtOpen(d, change) {
+        const s = vt = { d: d, at: 0, an: null, tr: null };
+        document.documentElement.classList.add('nw-vt');
+        s.tr = document.startViewTransition(change);
+        s.tr.finished.catch(() => {});
+        s.ready = s.tr.ready.then(() => { s.an = vtSlide(d); vtSet(s, s.at); }, () => {});
+        return s;
+    }
+    function vtDrag(d) {   /* the page being swiped to is opened underneath at once; the history only moves when the swipe is finished */
+        const t = peekTarget(d); if (!t) return false;
+        const from = navIdx, fromId = navPages[from]; scrollAt[from] = window.scrollY; topAt[from] = topCard();
+        const s = vtOpen(d, () => { navIdx = t.i; showPage(t.id, false); restoreScroll(t.i); });
+        s.back = () => { navIdx = from; showPage(fromId, false); restoreScroll(from); };
+        s.keep = () => { skipPops++; try { history.go(t.i - from); } catch (e) { skipPops = 0; } setTimeout(() => { skipPops = 0; }, 800); };
+        return true;
+    }
+    function vtDrop(go) {
+        const s = vt; busy = true;
+        s.ready.then(() => vtRun(s, go ? 1000 : 0, () => { if (go) s.keep(); else s.back(); vtEnd(s); }));
+    }
     function commit(d, navigate) {
+        if (VT) {
+            clear(el); clearPeek(); busy = true;
+            const s = vtOpen(d, () => { navCb = null; navigate(); });
+            s.ready.then(() => vtRun(s, 1000, () => vtEnd(s)));
+            return;
+        }
         const out = el, w = window.innerWidth;
         busy = true;
         if (!reduce) setPeek(d);
@@ -141,10 +187,12 @@
             if (Math.abs(mx) <= Math.abs(my) * 1.4) { mode = 'x'; return; }   // vertical scroll
             if (el.id === 'learn-page' && window._learnHasNext && window._learnHasNext(mx < 0 ? 1 : -1)) { mode = 'x'; return; } // Learn tabs handle this one
             mode = 'h';
-            if (!tall(el)) { el.classList.add('swiping'); el.style.animation = 'none'; el.style.transition = 'none'; }
+            if (VT && canGo(mx)) vtDrag(mx > 0 ? 1 : -1);
+            if (!vt && !tall(el)) { el.classList.add('swiping'); el.style.animation = 'none'; el.style.transition = 'none'; }
         }
         if (mode !== 'h') return;
         dx = mx;
+        if (vt) { vtSet(vt, Math.max(0, Math.min(1000, dx * vt.d / window.innerWidth * 1000))); return; }
         if (tall(el)) return;
         const go = canGo(dx), shown = go ? dx : dx * 0.18;           // rubber band when there is nowhere to go
         if (go) setPeek(dx > 0 ? 1 : -1); else clearPeek();
@@ -158,6 +206,7 @@
         mode = '';
         const dt = Math.max(1, Date.now() - t0), v = Math.abs(dx) / dt, d = dx > 0 ? 1 : -1;
         const far = Math.abs(dx) > 80 || (Math.abs(dx) > 35 && v > 0.45);
+        if (vt) { vtDrop(far && d === vt.d); return; }
         if (!far || !canGo(d)) { snapBack(); return; }
         const navigate = d > 0 ? () => goBack() : goNext();
         if (!navigate) { snapBack(); return; }
@@ -223,8 +272,15 @@
         if (navigate) commit(d, navigate);
     }, { passive: true });   // passive = the page scrolls on the compositor thread (smooth). The browser's own swipe-back is switched off in CSS (overscroll-behavior-x).
 
-    document.addEventListener('touchcancel', () => { if (mode === 'h') { mode = ''; snapBack(); } else mode = ''; }, { passive: true });
+    document.addEventListener('touchcancel', () => { if (mode === 'h') { mode = ''; if (vt) vtDrop(false); else snapBack(); } else mode = ''; }, { passive: true });
     window.__nwClearPeek = clearPeek;
+
+    /* On the first screen there is nothing to go back to: the phone's own edge swipe used to pull in the empty page from before the website */
+    document.addEventListener('touchstart', e => {
+        if (navIdx > 0 || e.touches.length !== 1 || e.touches[0].clientX > 18 || !e.cancelable) return;
+        if (e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+        e.preventDefault();
+    }, { passive: false });
 
     // ----- Safety net: a page can never stay shifted, faded or half way through a swipe -----
     // (a stuck page widened the document and made the phone zoom out). If nothing has been touched for a moment

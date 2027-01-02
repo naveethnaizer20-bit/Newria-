@@ -25,11 +25,13 @@
         var id = target(card), n = 0, c = id && pc[id], fails = 0;
         if (!id || (c && c.v === 0 && Date.now() - c.t < 12 * 3600e3)) { if (done) done(); return; }
         var list = c && c.v ? [c.v].concat(EXT.map(function (x) { return DIR + id + '.' + x; })) : EXT.map(function (x) { return DIR + id + '.' + x; });
+        var C = (window.NW_PICS || {}).c;
+        if (C) { list = C[id] ? [DIR + id + '.' + C[id]] : []; if (!list.length) { if (done) done(); return; } }   /* the page already knows which photos exist */
         /* asks the server first (one small request per name); the photo itself is only downloaded when it exists */
         (function tryNext() {
             if (n >= list.length) { if (navigator.onLine !== false && !fails) pmem(id, 0); if (done) done(); return; }
             var u = list[n++];
-            fetch(u, { method: 'HEAD', cache: 'no-cache' }).then(function (r) {
+            (C ? Promise.resolve({ ok: true, headers: { get: function () { return ''; } } }) : fetch(u, { method: 'HEAD', cache: 'no-cache' })).then(function (r) {
                 if (!r.ok || !/^image\//.test(r.headers.get('content-type') || 'image/')) { if (r.status !== 404 && r.status !== 403) fails++; return tryNext(); }
                 var im = new Image();
                 im.decoding = 'async';

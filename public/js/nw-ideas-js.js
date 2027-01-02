@@ -83,7 +83,7 @@
         document.body.append(i); i.click();
     }
     function catalog() { try { return C() ? C().catalog() : []; } catch (e) { return []; } }
-    function shop() { try { return C() ? C().shop() : []; } catch (e) { return []; } }
+    function shop(q) { try { return C() ? C().shop(q) : []; } catch (e) { return []; } }
     function productCard(p, extra) {
         var c = el('div', 'x-card'), r = el('div', 'x-prod'), im = el('img'); im.src = p.img || ''; im.alt = ''; im.loading = 'lazy';
         var t = el('div'); t.style.flex = '1';
@@ -356,7 +356,7 @@
         /* the customer's points, above the challenges */
         var have = bal && bal.ok ? bal.points || 0 : 0;
         var pbox = el('div', 'bd-points');
-        var big = el('div', 'bd-pnum', bal && bal.ok ? have + ' Points' : '– Points');
+        var big = el('div', 'bd-pnum', bal && bal.ok ? have + ' Points' : '… Points');
         var track = el('div', 'bd-track'), done = el('i'); done.style.width = Math.min(100, have / 20) + '%'; track.append(done);
         track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', 'Points'); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '2000'); track.setAttribute('aria-valuenow', String(Math.min(2000, have)));
         var scale = el('div', 'bd-scale');
@@ -565,7 +565,7 @@
         async function run() {
             if (!img) return; go.disabled = true; err.textContent = '';
             waiting(out, 'Reading your labels… one moment 🔍');
-            var r = await askAI({ mode: 'shelf', image: img, text: note.value.trim(), shop: shop() });
+            var r = await askAI({ mode: 'shelf', image: img, text: note.value.trim(), shop: shop(note.value + ' routine') });
             go.disabled = false;
             if (r.error) { out.textContent = ''; err.textContent = r.error; return; }
             out.textContent = '';
@@ -601,7 +601,7 @@
         async function run() {
             var q = inp.value.trim(); if (q.length < 3) { err.textContent = 'Type the brand and product name first.'; return; }
             err.textContent = ''; go.disabled = true; waiting(out, 'Comparing ingredients and textures… 🔍');
-            var r = await askAI({ mode: 'dupe', text: q, shop: shop() });
+            var r = await askAI({ mode: 'dupe', text: q, shop: shop(q) });
             go.disabled = false;
             if (r.error) { out.textContent = ''; err.textContent = r.error; return; }
             out.textContent = '';

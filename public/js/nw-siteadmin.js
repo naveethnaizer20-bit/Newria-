@@ -242,5 +242,33 @@
         save.onclick = function () { var d = {}; Object.keys(inp).forEach(function (k) { d[k] = inp[k].value; }); send('words', d, msg, [save]); };
         o.b.append(el('p', 'ord-sub', 'The moving bar, Read our story and the line under each page title are in Website extras.'), K.bar(msg, save));
     }
-    window.NWSiteAdmin = { cats: cats, layout: layout, news: news, words: words };
+
+    /* ================= Routine card ================= */
+    async function rcard() {
+        var o = await start('Routine card', 'The card customers make and share from My profile, Share my routine. Leave a box empty to use the card’s own words (shown faintly).'); if (!o) return;
+        var C = (window.NewriaIdeas2 || {}).card; if (!C) { o.b.append(el('p', 'nwb-none', 'The routine card is still loading. Please open this screen again in a moment.')); return; }
+        var v = o.site.rcard || {}, inp = {}, msg = note(), save = big('Save routine card'), style = 0, run = 0, wait = 0;
+        var cols = C.colours.map(function (t, i) { return (v.cols && v.cols[i] || t.slice(0, 3)).slice(); });
+        function value() { var d = { cols: cols }; Object.keys(inp).forEach(function (k) { d[k] = inp[k].value.trim(); }); return d; }
+        var pc = el('div', 'x-card sa-form'), im = el('img'); im.alt = 'How the routine card looks'; im.style.cssText = 'display:block;width:min(240px,70%);margin:10px auto;border-radius:16px';
+        pc.append(el('b', '', 'Preview'), im); o.b.append(pc);
+        async function show() { var n = ++run, c = await C.draw(value(), style); if (n === run) im.src = c.toDataURL('image/jpeg', 0.85); }
+        function touch() { msg.textContent = 'Press Save routine card to keep this change.'; clearTimeout(wait); wait = setTimeout(show, 350); }
+        function box(title, list) { var c = el('div', 'x-card sa-form'); c.append(el('b', '', title)); list.forEach(function (x) { var i = inp[x[0]] = field(c, x[1], v[x[0]], x[2], x[3]); i.placeholder = C.words[x[0]]; i.oninput = touch; }); o.b.append(c); }
+        box('Words on the card', [['title', 'Title', 40, 0], ['am', 'Morning steps', 16, 0], ['pm', 'Night steps', 16, 0], ['end', 'Line at the bottom', 50, 0]]);
+        box('Around the card', [['share', 'Message sent with the card', 120, 2], ['head', 'Title in My profile', 50, 0], ['sub', 'Words in My profile', 160, 2]]);
+        var cc = el('div', 'x-card sa-form'), row = el('div'), tabs = el('div'); row.style.cssText = tabs.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+        function paint() {
+            tabs.textContent = row.textContent = '';
+            cols.forEach(function (c, i) { var t = small('Style ' + (i + 1), function () { style = i; paint(); show(); }); t.setAttribute('aria-pressed', i === style); if (i === style) t.classList.remove('alt'); tabs.append(t); });
+            ['Top', 'Middle', 'Bottom'].forEach(function (n, k) {
+                var w = el('label'), i = el('input'); w.style.cssText = 'display:grid;gap:4px;text-align:center'; i.type = 'color'; i.value = cols[style][k]; i.style.cssText = 'width:64px;height:44px;border:0;padding:0;background:none;cursor:pointer';
+                i.setAttribute('aria-label', n + ' colour of style ' + (style + 1)); i.oninput = function () { cols[style][k] = i.value; touch(); }; w.append(i, el('small', '', n)); row.append(w);
+            });
+        }
+        cc.append(el('b', '', 'Colours'), el('small', '', 'Customers choose one of these 4 styles.'), tabs, row, small('Use the card’s own colours', function () { cols = C.colours.map(function (t) { return t.slice(0, 3); }); paint(); touch(); })); o.b.append(cc); paint(); show();
+        save.onclick = function () { send('rcard', value(), msg, [save]); };
+        o.b.append(K.bar(msg, save));
+    }
+    window.NWSiteAdmin = { cats: cats, layout: layout, news: news, words: words, rcard: rcard };
 })();

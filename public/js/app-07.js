@@ -46,7 +46,7 @@
             var p = c.get(id); if (!p) return;
             var row = h('div', 'myr-row'), tx = h('div', 'myr-tx'), ctl = h('div', 'myr-ctl');
             tx.append(h('small', '', p.brand), h('b', '', p.name), h('span', 'myr-type', kind(p).label), h('em', '', money(p)));
-            [['\u2191', -1, 'Move up'], ['\u2193', 1, 'Move down'], ['\u00d7', 0, 'Remove']].forEach(function (a) {
+            [['\u00d7', 0, 'Remove']].forEach(function (a) {
                 var b = h('button', '', a[0]); b.type = 'button'; b.setAttribute('aria-label', a[2]);
                 b.onclick = function () {
                     if (!a[1]) list.splice(i, 1); else { var j = i + a[1]; if (j < 0 || j >= list.length) return; var t = list[i]; list[i] = list[j]; list[j] = t; }
@@ -65,7 +65,7 @@
             var b = h('button', 'myr-pick'), tx = h('div', 'myr-tx'); b.type = 'button';
             tx.append(h('small', '', p.brand), h('b', '', p.name), h('em', '', money(p)));
             b.append(thumb(p), tx, h('span', 'plus', '+'));
-            b.onclick = function () { draft[sec].push(p.id); msg(''); refresh(); }; box.append(b);
+            b.onclick = function () { draft[sec] = inOrder(draft[sec].concat(p.id)); msg(''); refresh(); }; box.append(b);
         });
         if (!n) box.append(h('div', 'myr-none', 'No products found.'));
     }

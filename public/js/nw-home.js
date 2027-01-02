@@ -297,12 +297,13 @@ window.NW_STORY_DEFAULT = {
             if (!e.isIntersecting) return; io.unobserve(e.target);
             [].forEach.call(e.target.querySelectorAll('.product-photo'), function (im) { if (im.loading === 'lazy') im.loading = 'eager'; });
         });
-    }, { rootMargin: '100% 0px 400% 0px' }) : null;
+    }, { rootMargin: '50% 0px 250% 0px' }) : null;
     function collect() {
         var pg = document.querySelector('.page.active'); pageId = pg ? pg.id : '';
-        if (io) { io.disconnect(); if (pg) [].forEach.call(pg.querySelectorAll('.product-display-card'), function (c) { io.observe(c); }); }
+        if (io) { io.disconnect(); if (pg) [].forEach.call(pg.querySelectorAll('.product-display-card'), function (c) { if (!c.parentNode.classList.contains('nw-hold')) io.observe(c); }); }
         queue = pg ? [].slice.call(pg.querySelectorAll('img[loading="lazy"]')).filter(function (im) { return !(io && im.closest('.product-display-card')); }) : [];
     }
+    if (io) document.addEventListener('nw:more', function (e) { if (e.target.closest('.page.active')) e.detail.forEach(function (c) { io.observe(c); }); });
     function ahead() {
         busy = 0;
         var pg = document.querySelector('.page.active');

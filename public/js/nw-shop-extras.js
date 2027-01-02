@@ -247,15 +247,16 @@
     document.head.appendChild(cvCss);
     function steady(c) {
         if (c.tagName !== 'MAIN' || !c.classList.contains('active')) return;
-        var cards = cardsIn(c), all = cards.length + waiting(c);
-        c.classList.toggle('nw-full', all <= 200);
-        if (all <= 200) return;
+        var cards = [].filter.call(c.children, function (x) { return x.classList.contains('product-display-card'); }), all = cards.length + (c.__far || 0) + waiting(c);
+        if (c.classList.contains('nw-full') !== (all <= 60)) c.classList.toggle('nw-full', all <= 60);
+        if (all <= 60 || c.__cv === innerWidth) return;   /* measured once for each screen width, not on every visit */
         var one = cards.find(function (x) { return !x.classList.contains('cd-open') && !x.classList.contains('pf-hide'); });
         if (!one) return;
         one.style.contentVisibility = 'visible';
         var want = one.getBoundingClientRect().height;
         one.style.contentVisibility = '';
         if (!(want > 100)) return;
+        c.__cv = innerWidth;
         /* reserve that height, then check a card far down the list that is not drawn yet and correct any difference */
         var far = cards[cards.length - 1], guess = Math.round(want);
         c.style.setProperty('--cvh', guess + 'px');
@@ -270,7 +271,7 @@
     });
     function waiting(c) { return window.NWLists ? NWLists.waiting(c) : 0; }   /* products of a long list that are still joining */
     function whole(c) { if (window.NWLists) NWLists.finish(c); }
-    function cardsIn(c) { return [].slice.call(c.querySelectorAll(':scope > .product-display-card')); }
+    function cardsIn(c) { return NWCard.all(c); }
     function setup(container) {
         var cards = cardsIn(container);
         if (!cards.length || container.querySelector(':scope > .pf-bar')) return;
@@ -285,7 +286,7 @@
         sb.setAttribute('aria-haspopup', 'true'); sb.setAttribute('aria-expanded', 'false'); menu.hidden = true;
         function away(e) { if (e.type === 'keydown' ? e.key === 'Escape' : !menu.contains(e.target) && !sb.contains(e.target)) menuOpen(false); }
         function menuOpen(v) {
-            menu.hidden = !v; sb.setAttribute('aria-expanded', String(v));
+            menu.hidden = !v; document.body.classList.toggle('pf-mopen', v); sb.setAttribute('aria-expanded', String(v));
             if (v) menu.style.top = sb.offsetTop + sb.offsetHeight + 8 + 'px';   /* right under the button, also when Filter is open */
             ['click', 'keydown'].forEach(function (t) { document[v ? 'addEventListener' : 'removeEventListener'](t, away, true); });
         }
@@ -302,7 +303,7 @@
         fb.setAttribute('aria-expanded', 'false'); panel.hidden = true;
         bar.append(sb, fb, count, panel, menu);
         container.insertBefore(bar, cards[0]);
-        cards[cards.length - 1].after(none);
+        (container.__end && container.__end.parentNode === container ? container.__end : cards.filter(function (c) { return c.parentNode === container; }).pop() || bar).after(none);
         function chips(title, list, map) {
             if (list.length < 2) return;
             var h = el('h5', '', title), w = el('div', 'pf-chips');
@@ -345,7 +346,9 @@
                 if (st.sort === 'new') { var na = a.querySelector('.new-badge') ? 0 : 1, nb = b.querySelector('.new-badge') ? 0 : 1; if (na !== nb) return na - nb; }
                 return (a.__ix || 0) - (b.__ix || 0);
             });
-            var ref = bar; sorted.forEach(function (c) { if (ref.nextSibling !== c) ref.after(c); ref = c; }); ref.after(none);
+            /* a new sort or filter starts at the top of the list again */
+            var sig = JSON.stringify([st.sort, B, S, P, st.instock]), fresh = st.sig !== undefined && st.sig !== sig; st.sig = sig;
+            var ref = NWCard.order(container, sorted, bar, fresh); if (ref.nextElementSibling !== none) ref.after(none);
             requestAnimationFrame(NWCard.near);
             none.classList.toggle('pf-hide', shown > 0);
             var num = all.length + waiting(container); if (shown === all.length) shown = num;
@@ -374,7 +377,7 @@
     });
     pageCheck();
     if (rl && window.MutationObserver) new MutationObserver(function () {
-        rl.querySelectorAll('.product-display-card').forEach(stockLine);
+        rl.querySelectorAll('.product-display-card:not(.nw-lz)').forEach(stockLine);
         if (!rl.querySelector(':scope > .pf-bar')) setup(rl);
     }).observe(rl, { childList: true });
 
