@@ -173,3 +173,23 @@ body.on-home header .desk-search-slot{display:block!important}
 /* Newria AI feels the cold: rosy cheeks and a little shiver */
 .wx-cold .c-blush{opacity:.9}
 .wx-cold .c-head{animation:cShake .22s linear 10}
+/* cards under a Newria AI message: order status, full routine, two products side by side, weekly plan */
+.ai-acts button.buy{background:#111;color:#fff}
+.ai-x{flex:none;border:1px solid #eee;border-radius:16px;padding:12px;background:#fff;margin:0}
+.ai-x p{margin:8px 0 0;font-size:13px;line-height:1.4}.ai-x small{color:#666;font-size:12px}.ai-x .ai-acts{margin-top:4px}
+.ai-xt b,.ai-xt small{display:block}
+.ai-steps{display:flex;list-style:none;margin:12px -4px 0;padding:0;font-size:10.5px;line-height:1.25;color:#77707c}
+.ai-steps li{flex:1 1 0;min-width:0;text-align:center;position:relative;padding-top:18px}
+.ai-steps li::before{content:"";position:absolute;left:50%;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#dcd5e0;z-index:1}
+.ai-steps li+li::after{content:"";position:absolute;right:50%;top:5px;width:100%;height:2px;background:#dcd5e0}
+.ai-steps li.on{color:#111;font-weight:600}.ai-steps li.on::before,.ai-steps li.on+li.on::after{background:#c2185b}
+.ai-track{overflow-wrap:anywhere;font-weight:600}
+.ai-row{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #f1edf3;background:none;padding:8px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ai-row:first-child{padding-top:0}.ai-row img{flex:none;width:40px;height:50px;object-fit:contain}.ai-row span{flex:1;min-width:0}.ai-row small,.ai-row b{display:block}.ai-row b{font-size:13px;line-height:1.3}.ai-row em{flex:none;font-style:normal;font-weight:600;font-size:13px}
+.ai-sum{display:flex;justify-content:space-between;padding-top:10px;font-size:14px}
+.ai-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.ai-two>div{display:flex;flex-direction:column}.ai-two>div+div{border-left:1px solid #eee;padding-left:12px}
+.ai-two img{width:100%;height:84px;object-fit:contain;margin-bottom:6px}.ai-two b{font-size:13px;line-height:1.3}.ai-two p small{display:block}.ai-two .ai-acts{margin-top:auto;padding-top:4px}.ai-two .ai-acts button{display:block;width:100%;margin:6px 0 0}
+.ai-plan{padding:4px 12px}.ai-plan>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:13px}.ai-plan>div+div{border-top:1px solid #f1edf3}.ai-plan dt{color:#666}.ai-plan dd{margin:0;text-align:right;font-weight:600}
+.cd-open html.nw-dark .ai-x{background:#211e24;border-color:#3a3440;color:#f3eff5}html.nw-dark .ai-x small,html.nw-dark .ai-plan dt{color:#b9b0c0}html.nw-dark .ai-row,html.nw-dark .ai-plan>div+div,html.nw-dark .ai-two>div+div{border-color:#3a3440}
+html.nw-dark .ai-steps{color:#a79eb0}html.nw-dark .ai-steps li.on{color:#f3eff5}html.nw-dark .ai-steps li::before,html.nw-dark .ai-steps li+li::after{background:#4a4350}html.nw-dark .ai-steps li.on::before,html.nw-dark .ai-steps li.on+li.on::after{background:#f48fb1}
+html.nw-dark 

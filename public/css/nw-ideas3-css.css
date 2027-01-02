@@ -441,3 +441,12 @@ body #nwNightCard,body #nwNightCard.open{left:auto;right:12px;bottom:auto;top:12
 @keyframes nwside{from{transform:translateX(calc(100% + 30px));opacity:0}}
 @media (prefers-reduced-motion:reduce){#nwNightCard,#nwNightCard.open,#nwStkOffer{animation:none}}
 body #nwNightCard .nt-top{padding-right:34px}
+/* Newria AI in the Admin dashboard */
+.ai-tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.ai-tools .nwx-btn{width:auto;flex:none;margin:0;padding:10px 15px;font-size:13px}
+.ai-check{background:#fff4d6;color:#6b4700;border-radius:12px;padding:10px 12px;margin:0 0 10px}.ai-check[hidden]{display:none}
+.ai-chipr{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.x-card .ai-chipr{margin:10px 0}
+.ai-chipb{min-height:40px;border:1px solid #cfc6bb;border-radius:22px;background:#fff;color:#1d1d1f;padding:8px 14px;font:500 13.5px var(--font-sans);cursor:pointer}.ai-chipb[aria-pressed=true]{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+.ai-answer{margin:6px 0 4px;font-size:15px;line-height:1.5;white-space:pre-line}
+.ai-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;font-size:13.5px;line-height:1.35}.ai-bar+.ai-bar{border-top:1px solid #f3eee8}.ai-bar b{text-align:right;max-width:46vw}.ai-bar u{grid-column:1/-1;display:block;height:8px;border-radius:8px;background:#f6e7ec;overflow:hidden;text-decoration:none}.ai-bar i{display:block;height:100%;border-radius:8px;background:#c2185b}
+#nwx .nwm-reply[hidden],#nwx .nwx-btn[hidden],#nwx .x-card[hidden]{display:none!important}
+html.nw-dark .ai-chipb{background:#211e24;color:#f3eff5;border-color:#4a4350}html.nw-dark .ai-chipb[aria-pressed=true]{background:#f3eff5;color:#1d1d1f}html.nw-dark .ai-bar+.ai-bar{border-color:#3a3440}html.nw-dark .ai-bar u{background:#3a2f37}html.nw-dark .ai-check{background:#3b3220;color:#ffe2a6}
